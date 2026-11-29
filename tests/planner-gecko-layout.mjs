@@ -22,7 +22,7 @@ let browser, timer;
 let finish, fail;
 const report = new Promise((resolve, reject) => { finish = resolve; fail = reject; });
 const fixture = `<!doctype html><html><body><script type="module">
-  for (const width of [320, 390, 720, 768]) for (const theme of ['light', 'dark']) {
+  for (const width of [320, 390, 720, 768, 1120, 1440]) for (const theme of ['light', 'dark']) {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'display:block;border:0;width:' + width + 'px;height:500px';
     frame.src = '/gecko-form?width=' + width + '&theme=' + theme;
@@ -130,7 +130,7 @@ const handle = async (req, res, next) => {
   } else if (req.url.startsWith('/gecko-report')) {
     let body = ''; for await (const chunk of req) body += chunk;
     reports.push(JSON.parse(body)); res.end('ok');
-    if (reports.length === 8) finish(reports);
+    if (reports.length === 12) finish(reports);
   } else if (req.url.startsWith('/gecko-form') || req.url === '/gecko-layout') {
     res.setHeader('Content-Type', 'text/html');
     const html = req.url === '/gecko-layout' ? fixture : production ? productionForm : form;
@@ -156,12 +156,12 @@ try {
   browser = spawn(executable, ['--headless', '--no-remote', '--profile', profile, server.resolvedUrls.local[0] + 'gecko-layout'],
     { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
   browser.stderr.on('data', chunk => process.stderr.write(chunk));
-  browser.on('exit', code => { if (reports.length < 8) fail(new Error('Browser exited with code ' + code)); });
+  browser.on('exit', code => { if (reports.length < 12) fail(new Error('Browser exited with code ' + code)); });
   browser.on('error', fail);
   timer = setTimeout(() => fail(new Error('Gecko layout timed out; reports: ' + JSON.stringify(reports))), 45000);
   const results = await report;
   for (const result of results) assert.deepEqual(result.errors, [], JSON.stringify(result));
-  console.log('PASS: ' + (zen ? 'Zen' : 'Firefox') + (production ? ' production' : '') + ' login alignment after fonts, delay, hover, focus and injected password-manager hosts; 8 desktop/mobile and light/dark layouts.');
+  console.log('PASS: ' + (zen ? 'Zen' : 'Firefox') + (production ? ' production' : '') + ' login alignment after fonts, delay, hover, focus and injected password-manager hosts; 12 desktop/mobile and light/dark layouts.');
 } finally {
   clearTimeout(timer);
   browser?.kill();

@@ -100,7 +100,7 @@
 .planner-page .form select { min-height: 48px; width: 100%; min-width: 0; }
 
 .planner-page .access-row { align-items: center; gap: 16px; }
-.planner-page .access-row--login { grid-template-columns: repeat(2, minmax(0, 1fr)) var(--planner-action-width); align-items: end; max-width: 760px; }
+.planner-page .access-row--login { grid-template-columns: repeat(2, minmax(0, 1fr)) var(--planner-action-width); align-items: end; }
 .planner-page .access-fields { gap: var(--planner-field-gap); }
 .planner-page .access-row--login > .access-fields { display: contents; }
 .planner-page .access-row--login label { display: grid; grid-template-rows: auto 48px; gap: 8px; margin: 0; padding: 0; }
@@ -198,6 +198,50 @@
 .planner-page .calendar-day-button { height: 100%; min-height: 0; min-width: 0; line-height: 1; }
 .planner-page .calendar-header { gap: 12px; }
 .planner-page .calendar-header .calendar-title { min-width: 0; text-align: center; }
+
+.planner-page .create-planner-dates { display: grid; grid-template-columns: minmax(0,1fr); gap: 24px; align-items: start; }
+.planner-page .create-planner-selection { min-width: 0; }
+.planner-page .create-planner-selection .selected-dates-label { margin-top: 0; }
+.planner-page .create-planner-selection .date-time-fields { margin-top: 0; }
+.planner-page .date-choices__calendar-main { min-width: 0; }
+.planner-page .date-choices__calendar > .date-choices__cards { display: none; }
+.planner-page .date-choices__calendar-sort { display: none; }
+.planner-page .date-choices__card-sort { display: contents; }
+.planner-page .edit-poll-layout { display: grid; grid-template-areas: 'details' 'calendar' 'times'; gap: 16px; min-width: 0; }
+.planner-page .edit-poll-details { grid-area: details; }
+.planner-page .edit-poll-calendar { grid-area: calendar; min-width: 0; }
+.planner-page .edit-poll-times { grid-area: times; min-width: 0; }
+.planner-page .edit-poll-times .date-time-fields { margin-top: 0; }
+.planner-page .date-time-controls, .planner-page .date-time-rows { display: grid; gap: 12px; min-width: 0; }
+.planner-page .date-time-rows:empty { display: none; }
+.planner-page .choice-edit-details { display: grid; gap: 16px; min-width: 0; }
+.planner-page .share-link-segment :is(.planner-fields,.planner-field) { max-width: none; }
+@media (min-width: 900px) {
+  .planner-page .create-planner-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .planner-page .create-planner-form > * { grid-column: 1 / -1; }
+  .planner-page .create-planner-form > :is(.create-planner-settings,.create-planner-organizer) { grid-column: auto; }
+  .planner-page .create-planner-dates { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: calc(var(--planner-section-gap) + 2 * var(--planner-content-inset)); }
+  .planner-page .date-choices__calendar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; align-items: start; }
+  .planner-page .date-choices__calendar > .date-choices__cards { display: block; }
+  .planner-page .date-choices__calendar-sort { display: contents; }
+  .planner-page .date-choices__calendar .date-cards { grid-template-columns: minmax(0,1fr); }
+  .planner-page .date-cards--compact > li { padding: 6px 8px; gap: 4px 8px; }
+  .planner-page .date-cards--compact > li > strong { font-size: 13px; }
+  .planner-page .date-choices[data-view=cards] .date-cards,
+  .planner-page .choice-cards { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+  .planner-page .date-cards > li:only-child { grid-column: 1 / -1; }
+  .planner-page .edit-poll-layout { grid-template-areas: 'calendar details' 'calendar timeControls' 'timeRows timeRows'; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: auto 1fr auto; column-gap: 24px; align-items: start; }
+  .planner-page .edit-poll-times, .planner-page .edit-poll-times > .date-time-fields { display: contents; }
+  .planner-page .edit-poll-times .date-time-controls { grid-area: timeControls; }
+  .planner-page .edit-poll-times .date-time-rows { grid-area: timeRows; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 24px; }
+  .planner-page .edit-poll-details { max-width: none; }
+  .planner-page .choice-page .choice-fields,
+  .planner-page .choice-edit-form .choice-fields { max-width: none; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+  .planner-page .choice-fields > .edit-actions { grid-column: 1 / -1; }
+  .planner-page .choice-edit-details { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .planner-page .choice-edit-details > .participation-choice { grid-column: 1 / -1; }
+  .planner-page .choice-edit-details .planner-field { max-width: none; }
+}
 
 @media (max-width: 600px) {
   :root { --site-gutter: 12px; --site-inset: 12px; }

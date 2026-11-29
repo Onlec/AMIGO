@@ -24,7 +24,7 @@ function getMonthGrid(year, month) {
   for (let day = 1; day <= daysInMonth; day += 1) {
     cells.push(day);
   }
-  while (cells.length < 42) {
+  while (cells.length % 7 !== 0) {
     cells.push(null);
   }
   return cells;

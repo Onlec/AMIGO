@@ -2,7 +2,7 @@
 // Uses a local fixture, without connecting to a Supabase database.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'vite';
@@ -108,7 +108,7 @@ try {
   function layoutMetrics() {
     const page = document.querySelector('.planner-page'), title = page.querySelector('h1');
     const logo = document.querySelector('.planner-header .logo'), nav = document.querySelector('.planner-header nav');
-    const frame = page.querySelector('fieldset');
+    const frame = page.querySelector('#create-dates') || page.querySelector('fieldset');
     const errors = [];
     const near = (a, b, name) => { if (Math.abs(a - b) > 1) errors.push(name); };
     for (const row of page.querySelectorAll('.access-row')) {
@@ -126,16 +126,56 @@ try {
       }
     }
     if (document.documentElement.scrollWidth > innerWidth + 1) errors.push('page overflow');
+    const createForm=page.querySelector('.create-planner-form');
+    if(createForm){
+      const settings=createForm.querySelector('.create-planner-settings').getBoundingClientRect();
+      const organizer=createForm.querySelector('.create-planner-organizer').getBoundingClientRect();
+      const calendar=createForm.querySelector('.calendar').getBoundingClientRect();
+      const selection=createForm.querySelector('.create-planner-selection').getBoundingClientRect();
+      if(innerWidth>=900){
+        const settingsContent=createForm.querySelector('.create-planner-settings .planner-fields').getBoundingClientRect();
+        const organizerContent=createForm.querySelector('.create-planner-organizer .planner-fields').getBoundingClientRect();
+        near(calendar.left,settingsContent.left,'calendar/settings left');
+        near(calendar.right,settingsContent.right,'calendar/settings right');
+        near(selection.left,organizerContent.left,'selection/organizer left');
+        near(selection.right,organizerContent.right,'selection/organizer right');
+        near(settings.top,organizer.top,'side-by-side segment tops');
+        near(settings.bottom,organizer.bottom,'side-by-side segment bottoms');
+        if(organizer.left<settings.right+23)errors.push('side-by-side segment gap');
+        near(calendar.top,selection.top,'calendar/selection top');
+        if(selection.left<calendar.right+23)errors.push('calendar/selection gap');
+      }else{
+        if(organizer.top<settings.bottom+23)errors.push('stacked segments');
+        if(selection.top<calendar.bottom+23)errors.push('stacked date selection');
+      }
+    }
     near(page.getBoundingClientRect().width,Math.min(document.getElementById('root').clientWidth,1120),'shared page width');
     for(const field of page.querySelectorAll('.planner-field,.planner-fields,.date-time-fields,.calendar')){
+      if(field.closest('.share-link-segment'))continue;
       if(field.getBoundingClientRect().width>640.5)errors.push('compact field/calendar width');
     }
-    if(page.querySelector('.access-row--login')?.getBoundingClientRect().width>760.5)errors.push('compact login width');
+    if(innerWidth>=900){
+      for(const calendarView of page.querySelectorAll('.date-choices[data-view=calendar]')){
+        const calendar=calendarView.querySelector('.calendar').getBoundingClientRect();
+        const cards=calendarView.querySelector('.date-choices__cards').getBoundingClientRect();
+        if(calendar.width>0&&(cards.width<1||cards.left<calendar.right+23))errors.push('calendar lacks adjacent date choices');
+      }
+      const editor=page.querySelector('.edit-poll-layout');
+      if(editor){
+        const calendar=editor.querySelector('.calendar').getBoundingClientRect();
+        const details=editor.querySelector('.edit-poll-details').getBoundingClientRect();
+        if(details.left<calendar.right+23)errors.push('edit calendar/details columns');
+      }
+    }
     for (const node of page.querySelectorAll('.collapsible-segment[data-open=true] .collapsible-segment__content,.planner-fields')) {
       if (node.scrollWidth > node.clientWidth + 1) errors.push('segment content overflow');
     }
     const visible = node => node.getBoundingClientRect().height > 0 && !node.closest('.collapsible-segment[data-open=false]');
-    const fieldLabels = [...page.querySelectorAll('.planner-fields > label,.organizer-panel .form > label')]
+    for(const grid of page.querySelectorAll('.calendar-grid')){
+      const cells=[...grid.children];
+      if(cells.length%7!==0||!cells.slice(-7).some(cell=>!cell.classList.contains('calendar-cell--empty')))errors.push('empty trailing calendar week');
+    }
+    const fieldLabels = [...page.querySelectorAll('.planner-fields > label,.organizer-panel .planner-field')]
       .filter(label => !label.querySelector('input[type=checkbox]') && visible(label));
     const fieldRects = fieldLabels.map(label => label.getBoundingClientRect());
     const hosts = fieldLabels.map(label => {
@@ -258,6 +298,14 @@ try {
           await prepare(scenario, view, theme);
           assert.equal(await evaluate('document.documentElement.lang'), locale);
           assert.deepEqual(await run(layoutMetrics), [], JSON.stringify({ locale, width, theme, scenario, view }));
+          if(process.argv.includes('--screenshots')&&locale==='en-GB'&&width===1440&&theme==='dark'&&['share','guest','voter','edit','final'].includes(scenario)){
+            if(scenario==='final')await evaluate("document.querySelector('.organizer-panel .calendar-day-button,.organizer-panel .date-cards button')?.click()");
+            await evaluate("scrollTo({top:0,behavior:'instant'})");
+            await mkdir('docs/layout-review',{recursive:true});
+            const metrics=await command('Page.getLayoutMetrics');
+            const capture=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width,height:Math.ceil(metrics.cssContentSize.height),scale:1}});
+            await writeFile('docs/layout-review/'+scenario+'-'+view+'-desktop.png',Buffer.from(capture.data,'base64'));
+          }
           if (process.argv.includes('--screenshots') && width === 720 && theme === 'light' && scenario === 'guest') {
             const screenshot = await command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
             await writeFile('.tmp-planner-login.png', Buffer.from(screenshot.data, 'base64'));

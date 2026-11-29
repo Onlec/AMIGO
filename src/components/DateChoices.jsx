@@ -4,7 +4,7 @@ import MonthCalendar from './MonthCalendar.jsx';
 import SegmentedControl from './SegmentedControl.jsx';
 import { useSegmentTransition } from './CollapsibleSegment.jsx';
 
-import { formatDay, formatTime } from '../utils/dates.js';
+import { formatDay, formatTime, formatProposal } from '../utils/dates.js';
 
 const viewOptions = () => [
   {
@@ -56,11 +56,26 @@ export default function DateChoices({ dates, firstUnanswered, renderCard, render
     else commit();
   }
 
+  const cards = (compact=false) => <div className="date-choices__cards"><ul className={'date-cards'+(compact?' date-cards--compact':'')}>
+    {cardDays.map(day => {
+      const meta=renderCardMeta?.(day);
+      return <li key={day} data-day={day}>
+        <strong className={renderCardSummary?'date-card-heading':undefined}>
+          <span title={compact?formatDay(day,true):undefined}>{compact?formatProposal(day,dates[day].time):formatDay(day,true)}</span>{renderCardSummary?.(day)}
+        </strong>
+        {renderCard(day)}
+        {((!compact&&dates[day].time)||meta)&&<div className="date-card-meta">
+          {!compact&&dates[day].time&&<span>{formatTime(dates[day].time)}</span>}{meta}
+        </div>}
+      </li>;
+    })}
+  </ul></div>;
+
   return (
     <div className="date-choices" data-view={view}>
       <div className="date-choices__toolbar">
         {legend}
-        {view === 'cards' && cardToolbar}
+        {cardToolbar && <div className={view==='calendar'?'date-choices__calendar-sort':'date-choices__card-sort'}>{cardToolbar}</div>}
         <div className="date-view-actions">
           <SegmentedControl label={t('view.label')} options={viewOptions()} value={view} onChange={changeView} iconOnly size="small" />
         </div>
@@ -68,6 +83,7 @@ export default function DateChoices({ dates, firstUnanswered, renderCard, render
       <div className="date-choices__panels">
         {view === 'calendar' ? (
           <div ref={calendar} className="date-choices__calendar">
+            <div className="date-choices__calendar-main">
             <MonthCalendar key={jump?.count || 0} proposedDays={days}
               initialMonthFrom={jump?.day || firstUnanswered || days[0]}
               renderDay={(day, number) => dates[day] ? renderDay(day, number) : <span className="calendar-day-plain">{number}</span>} />
@@ -78,27 +94,11 @@ export default function DateChoices({ dates, firstUnanswered, renderCard, render
                 }>{t('view.jump')}</button>
               </div>
             )}
+            </div>
+            {cards(true)}
           </div>
         ) : (
-          <div className="date-choices__cards">
-            <ul className="date-cards">
-              {cardDays.map(day => {
-                const meta=renderCardMeta?.(day);
-                return (
-                <li key={day} data-day={day}>
-                  <strong className={renderCardSummary ? 'date-card-heading' : undefined}>
-                    <span>{formatDay(day, true)}</span>
-                    {renderCardSummary?.(day)}
-                  </strong>
-                  {renderCard(day)}
-                  {(dates[day].time || meta) && <div className="date-card-meta">
-                    {dates[day].time && <span>{formatTime(dates[day].time)}</span>}
-                    {meta}
-                  </div>}
-                </li>
-              );})}
-            </ul>
-          </div>
+          cards()
         )}
       </div>
     </div>

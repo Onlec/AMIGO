@@ -35,6 +35,13 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   assert.equal(await evaluate("document.querySelector('.date-row input[type=time]').value"),'18:00');
   assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('amigo-planner-live-v1:create-draft'))).includes('organizer\"')"),false);
   await input('#create-password','organizer');
+  if(process.argv.includes('--screenshots')){
+    await command('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    await screenshot('create-desktop');
+    await command('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});
+    await screenshot('create-mobile');
+    await command('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  }
   backend.state.holdKind='createPoll';await click('button[type=submit]');
   await until(()=>backend.state.requests.some(request=>request.kind==='createPoll'));
   assert.equal(await evaluate("new URLSearchParams(location.search).has('poll')"),false,'Do not navigate before creation confirmation');

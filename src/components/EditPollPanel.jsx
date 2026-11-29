@@ -52,16 +52,22 @@ export default function EditPollPanel({ poll, initiallyParticipating=false, onSa
   }
   return <section className="organizer-panel"><h2>{t('organizer.edit')}</h2>
     <form className="form" onSubmit={submit} noValidate aria-busy={locked || undefined}>
+      <div className="edit-poll-layout">
+      <div className="edit-poll-details planner-fields">
       <PlannerField id="edit-title" label={t('common.title')} value={title} disabled={locked} onChange={e=>{setTitle(e.target.value);if(e.target.value.trim())setError(current=>current==='validation.titleRequired'?'':current);}} />
       <PlannerField id="edit-description" label={t('common.description')} multiline rows={3} value={description} disabled={locked} onChange={e=>setDescription(e.target.value)} />
       <label className="participation-choice"><input type="checkbox" checked={participating} disabled={locked} onChange={e=>{setParticipating(e.target.checked);setConfirm(false);}} />{t('create.participate')}</label>
       {datesLocked && <p className="description">{t('organizer.datesLocked')}</p>}
-      <div role="group" aria-label={t('organizer.possibleDates')}>
+      </div>
+      <div className="edit-poll-calendar" role="group" aria-label={t('organizer.possibleDates')}>
         <MonthCalendar disabled={locked||datesLocked} initialMonthFrom={Object.keys(original.dates).sort()[0]} renderDay={(day,number)=><button type="button" disabled={locked||datesLocked}
           aria-label={formatDay(day)} aria-pressed={Boolean(dates[day])} className={'calendar-day-button '+(dates[day]?'is-selected':'')} onClick={()=>toggle(day)}>{number}</button>} />
       </div>
+      <div className="edit-poll-times">
       <DateTimeFields dates={dates} onChange={updateDates} enabled={enabled} onEnabled={value=>{setEnabled(value);setConfirm(false);if(!value)setError(current=>current==='times.required'?'':current);}} defaultTime={defaultTime}
         onDefaultTime={setDefaultTime} disabled={locked||datesLocked} />
+      </div>
+      </div>
       {(removed.length>0 || answers>0 || (initiallyParticipating&&!participating)) && <p className="description">{t('edit.impact',{dates:removed.length,answers})}{initiallyParticipating&&!participating?' '+t('organizer.removeOwnVotes'):''}</p>}
       {error && <p className="error" role="alert">{t(error)}</p>}
       <ActionFeedback action={action} />

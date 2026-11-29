@@ -171,7 +171,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
         <h1>{t(isChoice?'group.ready':'share.heading')}</h1>
         <p>{poll.title}</p>
         <div className="form">
-          <fieldset>
+          <fieldset className="share-link-segment">
             <legend>{t('share.link')}</legend>
             <div className="planner-fields">
               <label className="planner-field"><span className="field-caption">{t('share.link')}</span><input readOnly type="url" value={link} onFocus={e => e.target.select()} /></label>

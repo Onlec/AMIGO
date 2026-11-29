@@ -50,12 +50,12 @@ export default function CreateChoicePage({onCreated}){
   return <main className="page planner-page choice-page">
     <div className="lab eyebrow">{t('group.eyebrow')}</div><h1>{t('group.createTitle')}</h1>
     {restored&&<p role="status" className="draft-notice">{t('draft.restored')} <button type="button" className="text-button" disabled={locked} onClick={()=>{clearChoiceDraft();setForm(empty());setPassword('');setErrors({});setRestored(false);}}>{t('draft.clear')}</button></p>}
-    <form className="form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
-      <fieldset disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
+    <form className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
+      <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
         <PlannerField id="create-title" label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title} />
         <PlannerField id="create-description" label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
       </div></fieldset>
-      <fieldset disabled={locked}><legend>{t('create.organizer')}</legend><div className="planner-fields">
+      <fieldset className="create-planner-organizer" disabled={locked}><legend>{t('create.organizer')}</legend><div className="planner-fields">
         <PlannerField id="create-name" label={t('create.organizerName')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName} />
         <PlannerField id="create-password" label={t('group.password')} type="password" autoComplete="new-password" value={password} help="group.passwordHelp" error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}} />
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)}/>{t('create.participate')}</label>
@@ -65,7 +65,7 @@ export default function CreateChoicePage({onCreated}){
         {errors.options==='group.twoOptions'&&<p className="error" role="alert">{t(errors.options)}</p>}
       </fieldset>
       <ActionFeedback action={action}/><p className="description retention-note">{t('tools.retention')}</p>
-      <div className="edit-actions"><button disabled={locked} type="submit">{t(locked?'action.saving':'group.create')}</button></div>
+      <div className="edit-actions planner-page-actions"><button disabled={locked} type="submit">{t(locked?'action.saving':'group.create')}</button></div>
     </form>
   </main>;
 }

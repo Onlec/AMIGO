@@ -83,13 +83,13 @@ export default function CreatePollPage({ onCreated }) {
   return <div className="page planner-page">
     <div className="lab eyebrow">{t('create.eyebrow')}</div><h1>{t('create.heading')}</h1>
     {restored && <p role="status" className="draft-notice">{t('draft.restored')} <button type="button" className="text-button" onClick={resetDraft}>{t('draft.clear')}</button></p>}
-    <form onSubmit={submit} className="form" noValidate aria-busy={locked || undefined}>
-      <fieldset disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
+    <form onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
+      <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
         <PlannerField id="create-title" label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title}
           onBlur={()=>{if(!form.title.trim())setErrors(current=>({...current,title:'validation.titleRequired'}));}} placeholder={t('create.exampleTitle')} />
         <PlannerField id="create-description" label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
       </div></fieldset>
-      <fieldset disabled={locked}><legend>{t('create.organizer')}</legend><div className="planner-fields">
+      <fieldset className="create-planner-organizer" disabled={locked}><legend>{t('create.organizer')}</legend><div className="planner-fields">
         <PlannerField id="create-name" label={t('create.organizerName')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName}
           onBlur={()=>{if(!form.organizerName.trim())setErrors(current=>({...current,organizerName:'validation.organizerRequired'}));}} />
         <PlannerField id="create-password" label={t('login.plannerPassword')} type="password" autoComplete="new-password" value={password} help="login.organizerHelp" error={errors.password}
@@ -98,11 +98,15 @@ export default function CreatePollPage({ onCreated }) {
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)} />{t('create.participate')}</label>
       </div></fieldset>
       <fieldset disabled={locked} id="create-dates" tabIndex={-1}><legend>{t('create.dates')}</legend>
-        <MonthCalendar renderDay={(day,number)=><button type="button" className={'calendar-day-button '+(form.selectedDates[day]?'is-selected':'')} aria-pressed={Boolean(form.selectedDates[day])} onClick={()=>toggleDate(day)}>{number}</button>} />
-        <p className="selected-dates-label">{Object.keys(form.selectedDates).length ? t('create.selectedCount',{count:Object.keys(form.selectedDates).length}) : t('validation.oneDate')}</p>
-        <DateTimeFields dates={form.selectedDates} onChange={dates=>change('selectedDates',dates)} enabled={form.timesEnabled} onEnabled={value=>change('timesEnabled',value)}
-          defaultTime={form.defaultTime} onDefaultTime={value=>change('defaultTime',value)} disabled={locked} />
-        {errors.selectedDates && <p className="error" role="alert">{t(errors.selectedDates)}</p>}
+        <div className="create-planner-dates">
+          <MonthCalendar renderDay={(day,number)=><button type="button" className={'calendar-day-button '+(form.selectedDates[day]?'is-selected':'')} aria-pressed={Boolean(form.selectedDates[day])} onClick={()=>toggleDate(day)}>{number}</button>} />
+          <div className="create-planner-selection">
+            <p className="selected-dates-label">{Object.keys(form.selectedDates).length ? t('create.selectedCount',{count:Object.keys(form.selectedDates).length}) : t('validation.oneDate')}</p>
+            <DateTimeFields dates={form.selectedDates} onChange={dates=>change('selectedDates',dates)} enabled={form.timesEnabled} onEnabled={value=>change('timesEnabled',value)}
+              defaultTime={form.defaultTime} onDefaultTime={value=>change('defaultTime',value)} disabled={locked} />
+            {errors.selectedDates && <p className="error" role="alert">{t(errors.selectedDates)}</p>}
+          </div>
+        </div>
       </fieldset>
       <ActionFeedback action={action} />
       <p className="description retention-note">{t('tools.retention')}</p>

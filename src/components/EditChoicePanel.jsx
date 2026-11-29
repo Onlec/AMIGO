@@ -21,10 +21,12 @@ export default function EditChoicePanel({poll,initiallyParticipating,onSave,onCa
       ...(participating!==initiallyParticipating&&{participating})});
   }
   return <section className="organizer-panel"><h2>{t('group.edit')}</h2>
-    <form className="form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
+    <form className="form choice-edit-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
+      <div className="choice-edit-details">
       <PlannerField id="edit-title" label={t('common.title')} value={title} disabled={locked} onChange={e=>{setTitle(e.target.value);setError('');setConfirm(false);}}/>
       <PlannerField id="edit-description" label={t('common.description')} multiline rows={3} value={description} disabled={locked} onChange={e=>{setDescription(e.target.value);setConfirm(false);}}/>
       <label className="participation-choice"><input type="checkbox" checked={participating} disabled={locked} onChange={e=>{setParticipating(e.target.checked);setConfirm(false);}}/>{t('create.participate')}</label>
+      </div>
       {poll.status==='closed'&&<p className="description">{t('group.reopenFirst')}</p>}
       <ChoiceFields options={options} disabled={locked||poll.status==='closed'} invalid={error==='group.optionRequired'} onChange={value=>{setOptions(value);setConfirm(false);setError('');}}/>
       {answers>0&&<p className="description">{t('group.impact',{count:answers})}</p>}
