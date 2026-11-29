@@ -3,6 +3,7 @@
 }
 
 html {
+  scrollbar-gutter: stable;
   scroll-padding-top: env(safe-area-inset-top, 0px);
   scroll-behavior: smooth;
 }

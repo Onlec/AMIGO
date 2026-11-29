@@ -51,7 +51,7 @@ ReactDOM.createRoot(document.querySelector('#form')).render(React.createElement(
 }));
 ReactDOM.createRoot(document.querySelector('#create')).render(React.createElement(CreatePollPage, {onCreated:()=>{}}));
 ReactDOM.createRoot(document.querySelector('#edit')).render(React.createElement(EditPollPanel, {
-  poll:{title:'Planner',description:'Omschrijving',status:'open',dates:{'2026-11-26':{date:'2026-11-26',time:''}}}, onSave:()=>{}, onCancel:()=>{}
+  poll:{title:'Planner',description:'Omschrijving',status:'open',votes:{},dates:{'2026-11-26':{date:'2026-11-26',time:''}}}, action:{locked:false,error:null,status:'idle'}, onSave:()=>{}, onCancel:()=>{}
 }));
 await new Promise(resolve => setTimeout(resolve, 1000));
 await document.fonts.ready;

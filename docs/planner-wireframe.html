@@ -320,16 +320,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <main class="review">
     <div class="review-header">
       <div>
-        <div class="eyebrow">AMIGO / ontwerpvoorstel 01</div>
-        <h1>Eén raster. Dezelfde datumprikker.</h1>
-        <p class="intro">Vergelijk de uitlijning van de bestaande schermen. Blauwe hulplijnen tonen de verticale randen; oranje lijnen tonen de rijmiddens en de tekstbasislijn van de paginakop. Dit is een los wireframe met fictieve gegevens; de app en database worden niet aangepast.</p>
+        <div class="eyebrow">AMIGO / ontwerpvoorstel 02</div>
+        <h1>Eén breedte, van homepage tot planner.</h1>
+        <p class="intro">Bekijk homepage en planner onder elkaar op hetzelfde raster. Blauwe hulplijnen verbinden de buitenranden en de content; oranje lijnen tonen de rijmiddens. Brede segmenten geven kaarten en tabellen ruimte, terwijl formulieren compact blijven. Dit is een los ontwerpvoorstel met fictieve gegevens.</p>
       </div>
-      <span class="review-badge">Goedgekeurd · toegepast op de app</span>
+      <span class="review-badge">Voorstel · alleen wireframe</span>
     </div>
     <form class="controls" id="controls" aria-label="Wireframe instellen">
       <label>Scherm<select id="screen">
+        <option value="compare" selected>Vergelijk homepage + planner</option><option value="home">Homepage · rotary-index</option>
         <option value="create">1 · Prikker aanmaken</option><option value="share">2 · Prikker delen</option>
-        <option value="poll" selected>3 · Stemmen</option><option value="edit">4a · Gegevens bewerken</option><option value="final">4b · Einddatum kiezen</option>
+        <option value="poll">3 · Stemmen</option><option value="edit">4a · Gegevens bewerken</option><option value="final">4b · Einddatum kiezen</option>
       </select></label>
       <label>Breedte<select id="width"><option value="auto">Vensterbreedte</option><option value="1440">1440 px · desktop</option><option value="768">768 px · tablet</option><option value="390">390 px · mobiel</option><option value="320">320 px · klein mobiel</option></select></label>
       <label>Thema<select id="theme"><option value="light">Licht</option><option value="dark">Donker</option></select></label>
@@ -339,18 +340,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <label class="check"><input id="rows" type="checkbox" checked>Horizontale lijnen</label>
       <label class="check"><input id="stress" type="checkbox">Lange inhoud · 10 datums</label>
     </form>
-    <div class="readout"><span id="readout" role="status"></span><span>Max. 760 px · buitenruimte 24 / 12 px · segmentruimte 16 / 12 px</span></div>
-    <div class="stage"><iframe id="preview" title="Wireframe van de datumprikker"></iframe></div>
+    <div class="readout"><span id="readout" role="status"></span><span>Max. 1120 px · velden max. 640 px · buitenruimte 24 / 12 px · segmentruimte 16 / 12 px</span></div>
+    <div class="stage"><iframe id="preview" title="Wireframe van homepage en planner"></iframe></div>
     <div class="notes">
-      <section class="note"><h2>A · Buitenlijn</h2><p>Logo, titel en segmentkaders beginnen op dezelfde lijn. Header en pagina delen een breedte van maximaal 760 px.</p></section>
-      <section class="note"><h2>B · Uitlijning</h2><p>Header, eyebrow, titel, beschrijving en deelknop volgen dezelfde binnenranden als de segmentinhoud. De kaders staan iets verder naar buiten. Op brede schermen staan naam, wachtwoord en aanmelden op één rij. Op mobiel krijgen de velden de volle breedte, met de knop eronder rechts. De synchronisatiestatus staat onder de stemtabel.</p></section>
+      <section class="note"><h2>A · Gedeelde breedte</h2><p>Homepage, header, planner en footer delen maximaal 1120 px. Logo, introductie, paginatitel en segmentinhoud volgen dezelfde binnenlijn; de segmentkaders staan iets verder naar buiten. De vergelijking toont beide pagina’s op exact dezelfde schaal.</p></section>
+      <section class="note"><h2>B · Compact binnen breed</h2><p>Tekstvelden blijven maximaal 640 px breed en het aanmeldformulier maximaal 760 px. Kalendercellen blijven vierkant, met een kalenderbreedte tot 640 px. Kaarten en stemtabel gebruiken de volle segmentbreedte. Op mobiel delen alle schermen dezelfde zijmarges.</p></section>
       <section class="note"><h2>Ritme</h2><p>24 px tussen segmenten, 16 px tussen velden, 8 px tussen label en veld en 12 px tussen kaarten en knoppen. De pagina groeit mee; alleen de tabel scrolt horizontaal.</p></section>
     </div>
   </main>
   <noscript>Schakel JavaScript in om het interactieve wireframe te bekijken.</noscript>
   <script>
     const $ = id => document.getElementById(id);
-    const state = { screen: 'poll', scenario: 'organizer', theme: 'light', width: 'auto', view: 'cards', stress: false, guides: true, rows: true, sort: 'date' };
+    const state = { screen: 'compare', scenario: 'organizer', theme: 'light', width: 'auto', view: 'cards', stress: false, guides: true, rows: true, sort: 'date' };
     const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
     const icons = {
       cards: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
@@ -373,6 +374,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const participation = () => '<label class="participation"><input type="checkbox" checked>Zelf meestemmen</label>';
     function segment(title, content, open = true, extra = '') {
       return `<fieldset class="segment ${open ? '' : 'closed'}" ${extra}><legend>${title}</legend>${open ? `<div class="segment-content">${content}</div>` : ''}</fieldset>`;
+    }
+    function home() {
+      return `<div class="home-content"><section class="home-hero">
+        <div class="home-intro"><div class="eyebrow">AMIGO / samen plannen</div><h1>Goede plannen maak je samen.</h1><p class="description">Vind een datum of maak een keuze. Deel een link en laat iedereen meebeslissen.</p></div>
+        <div class="rotary-frame"><div class="rotary-bar"><span>Index</span><span>01 / 02</span></div>
+          <div class="rotary-illustration"><svg viewBox="0 0 360 230" fill="none" aria-label="Schematische rotary-index met datumplanner geselecteerd" role="img">
+            <path d="M75 192V73H285V192" fill="var(--surface)" stroke="var(--ink)"/><path d="M85 185V61H275V185" fill="var(--surface)" stroke="var(--ink)"/>
+            <path d="M98 60V45H132V60M85 60H275V185H85Z" fill="var(--bg)" stroke="var(--ink)"/>
+            <rect x="100" y="78" width="7" height="7" fill="#d21f26"/><text x="258" y="85" text-anchor="end" fill="var(--ink)" font-size="10">01</text>
+            <text x="103" y="151" fill="var(--ink)" font-size="16" font-weight="600">DATUMPLANNER</text><text x="103" y="169" fill="var(--muted)" font-size="9">AMIGO · TOOL</text>
+            <path d="M85 185H275L286 207H74Z" fill="var(--surface)" stroke="var(--ink)"/><path d="M62 164H72M62 177H72M288 164H298M288 177H298" stroke="var(--muted)"/>
+          </svg></div><div class="rotary-controls">${button('Vorige','',true)}${button('Volgende','',true)}</div></div>
+        <div class="home-selected"><div class="eyebrow">Geselecteerd · 01</div><h2>Datumplanner</h2><p class="description">Kies samen een datum: stem en bevestig.</p>${button('Open tool','create')}</div>
+      </section><section class="home-tools"><h2>Alle tools</h2><div class="tool-grid">
+        <a class="tool-card" href="#" data-action="create"><span class="eyebrow">01 / samen plannen</span><strong>Datumplanner</strong><span>Kies samen een datum.</span></a>
+        <div class="tool-card"><span class="eyebrow">02 / samen plannen</span><strong>Groepsstemming</strong><span>Kies samen een restaurant, bestemming of activiteit.</span></div>
+      </div></section></div>`;
     }
     function dates() {
       return Array.from({ length: state.stress ? 10 : 3 }, (_, i) => ({ day: i + 4, yes: [4, 7, 5, 3, 6, 2, 5, 4, 1, 3][i], label: `${['vr', 'za', 'zo', 'ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'][i]} ${i + 4} dec. 2026`, time: i % 2 ? '19:00' : '18:30' }));
@@ -460,7 +478,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>`;
     }
     const styles = `
-      :root { --bg:#eeebdd; --surface:#f5f4ed; --ink:#171a19; --border:#c7c7b9; --muted:#576f77; --gutter:24px; --inset:16px; }
+      :root { --bg:#eeebdd; --surface:#f5f4ed; --ink:#171a19; --border:#c7c7b9; --muted:#576f77; --gutter:24px; --inset:16px; --site-width:1120px; --field-width:640px; }
       :root[data-theme=dark] { --bg:#121514; --surface:#1d2220; --ink:#eeebdd; --border:#3b423f; --muted:#a9b0aa; }
       * { box-sizing:border-box; } html { overflow-y:hidden; } body { margin:0; background:var(--bg); color:var(--ink); font:400 16px/1.6 Inter,system-ui,sans-serif; }
       button,input,textarea { font:inherit; } button,a { -webkit-tap-highlight-color:transparent; }
@@ -468,7 +486,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       button.secondary { background:var(--surface); color:var(--ink); } button:disabled { opacity:.45; cursor:default; }
       button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,.table-scroll:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
       svg { width:18px; height:18px; flex:none; } a { color:inherit; }
-      .top { border-bottom:2px solid var(--ink); } .wrap,.page { width:100%; max-width:760px; padding-inline:var(--gutter); margin-inline:auto; }
+      .top { border-bottom:2px solid var(--ink); } .wrap,.page { width:100%; max-width:var(--site-width); padding-inline:var(--gutter); margin-inline:auto; }
       .top .wrap { min-height:60px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-block:8px; padding-inline:calc(var(--gutter) + var(--inset) + 1.5px); }
       .logo { font:600 20px Sora,sans-serif; letter-spacing:.12em; text-decoration:none; }
       nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px; margin-inline-start:auto; } nav>a { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; text-decoration:none; }
@@ -482,7 +500,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .segments { display:grid; gap:24px; margin-top:24px; } .segment { min-width:0; margin:0; padding:0; border:1.5px solid var(--ink); }
       .segment>legend { margin-inline-start:calc(var(--inset) - 4px); padding:0 4px; font:600 12px/1.6 'Space Grotesk',sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
       .segment-content { padding:var(--inset); min-width:0; } .closed { border-inline-color:transparent; border-bottom-color:transparent; }
-      .fields { display:grid; gap:16px; min-width:0; } label { display:flex; flex-direction:column; gap:8px; color:var(--muted); font-size:12px; letter-spacing:.05em; text-transform:uppercase; }
+      .fields { display:grid; gap:16px; min-width:0; width:100%; max-width:var(--field-width); } label { display:flex; flex-direction:column; gap:8px; color:var(--muted); font-size:12px; letter-spacing:.05em; text-transform:uppercase; }
       input,textarea { width:100%; min-width:0; min-height:48px; padding:10px 12px; border:1.5px solid var(--ink); border-radius:0; background:var(--surface); color:var(--ink); font-size:16px; line-height:1.4; letter-spacing:normal; text-transform:none; }
       textarea { resize:none; line-height:1.5; } .fields>.description { margin:0; } .participation { flex-direction:row; align-items:center; letter-spacing:normal; text-transform:none; color:var(--ink); font-size:14px; }
       .planner-field { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; gap:8px; margin:0; }
@@ -490,7 +508,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       input[type=checkbox] { appearance:none; width:20px; height:20px; min-height:0; padding:0; flex:none; display:grid; place-items:center; background:#d21f26; border-color:#d21f26; }
       input[type=checkbox]:checked:after { content:'✓'; color:white; font-size:14px; line-height:1; }
       .access-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:16px; }
-      .access-row--login { grid-template-columns:repeat(2,minmax(0,1fr)) 128px; align-items:end; }
+      .access-row--login { grid-template-columns:repeat(2,minmax(0,1fr)) 128px; align-items:end; max-width:760px; }
       .access-row--login>.fields { display:contents; }
       .access-row--login label { display:grid; grid-template-rows:auto 48px; gap:8px; margin:0; padding:0; }
       .access-row--login label>* { grid-column:1; grid-row:2; }
@@ -515,13 +533,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .final-card>button { grid-column:2; grid-row:1; } .final-card>p { grid-row:2; grid-column:1/-1; font-size:12px; color:var(--muted); }
       .final-card button[aria-pressed=true] { background:#d21f26; border-color:#d21f26; color:white; }
       .selection-summary { margin-block:16px; font-size:14px; } .readonly { opacity:.65; }
+      .calendar { width:100%; max-width:var(--field-width); }
       .calendar-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
       .square { width:40px; min-height:40px; flex:none; padding:4px; } .weekdays,.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
       .calendar-grid { align-items:start; } .calendar-grid > span { aspect-ratio:1; } .weekdays { text-align:center; font-size:11px; color:var(--muted); margin-bottom:4px; }
       .calendar-day { display:flex; flex-direction:column; min-width:0; width:100%; aspect-ratio:1; min-height:0; border:1px solid transparent; padding:2px 0; background:transparent; color:var(--muted); font-size:14px; line-height:1; }
       .calendar-day.proposed { border-color:var(--border); background:var(--surface); color:var(--ink); } .calendar-day.picked { background:#d21f26; color:white; }
       .calendar-day small { font-size:10px; line-height:1; } .calendar>.legend { margin-block:12px; }
-      .selected-dates { margin-top:16px; } .selected-dates>p { margin-bottom:12px; color:var(--muted); font-size:12px; }
+      .selected-dates { margin-top:16px; max-width:var(--field-width); } .selected-dates>p { margin-bottom:12px; color:var(--muted); font-size:12px; }
       .date-row { display:grid; grid-template-columns:minmax(0,1fr) 8rem 40px; align-items:center; gap:12px; margin-top:12px; font-size:14px; }
       .date-row input { padding-inline:8px; } .table-scroll { max-width:100%; overflow-x:auto; }
       table { border-collapse:collapse; width:100%; font-size:14px; } th,td { border:1px solid var(--border); padding:8px 10px; text-align:center; }
@@ -530,12 +549,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .icon-button { width:36px; min-height:36px; padding:6px; } .reopen { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px 16px; margin-top:24px; }
       .reopen p { flex:1 1 240px; margin:0; }
       .final-date-block { display:flex; justify-content:center; margin-block:24px; text-align:center; } .final-date { padding:12px 16px; background:#a83232; color:#f5f4ed; border-radius:3px; font-weight:600; font-size:14px; }
-      .guides { position:absolute; top:0; bottom:0; left:50%; transform:translateX(-50%); width:calc(min(760px,100%) - var(--gutter)*2); border-inline:1px dashed #247db580; pointer-events:none; z-index:4; }
-      .guides:before,.guides:after { content:''; position:absolute; top:60px; bottom:0; border-left:1px dashed #247db54d; } .guides:before { left:var(--inset); } .guides:after { right:var(--inset); }
-      .row-guides { position:absolute; top:0; bottom:0; left:50%; transform:translateX(-50%); width:calc(min(760px,100%) - var(--gutter)*2); pointer-events:none; z-index:5; }
+      .home-content { margin-inline:calc(var(--inset) + 1.5px); }
+      .home-hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:'intro rotary' 'selected rotary'; gap:24px 40px; align-items:start; }
+      .home-intro { grid-area:intro; } .home-selected { grid-area:selected; } .home-intro .description { max-width:420px; }
+      .home-selected h2 { border:0; padding:0; margin:8px 0; font-size:22px; text-transform:none; letter-spacing:normal; }
+      .rotary-frame { grid-area:rotary; min-width:0; border:1.5px solid var(--ink); }
+      .rotary-bar { display:flex; justify-content:space-between; padding:10px 12px; border-bottom:1px solid var(--border); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+      .rotary-illustration svg { display:block; width:100%; height:260px; font-family:'Space Grotesk',sans-serif; }
+      .rotary-controls { display:flex; justify-content:space-between; padding:12px; gap:12px; } .rotary-controls button { min-height:36px; font-size:12px; }
+      .home-tools { margin-top:40px; } .tool-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+      .tool-card { display:grid; align-content:start; gap:12px; padding:16px; border:1px solid var(--border); background:var(--surface); text-decoration:none; min-width:0; overflow-wrap:anywhere; }
+      .tool-card strong { font:600 20px 'Space Grotesk',sans-serif; } .tool-card>span:last-child { font-size:14px; color:var(--muted); }
+      .site-footer { border-top:1px solid var(--border); } .footer-content { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; padding:12px calc(var(--gutter) + var(--inset) + 1.5px); font-size:12px; color:var(--muted); }
+      .footer-content a { font-weight:600; color:var(--ink); } .comparison-label { padding:20px 24px; text-align:center; font:600 12px 'Space Grotesk',sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); border-block:1px dashed var(--border); margin-block:24px; }
+      .guides { position:absolute; top:0; bottom:0; left:50%; transform:translateX(-50%); width:calc(min(var(--site-width),100%) - var(--gutter)*2); border-inline:1px dashed #247db580; pointer-events:none; z-index:4; }
+      .guides:before,.guides:after { content:''; position:absolute; top:0; bottom:0; border-left:1px dashed #247db54d; } .guides:before { left:calc(var(--inset) + .5px); } .guides:after { right:calc(var(--inset) + .5px); }
+      .row-guides { position:absolute; top:0; bottom:0; left:50%; transform:translateX(-50%); width:calc(min(var(--site-width),100%) - var(--gutter)*2); pointer-events:none; z-index:5; }
       .row-guide { position:absolute; left:0; right:0; border-top:1px dashed #c9362b70; }
       @media(max-width:600px) { :root { --gutter:12px; --inset:12px; } .page { padding-top:24px; } h1 { font-size:28px; } .access-row,.access-row>.fields { grid-template-columns:minmax(0,1fr); } .access-row--login>.fields { display:grid; } .access-row>.actions { justify-self:end; } .manage-row { grid-template-columns:minmax(0,1fr); } .manage-row>.actions { justify-self:end; } nav { gap:8px; } .poll-heading { gap:12px; } }
       @media(max-width:360px) { .access-row { grid-template-columns:minmax(0,1fr); } .access-row>.actions { justify-self:end; } .date-row { grid-template-columns:minmax(0,1fr) 40px; } .date-row>span { grid-column:1/-1; } .toolbar>.legend { gap:8px; } }
+      @media(max-width:720px) { .home-hero { grid-template-columns:minmax(0,1fr); grid-template-areas:'intro' 'rotary' 'selected'; gap:24px; } .tool-grid { grid-template-columns:minmax(0,1fr); } }
     `;
     let revision = 0;
     let previewCleanup = () => {};
@@ -545,12 +578,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const admin = ['edit', 'final'].includes(state.screen);
       if (admin && ['guest', 'voter'].includes(state.scenario)) state.scenario = 'organizer';
       $('scenario').value = state.scenario;
-      $('scenario').disabled = ['create', 'share'].includes(state.screen);
+      $('scenario').disabled = ['home', 'create', 'share'].includes(state.screen);
       for (const option of $('scenario').options) option.disabled = admin && ['guest', 'voter'].includes(option.value);
-      $('view').disabled = ['create', 'share', 'edit'].includes(state.screen);
-      const content = state.screen === 'create' ? create() : state.screen === 'share' ? share() : poll();
+      $('view').disabled = ['home', 'create', 'share', 'edit'].includes(state.screen);
+      const content = state.screen === 'home' ? home() : state.screen === 'create' ? create() : state.screen === 'share' ? share() : poll();
+      const header = `<header class="top"><div class="wrap"><a class="logo" href="#" data-action="home">AMIGO</a><nav aria-label="Hoofdmenu"><a href="#" data-action="home">Index</a><a href="#" data-action="create">Nieuwe planner</a>${themeToggle()}</nav></div></header>`;
+      const footer = `<footer class="site-footer"><div class="wrap footer-content"><span>Statistiek: Geiten geschaad: 0</span><a href="#">Alle statistieken</a></div></footer>`;
+      const body = state.screen === 'compare'
+        ? `${header}<main class="page home-page">${home()}</main>${footer}<div class="comparison-label">Dezelfde breedte · planner</div>${header}<main class="page planner-page">${poll()}</main>${footer}`
+        : `${header}<main class="page ${state.screen==='home'?'home-page':'planner-page'}">${content}</main>${footer}`;
       $('preview').style.width = state.width === 'auto' ? '100%' : state.width + 'px';
-      $('preview').srcdoc = `<!doctype html><html lang="nl" data-revision="${revision}" data-theme="${state.theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${$('embedded-fonts').textContent}${styles}</style></head><body><header class="top"><div class="wrap"><a class="logo" href="#" data-action="create">AMIGO</a><nav aria-label="Hoofdmenu"><a href="#" data-action="create">Nieuwe prikker</a>${themeToggle()}</nav></div></header><main class="page">${content}</main>${state.guides ? '<div class="guides" aria-hidden="true"></div>' : ''}${state.rows ? '<div class="row-guides" aria-hidden="true"></div>' : ''}</body></html>`;
+      $('preview').srcdoc = `<!doctype html><html lang="nl" data-revision="${revision}" data-theme="${state.theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${$('embedded-fonts').textContent}${styles}</style></head><body>${body}${state.guides ? '<div class="guides" aria-hidden="true"></div>' : ''}${state.rows ? '<div class="row-guides" aria-hidden="true"></div>' : ''}</body></html>`;
     }
     function updateReadout() {
       const width = Math.round($('preview').getBoundingClientRect().width);
@@ -603,7 +641,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if (!target) return;
         event.preventDefault();
         const action = target.dataset.action;
-        if (['create', 'share', 'poll', 'edit', 'final'].includes(action)) { state.screen = action; $('screen').value = action; }
+        if (['home', 'create', 'share', 'poll', 'edit', 'final'].includes(action)) { state.screen = action; $('screen').value = action; }
         else if (action === 'theme') { state.theme = state.theme === 'light' ? 'dark' : 'light'; $('theme').value = state.theme; }
         else if (action === 'view') { state.view = state.view === 'cards' ? 'calendar' : 'cards'; $('view').value = state.view; }
         else if (action === 'sort') state.sort = state.sort === 'date' ? 'attendance' : 'date';

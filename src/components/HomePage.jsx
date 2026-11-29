@@ -11,7 +11,7 @@ export default function HomePage() {
   useEffect(() => initializeHome(containerRef.current), []);
 
   return (
-    <div ref={containerRef}>
+    <div ref={containerRef} className="home-page">
       <header className="top">
         <div className="wrap">
           <a className="logo" href="#home">
@@ -30,7 +30,7 @@ export default function HomePage() {
         <main className="wrap">
           <section className="hero" aria-label={t('home.start')}>
             <div className="intro">
-              <div className="lab" style={{ color: 'var(--muted)', marginBottom: '14px' }}>{t('home.eyebrow')}</div>
+              <div className="lab eyebrow">{t('home.eyebrow')}</div>
               <h1>{t('home.tagline')}</h1>
               <p>{t('home.intro')}</p>
             </div>

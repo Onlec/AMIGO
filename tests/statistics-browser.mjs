@@ -164,6 +164,16 @@ try {
         const problems = await evaluate(`(()=>{
           const issues=[];
           if(document.documentElement.scrollWidth>innerWidth+1)issues.push('page overflow');
+          const title=document.querySelector('h1').getBoundingClientRect(),logo=document.querySelector('.logo').getBoundingClientRect();
+          const footerText=document.querySelector('.footer-statistic__prefix').getBoundingClientRect();
+          if(Math.abs(title.left-logo.left)>1||Math.abs(title.left-footerText.left)>1)issues.push('shared content left edge');
+          if(Math.abs(document.querySelector('.counting-office').getBoundingClientRect().width-Math.min(document.getElementById('root').clientWidth,1120))>1)issues.push('shared page width');
+          const counter=document.querySelector('.office-master').getBoundingClientRect();
+          const page=document.querySelector('.counting-office').getBoundingClientRect();
+          if(counter.width>640.5||Math.abs(counter.left+counter.width/2-page.left-page.width/2)>1)issues.push('compact counter centering');
+          const firstGrid=document.querySelector('.statistics-grid');
+          const columns=getComputedStyle(firstGrid).gridTemplateColumns.split(' ').length;
+          if(columns!==(innerWidth>=900?2:1))issues.push('responsive statistics columns');
           if(document.querySelector('.site-footer').getBoundingClientRect().height>40)issues.push('footer is not compact');
           if(getComputedStyle(document.querySelector('.counting-office')).backgroundColor!=='rgba(0, 0, 0, 0)')issues.push('extra page background');
           const ink=getComputedStyle(document.body).color;

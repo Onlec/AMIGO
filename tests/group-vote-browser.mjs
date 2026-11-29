@@ -11,6 +11,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const input=(selector,value)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   const clickText=(selector,text)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(el=>el.textContent===${JSON.stringify(text)}).click()`);
+  const homeEdges=new Map();
   await navigate('');await until(()=>evaluate("document.querySelectorAll('#grid a').length===2"));
   assert.deepEqual(await evaluate("[...document.querySelectorAll('#grid a')].map(el=>el.getAttribute('href'))"),['?page=planner','?page=group-vote']);
   assert.equal(await evaluate("document.querySelector('#rt').textContent"),'Date planner');
@@ -18,8 +19,19 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`home/${locale}/${theme}/${width}`);
+    const edges=await evaluate(`(()=>{
+      const content=document.querySelector('.home-page .hero').getBoundingClientRect();
+      const logo=document.querySelector('.logo').getBoundingClientRect();
+      const footer=document.querySelector('.footer-statistic__prefix').getBoundingClientRect();
+      const nav=document.querySelector('.top nav').getBoundingClientRect();
+      return {left:content.left,right:content.right,aligned:Math.abs(logo.left-content.left)<1&&Math.abs(footer.left-content.left)<1&&Math.abs(nav.right-content.right)<1};
+    })()`);
+    assert.equal(edges.aligned,true,`home rails/${locale}/${theme}/${width}`);homeEdges.set(locale+theme+width,edges);
   }
-  await evaluate("(()=>{const select=document.querySelector('.language-select');select.value='en-GB';select.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#sv').focus();})()");
+  await evaluate("(()=>{const select=document.querySelector('.language-select');select.value='en-GB';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='light';document.querySelector('#sv').focus();})()");
+  await screenshot('home-desktop');
+  await command('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});await screenshot('home-mobile');
+  await command('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight'});await until(()=>evaluate("document.querySelector('#rt').textContent==='Group vote'"));
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Home'});await until(()=>evaluate("document.querySelector('#rt').textContent==='Date planner'"));
   await click('#nx');await until(()=>evaluate("document.querySelector('#rt').textContent==='Group vote'"));
@@ -87,6 +99,9 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`${locale}/${theme}/${width}`);
+    const expected=homeEdges.get(locale+theme+width);
+    const actual=await evaluate("(()=>{const heading=document.querySelector('.poll-heading').getBoundingClientRect();return {left:heading.left,right:heading.right};})()");
+    assert.ok(Math.abs(actual.left-expected.left)<1&&Math.abs(actual.right-expected.right)<1,`same home/tool rails/${locale}/${theme}/${width} ${JSON.stringify({actual,expected})}`);
   }
   await command('Emulation.setDeviceMetricsOverride',{width:390,height:850,deviceScaleFactor:1,mobile:true});await screenshot('group-vote-mobile');
   await command('Network.enable');await command('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});

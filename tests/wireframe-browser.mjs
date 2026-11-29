@@ -133,6 +133,7 @@ try {
                 nameWidth: doc.querySelector('table th')?.getBoundingClientRect().width, sticky,
                 horizontal,
                 squareDays,
+                compactFields: [...doc.querySelectorAll('.fields,.calendar')].every(node=>node.getBoundingClientRect().width<=640.5),
                 statusFits: !status || status.getBoundingClientRect().height <= parseFloat(getComputedStyle(status).lineHeight) + 1,
                 closedVisible: [...doc.querySelectorAll('.segment.closed')].every(node => node.querySelector('legend').getBoundingClientRect().height > 0),
               };
@@ -144,6 +145,7 @@ try {
             assert.equal(layout.internalScroll, false, 'No internal card/calendar scrolling: ' + context);
             assert.equal(layout.aligned, true, 'Logo/title/frame and right actions align: ' + context);
             assert.equal(layout.squareDays, true, 'Calendar days remain square: ' + context);
+            assert.equal(layout.compactFields, true, 'Fields and calendar stay compact inside wide segments: ' + context);
             assert.deepEqual(layout.horizontal, [], 'Horizontal centers and text baselines align: ' + context);
             assert.equal(layout.statusFits, true, 'Status does not split across lines: ' + context);
             assert.equal(layout.sticky, true, 'Names stay visible during horizontal scrolling: ' + context);
@@ -156,8 +158,29 @@ try {
       }
     }
   }
-  for (const [width, filename] of process.argv.includes('--screenshots') ? [[1440, 'planner-wireframe-desktop.png'], [390, 'planner-wireframe-mobile.png']] : []) {
-    await configure({ screen: 'poll', width: String(width), theme: 'light', scenario: 'organizer', view: 'cards', stress: false, guides: true });
+  for(const width of [320,390,768,1440])for(const theme of ['light','dark']){
+    await configure({screen:'compare',width:String(width),theme,scenario:'organizer',view:'cards',stress:false});
+    const comparison=await evaluate(`(()=>{
+      const doc=document.querySelector('#preview').contentDocument;
+      const left=node=>node.getBoundingClientRect().left;
+      const right=node=>node.getBoundingClientRect().right;
+      const home=doc.querySelector('.home-content'),planner=doc.querySelector('.planner-page .segment-content');
+      const plannerInset=parseFloat(getComputedStyle(planner).paddingLeft);
+      const headers=[...doc.querySelectorAll('.top .wrap')],footers=[...doc.querySelectorAll('.footer-content')];
+      return {overflow:doc.documentElement.scrollWidth>doc.documentElement.clientWidth+1,
+        aligned:Math.abs(left(home)-left(planner)-plannerInset)<1&&Math.abs(right(home)-right(planner)+plannerInset)<1&&
+          headers.every(node=>Math.abs(left(node.querySelector('.logo'))-left(home))<1)&&
+          footers.every(node=>Math.abs(left(node.firstElementChild)-left(home))<1),
+        viewport:doc.documentElement.clientWidth,width:doc.querySelector('.home-page').getBoundingClientRect().width,
+        plannerWidth:doc.querySelector('.planner-page').getBoundingClientRect().width};
+    })()`);
+    assert.equal(comparison.overflow,false,'Comparison fits '+width+'/'+theme);
+    assert.equal(comparison.aligned,true,'Homepage, planner, logo and footer share content edges '+width+'/'+theme);
+    assert.equal(comparison.width,Math.min(comparison.viewport,1120));assert.equal(comparison.plannerWidth,comparison.width);
+    checked++;
+  }
+  for (const [screen,width,filename] of process.argv.includes('--screenshots') ? [['poll',1440,'planner-wireframe-desktop.png'],['poll',390,'planner-wireframe-mobile.png'],['compare',1440,'planner-wireframe-comparison-desktop.png'],['compare',390,'planner-wireframe-comparison-mobile.png']] : []) {
+    await configure({ screen, width: String(width), theme: 'light', scenario: 'organizer', view: 'cards', stress: false, guides: true });
     const clip = await evaluate("(() => { const rect = document.querySelector('#preview').getBoundingClientRect(); return { x: rect.left + scrollX + 1, y: rect.top + scrollY + 1, width: rect.width - 2, height: rect.height - 2, scale: 1 }; })()");
     const screenshot = await command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip });
     await writeFile(join(process.cwd(), 'docs', filename), Buffer.from(screenshot.data, 'base64'));

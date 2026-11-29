@@ -126,6 +126,11 @@ try {
       }
     }
     if (document.documentElement.scrollWidth > innerWidth + 1) errors.push('page overflow');
+    near(page.getBoundingClientRect().width,Math.min(document.getElementById('root').clientWidth,1120),'shared page width');
+    for(const field of page.querySelectorAll('.planner-field,.planner-fields,.date-time-fields,.calendar')){
+      if(field.getBoundingClientRect().width>640.5)errors.push('compact field/calendar width');
+    }
+    if(page.querySelector('.access-row--login')?.getBoundingClientRect().width>760.5)errors.push('compact login width');
     for (const node of page.querySelectorAll('.collapsible-segment[data-open=true] .collapsible-segment__content,.planner-fields')) {
       if (node.scrollWidth > node.clientWidth + 1) errors.push('segment content overflow');
     }
@@ -199,7 +204,8 @@ try {
       for (const row of page.querySelectorAll('.edit-actions,.organizer-reopen')) {
         if (!visible(row)) continue;
         const last = [...row.querySelectorAll(':scope > button,:scope > .btn')].filter(visible).at(-1);
-        if (last) near(last.getBoundingClientRect().right, rail, 'page action right edge');
+        const compact=row.closest('.planner-fields,.date-time-fields,.choice-fields,.access-row--login');
+        if (last) near(last.getBoundingClientRect().right, compact?row.getBoundingClientRect().right:rail, 'action right edge');
       }
     }
     for (const cell of page.querySelectorAll('.calendar-cell:not(.calendar-cell--empty)')) {
