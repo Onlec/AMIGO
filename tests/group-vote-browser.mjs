@@ -15,7 +15,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await navigate('');await until(()=>evaluate("document.querySelectorAll('#grid a').length===2"));
   assert.deepEqual(await evaluate("[...document.querySelectorAll('#grid a')].map(el=>el.getAttribute('href'))"),['?page=planner','?page=group-vote']);
   assert.equal(await evaluate("document.querySelector('#rt').textContent"),'Date planner');
-  for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark'])for(const width of [320,390,768,1440]){
+  for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark'])for(const width of [320,390,719,720,768,859,860,861,899,900,1120,1440]){
     await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`home/${locale}/${theme}/${width}`);
@@ -24,12 +24,19 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
       const logo=document.querySelector('.logo').getBoundingClientRect();
       const footer=document.querySelector('.footer-statistic__prefix').getBoundingClientRect();
       const nav=document.querySelector('.top nav').getBoundingClientRect();
-      return {left:content.left,right:content.right,aligned:Math.abs(logo.left-content.left)<1&&Math.abs(footer.left-content.left)<1&&Math.abs(nav.right-content.right)<1};
+      const frame=document.querySelector('.frame'),controls=frame.querySelector('.ctl');
+      const emptyFrame=frame.getBoundingClientRect().bottom-parseFloat(getComputedStyle(frame).borderBottomWidth)-controls.getBoundingClientRect().bottom;
+      return {left:content.left,right:content.right,emptyFrame,aligned:Math.abs(logo.left-content.left)<1&&Math.abs(footer.left-content.left)<1&&Math.abs(nav.right-content.right)<1};
     })()`);
     assert.equal(edges.aligned,true,`home rails/${locale}/${theme}/${width}`);homeEdges.set(locale+theme+width,edges);
+    assert.ok(Math.abs(edges.emptyFrame)<1,`rotary frame ends immediately below its controls/${locale}/${theme}/${width}: ${edges.emptyFrame}`);
   }
   await evaluate("(()=>{const select=document.querySelector('.language-select');select.value='en-GB';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='light';document.querySelector('#sv').focus();})()");
   await screenshot('home-desktop');
+  if(process.argv.includes('--screenshots')){
+    await command('Emulation.setDeviceMetricsOverride',{width:861,height:1000,deviceScaleFactor:1,mobile:false});
+    await screenshot('home-breakpoint');
+  }
   await command('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});await screenshot('home-mobile');
   await command('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight'});await until(()=>evaluate("document.querySelector('#rt').textContent==='Group vote'"));
@@ -37,9 +44,28 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await click('#nx');await until(()=>evaluate("document.querySelector('#rt').textContent==='Group vote'"));
   await evaluate("localStorage.setItem('amigo-planner-live-v1:create-draft',JSON.stringify({title:'Keep my planner',selectedDates:{}}))");
   await click('#open');await until(()=>evaluate("document.querySelector('.choice-fields')!==null"));
-  for(const width of [320,390,768,1440]){
+  for(const width of [320,390,719,720,768,899,900,1440]){
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`create/${width}`);
+    const choices=await evaluate(`(()=>{
+      const list=document.querySelector('.choice-fields');
+      const rows=[...list.querySelectorAll('.choice-editor')].map(node=>node.getBoundingClientRect());
+      const segment=document.querySelector('#choice-options');
+      const inset=parseFloat(getComputedStyle(segment).paddingLeft)+parseFloat(getComputedStyle(segment).borderLeftWidth);
+      const first=document.querySelector('.create-planner-settings .planner-fields').getBoundingClientRect();
+      const second=document.querySelector('.create-planner-organizer .planner-fields').getBoundingClientRect();
+      return {full:Math.abs(list.getBoundingClientRect().right-segment.getBoundingClientRect().right+inset)<1,
+        paired:Math.abs(rows[0].top-rows[1].top)<1&&Math.abs(rows[0].left-first.left)<1&&Math.abs(rows[0].right-first.right)<1&&Math.abs(rows[1].left-second.left)<1&&Math.abs(rows[1].right-second.right)<1,
+        stacked:rows[1].top>rows[0].bottom};
+    })()`);
+    assert.equal(choices.full,true,`choice fields fill the segment/${width}`);
+    assert.equal(width>=720?choices.paired:choices.stacked,true,`choice fields align with the upper segments/${width}`);
+  }
+  if(process.argv.includes('--screenshots')){
+    await screenshot('group-vote-create-desktop');
+    await command('Emulation.setDeviceMetricsOverride',{width:899,height:900,deviceScaleFactor:1,mobile:false});
+    await screenshot('group-vote-create-tablet');
+    await command('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   }
   await click('button[type=submit]');assert.equal(await evaluate('document.activeElement.id'),'create-title');
   await input('#create-title','Where shall we eat?');await input('#create-name','Mark');await input('#create-password','organizer');
@@ -67,6 +93,16 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await until(()=>evaluate("document.querySelector('.share-panel textarea')!==null"));
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape'});await evaluate('clipboardFails=false');
   await click('.unlock-form button[value=edit]');await until(()=>evaluate("document.querySelector('#edit-title')!==null"));
+  const editFields=await evaluate(`(()=>{
+    const title=document.querySelector('#edit-title'),description=document.querySelector('#edit-description');
+    return {titleTop:title.getBoundingClientRect().top,descriptionTop:description.getBoundingClientRect().top,
+      titleCaption:title.parentElement.querySelector('.field-caption').getBoundingClientRect().top,
+      descriptionCaption:description.parentElement.querySelector('.field-caption').getBoundingClientRect().top,
+      titleHeight:title.getBoundingClientRect().height};
+  })()`);
+  assert.ok(Math.abs(editFields.titleTop-editFields.descriptionTop)<1,'Title and description inputs align at the top');
+  assert.ok(Math.abs(editFields.titleCaption-editFields.descriptionCaption)<1,'Title and description labels align');
+  assert.equal(editFields.titleHeight,48,'The title input keeps its normal height beside a taller textarea');
   assert.equal(await evaluate("document.querySelector('.voter-availability').dataset.open"),'false');
   await input('.organizer-panel .choice-editor:nth-child(1) input','Restaurant C');
   const before=backend.state.requests.length;await click('.organizer-panel button[type=submit]');assert.equal(backend.state.requests.length,before);
@@ -106,5 +142,5 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await command('Emulation.setDeviceMetricsOverride',{width:390,height:850,deviceScaleFactor:1,mobile:true});await screenshot('group-vote-mobile');
   await command('Network.enable');await command('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await until(()=>evaluate("document.querySelector('.voter-ballot button')?.disabled===true"));
-  assert.deepEqual(errors,[]);console.log('PASS: two-tool rotary/keyboard, isolated drafts/caches, confirmed group creation, votes/revisions, share fallback, destructive edit recovery, final choice/reopen, logout, neutral login, partial responses, 36 layouts and offline blocking.');
+  assert.deepEqual(errors,[]);console.log('PASS: two-tool rotary/keyboard, isolated drafts/caches, confirmed group creation, votes/revisions, share fallback, destructive edit recovery, final choice/reopen, logout, neutral login, partial responses, 72 layouts and offline blocking.');
 });}finally{await backend.close();}

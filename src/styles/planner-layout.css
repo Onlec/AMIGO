@@ -44,6 +44,7 @@
 .planner-header nav, .home-page .top nav { flex-wrap: wrap; gap: 12px; }
 .planner-header nav a, .home-page .top nav a { padding-inline: 0; }
 .home-page .hero { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 32px 40px; }
+.home-page .frame { align-self: start; }
 .home-page .intro .eyebrow { color: var(--muted); }
 .home-page .intro h1 { font-size: 2.1rem; line-height: 1.15; letter-spacing: -.01em; margin: 8px 0 16px; }
 .home-page .intro p { max-width: var(--site-field-width); margin: 0; font-size: 16px; }
@@ -214,7 +215,7 @@
 .planner-page .edit-poll-times .date-time-fields { margin-top: 0; }
 .planner-page .date-time-controls, .planner-page .date-time-rows { display: grid; gap: 12px; min-width: 0; }
 .planner-page .date-time-rows:empty { display: none; }
-.planner-page .choice-edit-details { display: grid; gap: 16px; min-width: 0; }
+.planner-page .choice-edit-details { display: grid; gap: 16px; min-width: 0; align-items: start; }
 .planner-page .share-link-segment :is(.planner-fields,.planner-field) { max-width: none; }
 @media (min-width: 720px) {
   .planner-page .create-planner-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -234,8 +235,9 @@
   .planner-page .edit-poll-times .date-time-controls { grid-area: timeControls; }
   .planner-page .edit-poll-times .date-time-rows { grid-area: timeRows; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 24px; }
   .planner-page .edit-poll-details { max-width: none; }
-  .planner-page .choice-page .choice-fields,
+  .planner-page.choice-page .choice-fields,
   .planner-page .choice-edit-form .choice-fields { max-width: none; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+  .planner-page.choice-page .choice-fields { column-gap: calc(var(--planner-section-gap) + 2 * var(--planner-content-inset)); }
   .planner-page .choice-fields > .edit-actions { grid-column: 1 / -1; }
   .planner-page .choice-edit-details { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .planner-page .choice-edit-details > .participation-choice { grid-column: 1 / -1; }

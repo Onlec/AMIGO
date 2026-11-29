@@ -13,6 +13,7 @@ const state = { calls: 0, auth: 0, fail: false, hold: true, releases: [], data: 
   finalizedPlanners: 80, weekendDates: 60, unanimousDates: 20,
   planningStartedAt:'2026-11-27T09:00:00Z',newPlanners:20,singleDatePlanners:5,untimedPlanners:10,
   multiDateTimedPlanners:10,uniformTimePlanners:8,initialDateOptions:60,
+  removalsStartedAt:'2026-11-29T09:00:00Z',removedParticipants:12,removedAnswers:37,
 } };
 const backend = httpServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -108,14 +109,16 @@ try {
   assert.equal(state.calls, 1, 'The page and footer share a single fetch');
   assert.equal(state.auth, 0, 'Public statistics do not create a login');
   assert.equal(await evaluate('document.title'), 'AMIGO · FIG. 03 — The Counting Office');
-  assert.equal(await evaluate("document.querySelectorAll('.statistics-page .statistic-card').length"), 12);
+  assert.equal(await evaluate("document.querySelectorAll('.statistics-page .statistic-card').length"), 14);
+  assert.equal(await evaluate("document.querySelector('[data-statistic=removedParticipants] dd').textContent"),'12');
+  assert.equal(await evaluate("document.querySelector('[data-statistic=removedAnswers] dd').textContent"),'37');
   assert.equal(await evaluate("document.querySelector('[data-statistic=doubt] dd').textContent"), '25%');
   assert.equal(await evaluate("document.querySelector('.office-counter .office-sr-only').textContent"), 'Answers recorded: 1,000');
   assert.equal(await evaluate('counterAnimations.length'), 6);
   assert.equal(await evaluate('counterAnimations.every(duration=>duration<=1200)'), true);
   assert.equal(await evaluate("document.querySelectorAll('.office-flap,.office-seal').length"), 0, 'No redundant measured tags or decorative seals');
   assert.equal(await evaluate("document.querySelectorAll('.statistics-sections > fieldset > legend').length"), 4, 'Statistics use the planner segment structure');
-  assert.equal(await evaluate("document.querySelectorAll('.statistic-card svg[data-statistic-icon]').length"), 12, 'Every statistic has a line icon');
+  assert.equal(await evaluate("document.querySelectorAll('.statistic-card svg[data-statistic-icon]').length"), 14, 'Every statistic has a line icon');
   assert.equal(await evaluate("document.querySelector('[data-statistic=singleOption] dd').textContent"),'25%');
   assert.equal(await evaluate("document.querySelector('[data-statistic=timeless] dd').textContent"),'50%');
   assert.equal(await evaluate("document.querySelector('[data-statistic=sameTime] dd').textContent"),'80%');
@@ -269,6 +272,21 @@ try {
   await command('Emulation.setDeviceMetricsOverride', { width: 375, height: 1000, deviceScaleFactor: 1, mobile: false });
   assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"), true, 'Large counters stay within mobile bounds');
   assert.equal(await evaluate('counterAnimations.length'), 0, 'Retry and new readings do not replay a counter already shown');
+  state.data={...state.data,removedParticipants:0,removedAnswers:0};
+  await reload();
+  await until(()=>evaluate("document.querySelector('[data-statistic=removedAnswers] dd').textContent==='0'"));
+  assert.equal(await evaluate("document.querySelector('[data-statistic=removedParticipants]').dataset.state"),'measured');
+  for(const key of ['removalsStartedAt','removedParticipants','removedAnswers'])delete state.data[key];
+  await reload();
+  await until(()=>evaluate("document.querySelector('[data-statistic=removedParticipants]').dataset.state==='unavailable'"));
+  assert.equal(await evaluate("document.querySelector('[data-statistic=removedParticipants] dd').textContent"),'—','An older API does not invent zero removals');
+  assert.equal(await evaluate("document.querySelector('.statistics-error')===null"),true,'Older statistics remain usable before migration');
+  state.data={...state.data,removalsStartedAt:'2026-11-29T09:00:00Z',removedParticipants:'invalid',removedAnswers:0};
+  await reload();
+  await until(()=>evaluate("document.querySelector('.statistics-error')!==null"));
+  state.data={...state.data,removedParticipants:0};
+  await reload();
+  await until(()=>evaluate("document.querySelector('[data-statistic=removedParticipants] dd').textContent==='0'"));
   console.log('PASS: planner-consistent segments and colors, SVG icons instead of numbered tiles, no observation targets, unchanged statistical thresholds/counter/footer, EN/NL, responsive layouts, navigation and error recovery.');
 } finally {
   state.releases.splice(0).forEach(resolve => resolve());

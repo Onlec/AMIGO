@@ -1,4 +1,10 @@
 export default {
+  'statistics.removedParticipants.label': 'Participants removed',
+  'statistics.removedParticipants.description': 'Other participants’ registrations removed by organisers in both tools. Automatic cleanup and opting out do not count.',
+  'statistics.removedAnswers.label': 'Answers removed with participants',
+  'statistics.removedAnswers.description': 'Yes, maybe and no answers deleted with those participants. Unanswered choices do not count.',
+  'statistics.removals': 'Removals',
+  'statistics.removalsSince': 'Organiser removals across both tools have been counted since {date}. Earlier removals cannot be reconstructed.',
   'home.category': 'Plan together',
   'tools.retention': 'Automatically deleted after 90 days without changes.',
   'group.name': 'Group vote',

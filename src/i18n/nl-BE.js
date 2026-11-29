@@ -1,4 +1,10 @@
 export default {
+  'statistics.removedParticipants.label': 'Deelnemers verwijderd',
+  'statistics.removedParticipants.description': 'Inschrijvingen van andere deelnemers verwijderd door organisatoren bij beide tools. Automatisch opruimen en zelf uitschrijven tellen niet mee.',
+  'statistics.removedAnswers.label': 'Antwoorden mee verwijderd',
+  'statistics.removedAnswers.description': 'Ja-, misschien- en nee-antwoorden die met die deelnemers verdwenen. Onbeantwoorde keuzes tellen niet mee.',
+  'statistics.removals': 'Verwijderingen',
+  'statistics.removalsSince': 'Verwijderingen door organisatoren bij beide tools worden geteld sinds {date}. Eerdere verwijderingen kunnen niet worden gereconstrueerd.',
   'home.category': 'Samen plannen',
   'tools.retention': 'Automatisch verwijderd na 90 dagen zonder wijzigingen.',
   'group.name': 'Groepsstemming',

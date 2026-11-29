@@ -60,3 +60,17 @@ test('planning habits use the creation cohort, timed multi-date denominator and 
   assert.equal(statisticMeasurement('singleOption',data).state,'collecting');
   assert.ok(footerStatistics(planning).includes('sameTime'));
 });
+
+test('removal totals preserve real zeros and do not invent counts before the new measurement exists',()=>{
+  for(const locale of ['en-GB','nl-BE']){
+    setLocale(locale);
+    assert.equal(statisticValue('removedParticipants',data),'—');
+    assert.equal(statisticMeasurement('removedAnswers',data).state,'unavailable');
+    assert.equal(footerStatistics(data).includes('removedAnswers'),false);
+    const removals={...data,removalsStartedAt:'2026-11-29T09:00:00Z',removedParticipants:0,removedAnswers:1234};
+    assert.equal(statisticMeasurement('removedParticipants',removals).state,'measured');
+    assert.equal(statisticValue('removedParticipants',removals),'0');
+    assert.equal(statisticValue('removedAnswers',removals),new Intl.NumberFormat(locale).format(1234));
+    assert.deepEqual(footerStatistics(removals).slice(-2),['removedParticipants','removedAnswers']);
+  }
+});

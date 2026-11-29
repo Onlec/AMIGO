@@ -90,6 +90,9 @@ try {
   try { await database.exec(await readFile('supabase/tests/group-vote.sql', 'utf8')); }
   catch (error) { throw new Error('Group vote SQL regression failed', { cause: error }); }
   console.log('PASS: group vote rights, password checks, receipts, revisions, atomic answer clearing, final choice, logout, 90-day expiry and isolated statistics.');
+  try { await database.exec(await readFile('supabase/tests/removal-statistics.sql','utf8')); }
+  catch(error) { throw new Error('Removal statistics SQL regression failed',{cause:error}); }
+  console.log('PASS: both tools count only committed organiser removals, excluding retries, missing people, own participation, unanswered rows and expiry.');
   await database.exec(`
     select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
     select public.amigo_apply('aaaaaaaa-1111-4111-8111-111111111111',gen_random_uuid(),'createPoll',

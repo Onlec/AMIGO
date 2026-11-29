@@ -1,7 +1,7 @@
 import React from 'react';
 import { getLocale, t } from '../i18n/index.js';
 import { loadStatistics, useStatistics } from '../data/statistics.js';
-import { STATISTIC_TOTALS, STATISTIC_RATIOS, STATISTIC_PLANNING, statisticMeasurement } from '../utils/statistics.js';
+import { STATISTIC_TOTALS, STATISTIC_RATIOS, STATISTIC_PLANNING, STATISTIC_REMOVALS, statisticMeasurement } from '../utils/statistics.js';
 import { MasterCounter, MeasurementStatus } from './StatisticsInstruments.jsx';
 import StatisticIcon from './StatisticIcon.jsx';
 
@@ -43,7 +43,7 @@ export default function StatisticsPage() {
       </div>}
       <MasterCounter value={data?.answers ?? null} status={status} />
       <div className="form statistics-sections" aria-busy={status === 'loading' || status === 'idle'}>
-        <StatisticGroup title={t('statistics.totals')} number="01" items={STATISTIC_TOTALS} data={data} status={status} />
+        <StatisticGroup title={t('statistics.totals')} number="01" items={[...STATISTIC_TOTALS,...STATISTIC_REMOVALS]} data={data} status={status} />
         <StatisticGroup title={t('statistics.human')} number="02" items={STATISTIC_RATIOS} data={data} status={status} />
         <StatisticGroup title={t('statistics.planning')} number="03" items={STATISTIC_PLANNING} data={data} status={status} />
         <fieldset className="office-nameplate">
@@ -58,6 +58,9 @@ export default function StatisticsPage() {
             }) : '—'}</dd></div>
             {data?.planningStartedAt && <div><dt>{t('statistics.planning')}</dt><dd>{t('statistics.planningSince',{
               date:new Intl.DateTimeFormat(getLocale(),{dateStyle:'medium'}).format(new Date(data.planningStartedAt)),
+            })}</dd></div>}
+            {data?.removalsStartedAt && <div><dt>{t('statistics.removals')}</dt><dd>{t('statistics.removalsSince',{
+              date:new Intl.DateTimeFormat(getLocale(),{dateStyle:'medium',timeZone:'Europe/Amsterdam'}).format(new Date(data.removalsStartedAt)),
             })}</dd></div>}
           </dl>
         </fieldset>

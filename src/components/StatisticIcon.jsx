@@ -1,6 +1,8 @@
 import React from 'react';
 
 const icons = {
+  removedParticipants:<><circle cx="8" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m3-11 5 5m0-5-5 5"/></>,
+  removedAnswers:<><path d="M9 5h11M9 12h11M9 19h5M3 5l1 1 2-3m-3 9 1 1 2-3m-3 9 1 1 2-3m11-3 5 5m0-5-5 5"/></>,
   planners: <><rect x="4" y="5" width="16" height="15" rx="1" /><path d="M8 3v4m8-4v4M4 10h16m-12 4h3m2 3h3" /></>,
   registrations: <><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2" /></>,
   answers: <><path d="M9 5h11M9 12h11M9 19h11M3 5l1 1 2-3m-3 9 1 1 2-3m-3 9 1 1 2-3" /></>,
