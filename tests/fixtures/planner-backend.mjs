@@ -1,12 +1,13 @@
 // HTTP contract fixture. Real permissions/transactions are checked in PostgreSQL tests.
 import { createServer } from 'node:http';
-export async function createPlannerBackend() {
+export async function createPlannerBackend(tool='planner') {
+  const choice=tool==='group-vote';
   const user='aaaaaaaa-1111-4111-8111-111111111111';
   const state={polls:new Map(),receipts:new Map(),requests:[],votes:[],holdKind:null,releases:[],loseOnce:null,roles:new Map(),credentials:new Map()};
   const server=createServer(async(req,res)=>{
     res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Content-Type','application/json');
     if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
-    const path=new URL(req.url,'http://localhost').pathname;
+    const path=new URL(req.url,'http://localhost').pathname.replace('/amigo_choice_','/amigo_');
     const send=value=>res.end(JSON.stringify(value));
     const fail=(message,http=400)=>{res.writeHead(http);send({code:http===400?'P0001':'NETWORK',message});};
     if(path==='/auth/v1/signup'){
@@ -32,6 +33,7 @@ export async function createPlannerBackend() {
         const votes={};if(body.voter)votes[body.voter]={name:body.organizerName,votesJson:'{}'};
         state.polls.set(p,{title:body.title,description:body.description,status:'open',finalDateId:null,organizerVoter:body.voter||null,votes,
           timesEnabled:body.timesEnabled,defaultTime:body.defaultTime||'',dates:structuredClone(body.dates)});
+        if(choice)Object.assign(state.polls.get(p),{finalOptionId:null,options:Object.fromEntries(body.options.map((option,position)=>[option.id,{...option,position,revision:1}]))});
         state.credentials.set(p,{organizer:body.organizerName,proof:body.proof,voters:{...(body.voter&&{[body.voter]:body.voterProof})}});state.roles.set(p,true);
         identity={name:body.organizerName,organizer:true,voter:body.voter||null,...(body.voter&&{proof:body.voterProof})};
       }else if(!poll){fail('Prikker niet gevonden.');return;
@@ -55,16 +57,23 @@ export async function createPlannerBackend() {
         for(const day of body.added||[])poll.dates[day]={date:day,time:''};
         if('timesEnabled'in body)poll.timesEnabled=body.timesEnabled;
         if('defaultTime'in body)poll.defaultTime=body.defaultTime;
-        for(const [day,info]of Object.entries(poll.dates)){
+        for(const [day,info]of Object.entries(poll.dates||{})){
           const time=poll.timesEnabled?(body.times?.[day]??info.time):'';
           if(time!==info.time)wipe(day);info.time=time;
+        }
+        if(choice&&body.options){
+          const next=Object.fromEntries(body.options.map((option,position)=>[option.id,{...option,position,revision:poll.options[option.id]?.revision||1}]));
+          for(const [id,option] of Object.entries(poll.options)){
+            if(!next[id]||option.label!==next[id].label||option.description!==next[id].description){wipe(id);if(next[id])next[id].revision++;}
+          }
+          poll.options=next;
         }
         if(body.organizerParticipation){const own=body.organizerParticipation;
           if(!own.enabled){delete poll.votes[poll.organizerVoter];poll.organizerVoter=null;}
           else if(!poll.organizerVoter){poll.organizerVoter=own.voter;poll.votes[own.voter]={name:state.credentials.get(p).organizer,votesJson:'{}'};state.credentials.get(p).voters[own.voter]=own.proof;}
         }
-      }else if(kind==='close'){poll.status='closed';poll.finalDateId=body.day;
-      }else if(kind==='reopen'){poll.status='open';poll.finalDateId=null;
+      }else if(kind==='close'){poll.status='closed';poll.finalDateId=body.day;if(choice)poll.finalOptionId=body.option;
+      }else if(kind==='reopen'){poll.status='open';poll.finalDateId=null;if(choice)poll.finalOptionId=null;
       }else if(kind==='removeVoter'){delete poll.votes[body.voter];}
       state.receipts.set(p+operation,{session:identity});
       if(state.loseOnce===kind){state.loseOnce=null;fail('Accepted but response lost',503);return;}
@@ -77,7 +86,7 @@ export async function createPlannerBackend() {
       if(!person){fail('Deze deelnemer is verwijderd.');return;}
       const answers=JSON.parse(person.votesJson);
       for(const [day,value]of Object.entries(body.changes)){
-        if(body.expectedTimes?.[day]!==poll.dates[day].time){fail('Het tijdstip is gewijzigd. Controleer de datum opnieuw.');return;}
+        if(choice?body.expectedRevisions?.[day]!==poll.options[day]?.revision:body.expectedTimes?.[day]!==poll.dates[day].time){fail(choice?'group.optionChanged':'Het tijdstip is gewijzigd. Controleer de datum opnieuw.');return;}
         if(value==='none')delete answers[day];else answers[day]=value;
       }
       person.votesJson=JSON.stringify(answers);send(null);return;

@@ -1,5 +1,6 @@
 import { client, connect, rpc } from './backend.js';
 import { updateLocal } from './polls.js';
+import { toolFor } from '../tools.js';
 
 const states = new Map();
 const listeners = new EventTarget();
@@ -27,7 +28,7 @@ window.addEventListener('online', () => {
   for (const id of states.keys()) setVotingStatus(id,'checking');
 });
 
-export async function submitVote(id,body) {
+export async function submitVote(id,body,tool = 'planner') {
   if (!client || votingStatus(id) !== 'ready' || active.has(id)) throw failure('vote.connectionRequired');
   const controller = new AbortController();
   active.set(id,controller);
@@ -38,9 +39,9 @@ export async function submitVote(id,body) {
   };
   const read = async () => {
     check();
-    const base = await rpc('amigo_read',{p:id},controller.signal);
+    const base = await rpc(toolFor(tool).rpc + '_read',{p:id},controller.signal);
     check();
-    await updateLocal(id,row => { row.base=base; row.missing=base===null; });
+    await updateLocal(id,row => { row.base=base; row.missing=base===null; }, tool);
     return base;
   };
   const work = async () => {
@@ -50,7 +51,7 @@ export async function submitVote(id,body) {
     if (!base || base.status !== 'open' || !base.votes[body.voter]) throw failure('vote.refreshRequired');
     check();
     writeStarted = true;
-    await rpc('amigo_submit_ballot',{p:id,operation:crypto.randomUUID(),body:{...body,submissionMode:'online'}},controller.signal);
+    await rpc(toolFor(tool).rpc + '_submit_ballot',{p:id,operation:crypto.randomUUID(),body:{...body,submissionMode:'online'}},controller.signal);
     const result = await read();
     confirmed = true;
     return result;
@@ -63,7 +64,7 @@ export async function submitVote(id,body) {
       },10000);
     });
     const request = navigator.locks
-      ? navigator.locks.request('amigo-sync-'+id,{signal:controller.signal},work) : work();
+      ? navigator.locks.request(toolFor(tool).rpc+'-sync-'+id,{signal:controller.signal},work) : work();
     return await Promise.race([request,deadline]);
   } catch (error) {
     if (businessErrors.has(error.code) || error.localizationKey) throw error;

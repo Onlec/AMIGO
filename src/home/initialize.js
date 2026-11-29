@@ -1,14 +1,14 @@
-import { t as translate, watchLocale, getLocale, formatNumber, formatCurrency, parseNumber } from '../i18n/index.js';
-import { formatDay } from '../utils/dates.js';
+import { TOOLS } from '../tools.js';
+import { t as translate, watchLocale } from '../i18n/index.js';
 
 export function initializeHome(root) {
 let frame;
 const schedule = callback => { frame = requestAnimationFrame(callback); };
 var RM=matchMedia('(prefers-reduced-motion:reduce)').matches,$=function(s){return root.querySelector(s)};
-function getTools(){return [[translate('tools.agenda.name'),translate('tools.agenda.description'),translate('tools.category.planner'),'agenda'],[translate('tools.vat.name'),translate('tools.vat.description'),translate('tools.category.calculate'),'btw'],[translate('tools.dates.name'),translate('tools.dates.description'),translate('tools.category.planner'),'datum'],[translate('tools.units.name'),translate('tools.units.description'),translate('tools.category.convert'),'eenheden'],[translate('tools.invoice.name'),translate('tools.invoice.description'),translate('tools.category.organize'),'factuur'],[translate('tools.mileage.name'),translate('tools.mileage.description'),translate('tools.category.calculate'),'kilometers'],[translate('tools.loan.name'),translate('tools.loan.description'),translate('tools.category.calculate'),'lening'],[translate('tools.margin.name'),translate('tools.margin.description'),translate('tools.category.calculate'),'marge'],[translate('tools.notes.name'),translate('tools.notes.description'),translate('tools.category.organize'),'notities'],[translate('tools.percent.name'),translate('tools.percent.description'),translate('tools.category.calculate'),'procent'],[translate('tools.time.name'),translate('tools.time.description'),translate('tools.category.planner'),'tijd'],[translate('tools.rate.name'),translate('tools.rate.description'),translate('tools.category.calculate'),'uurtarief'],[translate('tools.poll.name'),translate('tools.poll.description'),translate('tools.category.planner'),'datumprikker','?page=planner']]}
+function getTools(){return TOOLS.map(tool=>[translate(tool.name),translate(tool.description),translate("home.category"),tool.id,tool.route]);}
 var T=getTools();
 var n=T.length,SL=[0,1,2,1],CX=180,H=190,W=160,CH=103,D=61,WN=W*1.135,TH=7,TL=4.7;
-var sv=$('#sv'),pos=6,vel=0,tw=null,drag=null,run=false,cur=-1;
+var sv=$('#sv'),pos=0,vel=0,tw=null,drag=null,run=false,cur=-1;
 function wrap(x){return((x+n/2)%n+n)%n-n/2}
 function idx(){return((Math.round(pos)%n)+n)%n}
 function f(x){return Math.round(x*10)/10}
@@ -63,6 +63,11 @@ function render(){
     else{var e=-d-1,dep=e<=1?D-3*e:D-3-11*(e-1),tk2=e>1?Math.max(0,1-(e-1)*1.5):1;
       o+=flat(i,dep,WN*(1-.07*e),tk2)}});
   sv.innerHTML=o;
+  for(const card of sv.querySelectorAll('[data-i]')){
+    card.setAttribute('role','option');
+    card.setAttribute('aria-selected',String(+card.dataset.i===idx()));
+    card.setAttribute('aria-label',T[+card.dataset.i][0]);
+  }
   var r=idx();
   if(r!==cur){cur=r;$('#rb').textContent=String(r+1).padStart(2,'0');$('#rn').textContent=String(r+1).padStart(2,'0')+' / '+n;$('#rt').textContent=T[r][0];$('#rd').textContent=T[r][1];$('#live').textContent=translate('home.cardPosition',{name:T[r][0],position:r+1,total:n})}}
 /* Eén veermodel voor alle beweging: scrollen, slepen, toetsen en knoppen lopen allemaal naar een doel (tg)
@@ -105,93 +110,9 @@ renderGrid();
 $('#open').onclick=function(){openTool(idx())};
 function openTool(i){if(T[i][4]){location.href=T[i][4]}else{location.hash=T[i][3]}}
 /* ---------- Hulpfuncties ---------- */
-function num(v){return parseNumber(v)}
-function fmt(x,d){if(!isFinite(x))return '–';return formatNumber(x,{minimumFractionDigits:d===undefined?2:d,maximumFractionDigits:d===undefined?2:d})}
-function eur(x){return formatCurrency(x)}
-function iso(d){var p=function(k){return(k<10?'0':'')+k};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
-function plus(d,k){var x=new Date(d);x.setDate(x.getDate()+k);return x}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-var NOW=new Date();
-/* ---------- Toolconfiguratie: velden + berekening ---------- */
-function getConfig(){return {
- btw:{f:[['a',translate('tools.amount'),'num',formatNumber(1250,{minimumFractionDigits:2,maximumFractionDigits:2})],['r',translate('tools.vat.rate'),'sel','21',[['0','0%'],['6','6%'],['12','12%'],['21','21%']]],['m',translate('tools.vat.amountType'),'sel','excl',[['excl',translate('tools.vat.exclusive')],['incl',translate('tools.vat.inclusive')]]]],
-  c:function(v){var a=num(v.a),r=num(v.r)/100;if(isNaN(a))return null;var net,vat,tot;if(v.m==='incl'){tot=a;net=a/(1+r);vat=a-net}else{net=a;vat=a*r;tot=a+vat}return[[translate('tools.vat.net'),eur(net)],[translate('tools.vat.tax'),eur(vat)],[translate('tools.vat.total'),eur(tot),1]]}},
- datum:{f:[['s',translate('tools.dates.start'),'date',iso(NOW)],['e',translate('tools.dates.end'),'date',iso(plus(NOW,30))]],
-  c:function(v){var a=new Date(v.s+'T00:00:00'),b=new Date(v.e+'T00:00:00');if(isNaN(a)||isNaN(b))return null;var days=Math.round((b-a)/864e5),w=0,k,sg=days<0?-1:1;for(k=0;k<Math.abs(days);k++){var d=plus(sg>0?a:b,k).getDay();if(d!==0&&d!==6)w++}return[[translate('tools.dates.days'),String(days)],[translate('tools.dates.weeks'),fmt(days/7,1)],[translate('tools.dates.workdays'),String(w*sg),1]]}},
- eenheden:{f:[['a',translate('tools.units.value'),'num',formatNumber(10,{minimumFractionDigits:0,maximumFractionDigits:0})],['t',translate('tools.units.conversion'),'sel','0',[['0',translate('tools.units.kmToMiles')],['1',translate('tools.units.milesToKm')],['2',translate('tools.units.kgToPounds')],['3',translate('tools.units.poundsToKg')],['4',translate('tools.units.cToF')],['5',translate('tools.units.fToC')],['6',translate('tools.units.litresToGallons')],['7',translate('tools.units.gallonsToLitres')]]]],
-  c:function(v){var a=num(v.a);if(isNaN(a))return null;var F=[[a*.621371,translate('tools.units.miles')],[a/.621371,'km'],[a*2.20462,translate('tools.units.pounds')],[a/2.20462,'kg'],[a*9/5+32,'°F'],[(a-32)*5/9,'°C'],[a*.264172,translate('tools.units.gallons')],[a/.264172,translate('tools.units.litres')]][+v.t];return[[translate('tools.result'),fmt(F[0],2)+' '+F[1],1]]}},
- factuur:{f:[['p',translate('tools.invoice.prefix'),'txt','2026-'],['s',translate('tools.invoice.first'),'num',formatNumber(1,{minimumFractionDigits:0,maximumFractionDigits:0})],['c',translate('tools.invoice.digits'),'num',formatNumber(4,{minimumFractionDigits:0,maximumFractionDigits:0})],['k',translate('tools.invoice.count'),'num',formatNumber(6,{minimumFractionDigits:0,maximumFractionDigits:0})]],
-  c:function(v){var s=Math.floor(num(v.s)),c=Math.floor(num(v.c)),k=Math.floor(num(v.k));if(isNaN(s)||isNaN(c)||isNaN(k)||k<1)return null;k=Math.min(k,12);var r=[],i;for(i=0;i<k;i++)r.push([translate('tools.invoice.number',{number:i+1}),v.p+String(s+i).padStart(c,'0')]);return r}},
- kilometers:{f:[['k',translate('tools.mileage.distance'),'num',formatNumber(120,{minimumFractionDigits:0,maximumFractionDigits:0})],['t',translate('tools.mileage.rate'),'num',formatNumber(0.43,{minimumFractionDigits:2,maximumFractionDigits:2})]],
-  c:function(v){var k=num(v.k),t=num(v.t);if(isNaN(k)||isNaN(t))return null;return[[translate('tools.mileage.kilometres'),fmt(k,1)+' km'],[translate('tools.mileage.payment'),eur(k*t),1]]}},
- lening:{f:[['a',translate('tools.amount'),'num',formatNumber(18500,{minimumFractionDigits:2,maximumFractionDigits:2})],['y',translate('tools.loan.years'),'num',formatNumber(5,{minimumFractionDigits:0,maximumFractionDigits:0})],['r',translate('tools.loan.interest'),'num',formatNumber(5.25,{minimumFractionDigits:2,maximumFractionDigits:2})]],
-  c:function(v){var a=num(v.a),y=num(v.y),r=num(v.r);if(!(a>0)||!(y>0)||isNaN(r)||r<0)return null;var m=y*12,i=r/1200,p=i===0?a/m:a*i/(1-Math.pow(1+i,-m));return[[translate('tools.loan.monthly'),eur(p),1],[translate('tools.loan.totalInterest'),eur(p*m-a)],[translate('tools.loan.total'),eur(p*m)]]}},
- marge:{f:[['i',translate('tools.margin.purchase'),'num',formatNumber(640,{minimumFractionDigits:2,maximumFractionDigits:2})],['v',translate('tools.margin.sale'),'num',formatNumber(925,{minimumFractionDigits:2,maximumFractionDigits:2})]],
-  c:function(v){var i=num(v.i),s=num(v.v);if(isNaN(i)||!(s>0))return null;return[[translate('tools.margin.profit'),eur(s-i)],[translate('tools.margin.percent'),fmt((s-i)/s*100,2)+' %',1],[translate('tools.margin.markup'),i>0?fmt((s-i)/i*100,2)+' %':'–']]}},
- procent:{f:[['a',translate('tools.percent.first'),'num',formatNumber(15,{minimumFractionDigits:0,maximumFractionDigits:0})],['b',translate('tools.percent.second'),'num',formatNumber(240,{minimumFractionDigits:0,maximumFractionDigits:0})]],
-  c:function(v){var a=num(v.a),b=num(v.b);if(isNaN(a)||isNaN(b))return null;return[[translate('tools.percent.of',{a:fmt(a,2),b:fmt(b,2)}),fmt(a/100*b,2),1],[translate('tools.percent.ratio',{a:fmt(a,2),b:fmt(b,2)}),b?fmt(a/b*100,2)+' %':'–'],[translate('tools.percent.change',{a:fmt(a,2),b:fmt(b,2)}),a?fmt((b-a)/a*100,2)+' %':'–']]}},
- tijd:{f:[['s',translate('tools.time.start'),'time','09:00'],['e',translate('tools.time.end'),'time','17:30'],['p',translate('tools.time.break'),'num',formatNumber(30,{minimumFractionDigits:0,maximumFractionDigits:0})]],
-  c:function(v){var a=v.s.split(':'),b=v.e.split(':'),p=num(v.p);if(a.length<2||b.length<2||isNaN(p))return null;var m=(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1])-p;if(m<0)return null;return[[translate('tools.time.worked'),translate('tools.time.duration',{hours:Math.floor(m/60),minutes:String(m%60).padStart(2,'0')}),1],[translate('tools.time.hours'),translate('tools.time.decimalHours',{hours:fmt(m/60,2)})]]}},
- uurtarief:{f:[['n',translate('tools.rate.income'),'num',formatNumber(36000,{minimumFractionDigits:0,maximumFractionDigits:0})],['l',translate('tools.rate.tax'),'num',formatNumber(30,{minimumFractionDigits:0,maximumFractionDigits:0})],['k',translate('tools.rate.costs'),'num',formatNumber(6000,{minimumFractionDigits:0,maximumFractionDigits:0})],['u',translate('tools.rate.hours'),'num',formatNumber(1200,{minimumFractionDigits:0,maximumFractionDigits:0})]],
-  c:function(v){var n1=num(v.n),l=num(v.l),k=num(v.k),u=num(v.u);if(isNaN(n1)||isNaN(l)||l>=100||isNaN(k)||!(u>0))return null;var om=n1/(1-l/100)+k;return[[translate('tools.rate.turnover'),eur(om)],[translate('tools.rate.result'),eur(om/u),1]]}},
- agenda:{list:'amigo-agenda',date:1,ph:translate('tools.agenda.placeholder')},
- notities:{list:'amigo-notities',ph:translate('tools.notes.placeholder')}
-}}
-var CFG=getConfig();
-/* ---------- Toolpagina ---------- */
-var tool=$('#tool'),home=$('#home'),lastTool=-1;
-function build(i){
-  var t=T[i],c=CFG[t[3]],h=("<div class=\"tp reveal\"><a class=\"back\" href=\"#home\">"+esc(translate('home.back'))+"</a><div class=\"lab\" style=\"color:var(--muted)\">AMIGO ")+t[2]+' · '+String(i+1).padStart(2,'0')+' / '+n+'</div><h1 tabindex="-1" id="th">'+t[0]+'</h1><p class="d">'+t[1]+'</p>';
-  if(c.list){
-    h+='<div class="tgrid" style="grid-template-columns:1fr"><div><div class="add"><input id="li" placeholder="'+esc(c.ph)+'" aria-label="'+esc(c.ph)+'">'+(c.date?'<input id="ld" type="date" style="max-width:190px" value="'+iso(NOW)+'" aria-label="'+esc(translate('common.date'))+'">':'')+("<button class=\"go\" type=\"button\" id=\"la\">"+esc(translate('home.add'))+"</button></div><div id=\"ll\"></div></div></div>")}
-  else{
-    h+='<div class="tgrid"><div id="tf">';
-    c.f.forEach(function(q){h+='<div class="fld"><label class="lab" for="f_'+q[0]+'">'+q[1]+'</label>';
-      if(q[2]==='sel'){h+='<select id="f_'+q[0]+'">';q[4].forEach(function(o){h+='<option value="'+o[0]+'"'+(o[0]===q[3]?' selected':'')+'>'+o[1]+'</option>'});h+='</select>'}
-      else h+='<input id="f_'+q[0]+'" '+(q[2]==='num'?'inputmode="decimal" ':'')+'type="'+(q[2]==='num'||q[2]==='txt'?'text':q[2])+'" value="'+q[3]+'" autocomplete="off">';
-      h+='</div>'});
-    h+='</div><div><div id="tr" aria-live="polite"></div><span class="stat lab" id="ts"></span></div></div>'}
-  var pv=(i+n-1)%n,nx=(i+1)%n;
-  h+='<div class="pn"><a class="go sec" href="'+(T[pv][4]||('#'+T[pv][3]))+'">◂ '+T[pv][0]+'</a><a class="go sec" href="'+(T[nx][4]||('#'+T[nx][3]))+'">'+T[nx][0]+' ▸</a></div></div>';
-  tool.innerHTML=h;
-  if(c.list)listTool(c);else{var go=function(){calc(c)};$('#tf').addEventListener('input',go);$('#tf').addEventListener('change',go);calc(c)}
-}
-function calc(c){var v={};c.f.forEach(function(q){v[q[0]]=$('#f_'+q[0]).value});var r=c.c(v),o='';
-  if(!r){$('#tr').innerHTML='';$('#ts').textContent=translate('home.checkInput');$('#ts').className='stat lab err';return}
-  r.forEach(function(x){o+='<div class="res'+(x[2]?' big':'')+'"><span class="lab">'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>'});
-  $('#tr').innerHTML=o;$('#ts').textContent=translate('home.calculated');$('#ts').className='stat lab'}
-function listTool(c){var items=[];try{items=JSON.parse(localStorage.getItem(c.list)||'[]')}catch(e){}
-  function save(){try{localStorage.setItem(c.list,JSON.stringify(items))}catch(e){}}
-  function draw(){var o='';
-    if(c.date)items.sort(function(a,b){return(a.d||'')<(b.d||'')?-1:1});
-    items.forEach(function(it,k){o+='<div class="it">'+(c.date?'<em>'+esc(it.d?formatDay(it.d):'')+'</em>':'')+'<span>'+esc(it.t)+'</span><button type="button" data-k="'+k+("\" aria-label=\""+esc(translate('common.remove'))+"\">×</button></div>")});
-    $('#ll').innerHTML=o||("<p class=\"empty\">"+esc(translate('home.empty'))+"</p>")}
-  function add(){var t=$('#li').value.trim();if(!t)return;items.push({t:t,d:c.date?$('#ld').value:''});$('#li').value='';save();draw();$('#li').focus()}
-  $('#la').onclick=add;$('#li').addEventListener('keydown',function(e){if(e.key==='Enter')add()});
-  $('#ll').addEventListener('click',function(e){var b=e.target.closest('button[data-k]');if(b){items.splice(+b.dataset.k,1);save();draw()}});
-  draw()}
-function showTool(i){lastTool=i;home.hidden=true;tool.hidden=false;build(i);document.title=translate('home.toolTitle',{tool:T[i][0]});window.scrollTo(0,0);var h=$('#th');if(h)h.focus({preventScroll:true})}
-function showHome(){var was=lastTool;tool.hidden=true;home.hidden=false;document.title=translate('home.documentTitle');
-  if(was>=0){var r=Math.round(pos);pos=tg=r+wrap(was-r);vel=0;kick();lastTool=-1}}
-function route(){var h=location.hash.slice(1),i=-1,k;for(k=0;k<n;k++)if(T[k][3]===h)i=k;if(i>=0&&T[i][4]){location.href=T[i][4];return}if(i>=0)showTool(i);else showHome()}
-window.addEventListener('hashchange',route);
-
-render();route();
-let previousLocale = getLocale();
-const stopLocale = watchLocale(() => {
-  const drafts = [...tool.querySelectorAll('input,select,textarea')].map(node => {
-    const numeric = node.inputMode === 'decimal' ? parseNumber(node.value, previousLocale) : NaN;
-    return [node.id, Number.isFinite(numeric) ? formatNumber(numeric, {maximumFractionDigits:20}) : node.value];
-  });
-  previousLocale = getLocale();
-  T=getTools(); CFG=getConfig(); cur=-1; render(); renderGrid();
-  if(lastTool>=0){
-    build(lastTool);
-    for(const [id,value] of drafts){const input=root.querySelector('#'+id);if(input)input.value=value;}
-    root.querySelector('#tf')?.dispatchEvent(new Event('input',{bubbles:true}));
-    document.title=translate('home.toolTitle',{tool:T[lastTool][0]});
-  } else document.title=translate('home.documentTitle');
-});
-return () => { stopLocale(); window.removeEventListener('hashchange',route); cancelAnimationFrame(frame); clearTimeout(at); clearTimeout(wt); };
-
+function updateTitle(){document.title=translate('home.documentTitle');}
+render();updateTitle();
+const stopLocale=watchLocale(()=>{T=getTools();cur=-1;render();renderGrid();updateTitle();});
+return()=>{stopLocale();cancelAnimationFrame(frame);clearTimeout(at);clearTimeout(wt);};
 }

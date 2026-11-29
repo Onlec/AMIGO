@@ -2,27 +2,27 @@ import { useRef, useState } from 'react';
 import { client, connect, rpc } from './backend.js';
 import { updateLocal } from './polls.js';
 import { setVotingStatus } from './onlineVoting.js';
-import { PLANNER_STORAGE_NAMESPACE } from '../config.js';
+import { toolFor } from '../tools.js';
 
-const logoutKey = PLANNER_STORAGE_NAMESPACE + ':logout:';
 const failure = key => Object.assign(new Error(key), { localizationKey: key });
 const business = error => ['P0001','23503','23505','23514','23502','22007','22P02'].includes(error.code);
 
 // Access revocation is the sole deferred operation: it cannot replay content changes.
-export async function flushLogout(id) {
-  const operation = sessionStorage.getItem(logoutKey + id);
+export async function flushLogout(id, tool = 'planner') {
+  const key = toolFor(tool).namespace + ':logout:' + id;
+  const operation = sessionStorage.getItem(key);
   if (!operation) return;
-  await rpc('amigo_lock_organizer', { p: id, operation });
-  if (sessionStorage.getItem(logoutKey + id) === operation) sessionStorage.removeItem(logoutKey + id);
+  await rpc(toolFor(tool).rpc + '_lock_organizer', { p: id, operation });
+  if (sessionStorage.getItem(key) === operation) sessionStorage.removeItem(key);
 }
-export async function revokeOrganizer(id) {
-  sessionStorage.setItem(logoutKey + id, crypto.randomUUID());
+export async function revokeOrganizer(id, tool = 'planner') {
+  sessionStorage.setItem(toolFor(tool).namespace + ':logout:' + id, crypto.randomUUID());
   if (!navigator.onLine || !client) return;
   await connect();
-  await flushLogout(id);
+  await flushLogout(id, tool);
 }
 
-async function transport(command, checking) {
+async function transport(command, checking, tool) {
   if (!navigator.onLine || !client) throw failure('action.onlineRequired');
   const controller = new AbortController();
   let timer, started = false;
@@ -31,15 +31,15 @@ async function transport(command, checking) {
   const work = async () => {
     await connect();
     if (controller.signal.aborted || !navigator.onLine) throw failure('action.onlineRequired');
-    await flushLogout(command.id);
+    await flushLogout(command.id, tool);
     if (controller.signal.aborted || !navigator.onLine) throw failure('action.onlineRequired');
     started = true;
-    const result = await rpc(checking ? 'amigo_action_status' : 'amigo_action', {
+    const result = await rpc(toolFor(tool).rpc + (checking ? '_action_status' : '_action'), {
       p: command.id, operation: command.operation,
       ...(!checking && { kind: command.kind, body: command.body }),
     }, controller.signal);
     if (result.accepted) {
-      await updateLocal(command.id, row => { row.base = result.poll; row.missing = !result.poll; });
+      await updateLocal(command.id, row => { row.base = result.poll; row.missing = !result.poll; }, tool);
       setVotingStatus(command.id, result.poll ? 'ready' : 'unavailable');
     }
     return result;
@@ -48,7 +48,7 @@ async function transport(command, checking) {
     const deadline = new Promise((_, reject) => { timer = setTimeout(() => {
       controller.abort(); reject(failure(started ? 'action.unknown' : 'action.onlineRequired'));
     }, 10000); });
-    const request = navigator.locks ? navigator.locks.request('amigo-sync-' + command.id, { signal: controller.signal }, work) : work();
+    const request = navigator.locks ? navigator.locks.request(toolFor(tool).rpc + '-sync-' + command.id, { signal: controller.signal }, work) : work();
     return await Promise.race([request, deadline]);
   } catch (error) {
     if (business(error) || error.localizationKey) throw error;
@@ -58,8 +58,8 @@ async function transport(command, checking) {
   }
 }
 
-export function usePlannerAction(scope, onRecovered) {
-  const storageKey=scope?PLANNER_STORAGE_NAMESPACE+':action:'+scope:null;
+export function usePlannerAction(scope, onRecovered, tool = 'planner') {
+  const storageKey=scope?toolFor(tool).namespace+':action:'+scope:null;
   const readPending=()=>{
     try { const pending=JSON.parse(sessionStorage.getItem(storageKey)||'null');return pending?.id&&pending?.operation&&pending?.kind?{...pending,body:null,onSuccess:onRecovered}:null; } catch { return null; }
   };
@@ -79,7 +79,7 @@ export function usePlannerAction(scope, onRecovered) {
     executing.current = true; setStatus('busy'); setError(null); setRetryAllowed(false);
     const current = job.current;
     try {
-      const result = await transport(current, checking);
+      const result = await transport(current, checking, tool);
       if (!result.accepted) {
         if(current.body===null){job.current=null;storePending(null);setStatus('error');setError(failure('action.notConfirmed'));}
         else {setStatus('unknown');setError(failure('action.notConfirmed'));setRetryAllowed(true);} return;

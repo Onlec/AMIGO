@@ -3,10 +3,11 @@ import React from 'react';
 import ThemeToggle from './ThemeToggle.jsx';
 import LanguageSelect from './LanguageSelect.jsx';
 import { PLANNER_ONLY } from '../config.js';
+import { toolFor } from '../tools.js';
 
 // Enkel gebruikt op de planner-/stempagina's: de homepage (HomePage.jsx)
 // heeft haar eigen koptekst, in dezelfde stijl.
-export default function SiteHeader() {
+export default function SiteHeader({tool='planner'}) {
   return (
     <header className="top planner-header">
       <div className="wrap">
@@ -15,7 +16,7 @@ export default function SiteHeader() {
         </a>
         <nav aria-label={t('nav.main')}>
           {!PLANNER_ONLY && <a href="?">{t('nav.index')}</a>}
-          <a href="?page=planner">{t('nav.newPoll')}</a>
+          <a href={toolFor(tool).route}>{t(tool==='group-vote'?'group.new':'nav.newPoll')}</a>
           <LanguageSelect />
           <ThemeToggle />
         </nav>

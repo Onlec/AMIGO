@@ -65,7 +65,7 @@ try {
   }
   await command('Page.enable');
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-  await command('Page.navigate', { url: origin });
+  await command('Page.navigate', { url: origin+'?page=planner' });
   await until(() => evaluate("document.querySelector('.planner-page') !== null"));
   const run = (fn, args) => evaluate('(' + fn.toString() + ')(' + JSON.stringify(args) + ')');
   const id = 'cccccccc-1111-4111-8111-111111111111';

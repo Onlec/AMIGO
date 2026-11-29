@@ -11,7 +11,7 @@ import CollapsibleSegment from './CollapsibleSegment.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
 
 const normalize=name=>name.trim().toLowerCase();
-export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false }) {
+export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar }) {
   const [name,setName]=useState(session?.name||'');
   const [password,setPassword]=useState('');
   const [help,setHelp]=useState(false);
@@ -24,7 +24,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const action=usePlannerAction('login:'+pollId, result=>{
     segment.current.transitionContent(()=>{onSelect(result.session);setName(result.session.name);setPassword('');setHelp(false);},
       ()=>availability.current?.querySelector('.voter-ballot'));
-  });
+  }, tool);
   const connection=useSyncExternalStore(useCallback(listener=>watchVoting(pollId,listener),[pollId]),useCallback(()=>votingStatus(pollId),[pollId]));
   const [id]=Object.entries(participants).find(([,person])=>normalize(person.name)===normalize(name))||[];
   const person=participants[session?.voter];
@@ -62,11 +62,11 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     setError('');setFeedback(null);setSaving(true);votePending.current=true;clearTimeout(timer.current);
     timer.current=setTimeout(()=>setFeedback({day,phase:'saving'}),300);
     try{
-      const result=await submitVote(pollId,{voter:session.voter,proof:session.proof,changes:{[day]:value},expectedTimes:{[day]:dates[day].time||''}});
+      const result=await submitVote(pollId,{voter:session.voter,proof:session.proof,changes:{[day]:value},...(tool==='planner'?{expectedTimes:{[day]:dates[day].time||''}}:{expectedRevisions:{[day]:dates[day].revision}})},tool);
       clearTimeout(timer.current);setFeedback({day,phase:'saved'});
       timer.current=setTimeout(()=>setFeedback(null),2500);
       const answers=result?parseVotes(result.votes[session.voter]?.votesJson):{...myVotes,[day]:value};
-      if(Object.keys(result?.dates||dates).every(date=>answers[date]&&answers[date]!=='none')){
+      if(Object.keys(result?.[tool==='planner'?'dates':'options']||dates).every(date=>answers[date]&&answers[date]!=='none')){
         setComplete(true);clearTimeout(completionTimer.current);completionTimer.current=setTimeout(()=>setComplete(false),2500);
       }
     }catch(err){clearTimeout(timer.current);setFeedback(null);setError(errorMessage(err));}
@@ -93,9 +93,9 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
       {!signedIn&&error&&<p role="alert" className="error">{translateMessage(error)}</p>}
     </CollapsibleSegment>
     <div ref={availability} className="voter-availability" data-open={availabilityOpen}>
-      <CollapsibleSegment title={t('vote.section')} open={availabilityOpen}>
-        <div className="voter-ballot" role="region" aria-label={t('vote.availability')} tabIndex={-1} aria-busy={saving||connection==='checking'||undefined}>
-          <VoteCalendar key={session?.voter||'guest'} dates={dates} myVotes={myVotes} onVote={castVote} feedback={feedback} remaining={remaining} complete={complete}
+      <CollapsibleSegment title={t(tool==='planner'?'vote.section':'group.voteSection')} open={availabilityOpen}>
+        <div className="voter-ballot" role="region" aria-label={t(tool==='planner'?'vote.availability':'group.preferences')} tabIndex={-1} aria-busy={saving||connection==='checking'||undefined}>
+          <Ballot key={session?.voter||'guest'} dates={dates} myVotes={myVotes} onVote={castVote} feedback={feedback} remaining={remaining} complete={complete}
             disabled={readOnly||connection!=='ready'||saving} />
         </div>
         {feedback&&<span className="sr-only" role="status">{t(feedback.phase==='saving'?'action.saving':'vote.saved')}</span>}

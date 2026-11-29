@@ -1,4 +1,4 @@
-// A random poll UUID salts the password proof queued for offline creation.
+// A random tool instance UUID salts the password proof used for online actions.
 export async function hashPassword(pollId, password) {
   const bytes = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', bytes.encode(password), 'PBKDF2', false, ['deriveBits']);

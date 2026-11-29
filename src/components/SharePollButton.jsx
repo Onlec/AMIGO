@@ -3,10 +3,10 @@ import { t } from '../i18n/index.js';
 import { buildShareText } from '../utils/votes.js';
 import { copyToClipboard } from '../utils/clipboard.js';
 
-export default function SharePollButton({ poll, dates, votes }) {
+export default function SharePollButton({ poll, dates, votes, invitationLink, standingText }) {
   const root=useRef(null),trigger=useRef(null),timer=useRef(null),fallbackField=useRef(null);
   const [open,setOpen]=useState(false),[copied,setCopied]=useState(false),[fallback,setFallback]=useState('');
-  const link=new URL('?poll='+new URLSearchParams(location.search).get('poll'),location.href).href;
+  const link=invitationLink || new URL('?poll='+new URLSearchParams(location.search).get('poll'),location.href).href;
   useEffect(()=>{
     if(!open)return;
     root.current.querySelector('.share-panel button')?.focus();
@@ -31,7 +31,7 @@ export default function SharePollButton({ poll, dates, votes }) {
     </button>
     {open&&<div id="poll-share-panel" className="share-panel" role="dialog" aria-label={t('share.menuLabel')}>
       <button type="button" onClick={()=>copy(link)}>{t('share.copyInvite')}</button>
-      <button type="button" className="btn-secondary" onClick={()=>copy(buildShareText(poll,dates,votes,link))}>{t('share.copyStanding')}</button>
+      <button type="button" className="btn-secondary" onClick={()=>copy(standingText ?? buildShareText(poll,dates,votes,link))}>{t('share.copyStanding')}</button>
       <p className="description">{t('share.includesNames')}</p>
       {fallback&&<label>{t('share.manualCopy')}<textarea ref={fallbackField} readOnly rows={4} value={fallback} onFocus={e=>e.target.select()}/></label>}
     </div>}

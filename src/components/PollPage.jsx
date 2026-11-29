@@ -16,36 +16,48 @@ import CopyButton from './CopyButton.jsx';
 import SharePollButton from './SharePollButton.jsx';
 import CollapsibleSegment from './CollapsibleSegment.jsx';
 import Confetti from './Confetti.jsx';
+import ChoiceCards from './ChoiceCards.jsx';
+import ChoiceOrganizerPanel from './ChoiceOrganizerPanel.jsx';
+import EditChoicePanel from './EditChoicePanel.jsx';
+import { toolLink } from '../tools.js';
+import { choiceShareText } from '../utils/choices.js';
 
-export default function PollPage({ pollId, share }) {
+export default function PollPage({ pollId, share, tool='planner' }) {
+  const isChoice=tool==='group-vote';
+  const finalKey=isChoice?'finalOptionId':'finalDateId';
+  const Editor=isChoice?EditChoicePanel:EditPollPanel;
+  const FinalPicker=isChoice?ChoiceOrganizerPanel:OrganizerPanel;
   const finalDateRef = useRef(null);
   const pageRef = useRef(null);
   const [celebration, setCelebration] = useState(null);
   const [row, setRow] = useState(null);
   const [status, setStatus] = useState('');
   const [storageError, setStorageError] = useState('');
-  const action = usePlannerAction('manage:'+pollId, () => setMode('view'));
+  const action = usePlannerAction('manage:'+pollId, result => {
+    if(isChoice && result.session){rememberVoterSession(pollId,result.session,tool);setSession(result.session);}
+    setMode('view');
+  }, tool);
   useEffect(() => {
     let live = true;
     async function refresh() {
       try {
-        const next = await readLocal(pollId);
+        const next = await readLocal(pollId, tool);
         if (live) setRow(next);
       } catch (err) {
         if (live) setStorageError(message('error.localStorage', { detail: errorMessage(err) }));
       }
     }
-    const stopLocal = watchPoll(pollId, refresh);
+    const stopLocal = watchPoll(pollId, refresh, tool);
     const stopStatus = watchStatus(pollId, () => setStatus(syncStatus(pollId)));
     refresh();
-    const stopFollowing = follow(pollId);
+    const stopFollowing = follow(pollId, tool);
     return () => { live = false; stopLocal(); stopStatus(); stopFollowing(); };
-  }, [pollId]);
+  }, [pollId, tool]);
 
   const poll = useMemo(() => project(row), [row]);
-  const dates = poll?.dates || {};
+  const dates = poll?.[isChoice?'options':'dates'] || {};
   const votes = poll?.votes || {};
-  const [session, setSession] = useState(() => readVoterSession(pollId));
+  const [session, setSession] = useState(() => readVoterSession(pollId, tool));
   const voterId = votes[session?.voter] ? session.voter : null;
   const organizerVoterId = poll?.organizerVoter || null;
   const [mode, setMode] = useState('view');
@@ -55,11 +67,11 @@ export default function PollPage({ pollId, share }) {
 
   useEffect(() => {
     if (!celebration || !poll) return;
-    if (poll.finalDateId !== celebration.day) {
+    if (poll[finalKey] !== celebration.day) {
       setCelebration(null);
       return;
     }
-    if (celebration.phase !== 'waiting' || mode !== 'view' || poll.finalDateId !== celebration.day) return;
+    if (celebration.phase !== 'waiting' || mode !== 'view' || poll[finalKey] !== celebration.day) return;
     let cancelled = false;
     let frame;
     const nextFrame = () => new Promise(resolve => { frame = requestAnimationFrame(resolve); });
@@ -91,23 +103,23 @@ export default function PollPage({ pollId, share }) {
   }, [celebration]);
 
   async function confirmFinalDate(day) {
-    return action.run(pollId, 'close', { day }, async result => {
-      setRow(await readLocal(pollId)); setMode('view');
-      if (result.poll?.finalDateId === day) setCelebration({day,phase:'waiting',operation:crypto.randomUUID()});
+    return action.run(pollId, 'close', isChoice?{option:day,expectedRevision:dates[day]?.revision}:{day}, async result => {
+      setRow(await readLocal(pollId, tool)); setMode('view');
+      if (result.poll?.[finalKey] === day) setCelebration({day,phase:'waiting',operation:crypto.randomUUID()});
     });
   }
   const selectVoter = useCallback(next => {
-    rememberVoterSession(pollId, next);
+    rememberVoterSession(pollId, next, tool);
     setSession(next);
     if (next?.organizer) setOrganizerSignedOut(false);
     if (!next) {
       setMode('view');
       if (organizerAuthorized || editing) {
         setOrganizerSignedOut(true);
-        revokeOrganizer(pollId).catch(err => setStorageError(message('error.logout', { detail: errorMessage(err) })));
+        revokeOrganizer(pollId, tool).catch(err => setStorageError(message('error.logout', { detail: errorMessage(err) })));
       }
     }
-  }, [pollId, organizerAuthorized, editing]);
+  }, [pollId, organizerAuthorized, editing, tool]);
 
   useEffect(() => {
     if (!session?.organizer || !poll) return;
@@ -115,12 +127,12 @@ export default function PollPage({ pollId, share }) {
     const credentials = session.participation;
     if (ownId && credentials?.voter === ownId && session.voter !== ownId) {
       const next = { ...session, ...credentials };
-      rememberVoterSession(pollId, next);
+      rememberVoterSession(pollId, next, tool);
       setSession(next);
     } else if (!ownId && session.voter && !poll.votes[session.voter]) {
       const next = { ...session, voter: null, proof: undefined,
         participation: session.participation || { voter: session.voter, proof: session.proof } };
-      rememberVoterSession(pollId, next);
+      rememberVoterSession(pollId, next, tool);
       setSession(next);
     }
   }, [poll, session, pollId]);
@@ -138,7 +150,7 @@ export default function PollPage({ pollId, share }) {
     return action.run(pollId, 'edit', { ...details, organizerParticipation: {
       ...credentials, voter: participating ? credentials.voter : organizerVoterId || credentials.voter,
       name: session.name || votes[session.voter]?.name, enabled: participating,
-    } }, () => {rememberVoterSession(pollId,next);setSession(next);setMode('view');});
+    } }, () => {rememberVoterSession(pollId,next,tool);setSession(next);setMode('view');});
   }
 
   function save(kind, body) {
@@ -147,16 +159,16 @@ export default function PollPage({ pollId, share }) {
 
   const notices = (row?.notices || []).filter(notice => !isLoginNotice(notice, row?.loginResults));
   if (!poll) {
-    const statusText = row?.missing ? t('poll.deleted')
+    const statusText = row?.missing ? t(isChoice?'group.deleted':'poll.deleted')
       : status?.key === 'sync.offline' ? t('poll.notCached') : translateMessage(status);
     return <div className="page" role="status">{translateMessage(storageError || notices.at(-1)) || statusText || t('poll.loading')}</div>;
   }
 
   if (share) {
-    const link = new URL('?poll=' + pollId, window.location.href).href;
+    const link = toolLink(pollId, tool);
     return (
       <main className="page planner-page">
-        <h1>{t('share.heading')}</h1>
+        <h1>{t(isChoice?'group.ready':'share.heading')}</h1>
         <p>{poll.title}</p>
         <div className="form">
           <fieldset>
@@ -165,7 +177,7 @@ export default function PollPage({ pollId, share }) {
               <label className="planner-field"><span className="field-caption">{t('share.link')}</span><input readOnly type="url" value={link} onFocus={e => e.target.select()} /></label>
               <div className="edit-actions">
                 <CopyButton text={link} label={t('common.copyLink')} />
-                <a className="btn btn-secondary" href={link}>{t(session?.voter?'share.voteNow':'share.openPoll')}</a>
+                <a className="btn btn-secondary" href={link}>{t(session?.voter?'share.voteNow':isChoice?'group.open':'share.openPoll')}</a>
               </div>
             </div>
           </fieldset>
@@ -177,14 +189,14 @@ export default function PollPage({ pollId, share }) {
   const hasDates = Object.keys(dates).length > 0;
   const showBallot = hasDates && poll.status === 'open';
   const hasVoters = Object.keys(votes).length > 0;
-  const finalDate = poll.finalDateId ? dates[poll.finalDateId] : null;
+  const finalDate = poll[finalKey] ? dates[poll[finalKey]] : null;
 
   return (
     <div ref={pageRef} className="page planner-page">
-      <div className="lab eyebrow">{t('poll.eyebrow')}</div>
+      <div className="lab eyebrow">{t(isChoice?'group.eyebrow':'poll.eyebrow')}</div>
       <div className="poll-heading">
         <h1>{poll.title}</h1>
-        <SharePollButton poll={poll} dates={dates} votes={votes} />
+        <SharePollButton poll={poll} dates={dates} votes={votes} invitationLink={isChoice?toolLink(pollId,tool):undefined} standingText={isChoice?choiceShareText(poll,toolLink(pollId,tool)):undefined} />
       </div>
       {poll.description && <p className="description">{poll.description}</p>}
 
@@ -192,21 +204,21 @@ export default function PollPage({ pollId, share }) {
         <div className="final-date-block">
           {celebration?.phase === 'revealed' && <Confetti key={celebration.operation} originRef={finalDateRef} />}
           <p ref={finalDateRef} tabIndex={-1} className={'final-date' + (celebration?.phase === 'revealed' ? ' final-date--reveal' : '')}>
-            {t('poll.finalDate', { date: formatProposal(finalDate.date, finalDate.time, true) })}
+            {isChoice?t('group.finalChoice',{option:finalDate.label}):t('poll.finalDate', { date: formatProposal(finalDate.date, finalDate.time, true) })}
           </p>
         </div>
       )}
 
       <VoterForm pollId={pollId} dates={dates} participants={votes}
-        session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing} />
+        session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing} tool={tool} {...(isChoice&&{Ballot:ChoiceCards})} />
 
       <div className="form poll-results">
         <CollapsibleSegment title={t('results.section')} open={hasDates && Boolean(hasVoters || storageError || notices.length)}>
           <div className="vote-grid-scroll" role="region" aria-label={t('results.heading')} tabIndex={0}>
-            <VoteGrid
+            <VoteGrid tool={tool}
               dates={dates}
               votes={votes}
-              finalDateId={poll.finalDateId}
+              finalDateId={poll[finalKey]}
               currentVoterId={voterId}
               canManage={mode === 'edit' && organizerAuthorized && !action.locked}
               onRemoveVoter={voter => { if (mode === 'edit' && organizerAuthorized) save('removeVoter', { voter }); }}
@@ -218,20 +230,20 @@ export default function PollPage({ pollId, share }) {
         </CollapsibleSegment>
       </div>
 
-      <OrganizerUnlock editing={editing} authorized={organizerAuthorized}
-        finalDateChosen={Boolean(poll.finalDateId)}
+      <OrganizerUnlock tool={tool} editing={editing} authorized={organizerAuthorized}
+        finalDateChosen={Boolean(poll[finalKey])}
         onReopen={() => { if (organizerAuthorized) save('reopen', {}); }}
         onEdit={() => setMode('edit')} onChooseFinal={hasDates ? () => setMode('final') : null}>
         {mode === 'edit' && (
-          <EditPollPanel poll={poll} action={action} initiallyParticipating={Boolean(organizerVoterId)} onSave={savePoll}
+          <Editor poll={poll} action={action} initiallyParticipating={Boolean(organizerVoterId)} onSave={savePoll}
             onCancel={() => setMode('view')} />
         )}
         {mode === 'final' && (
-          <OrganizerPanel action={action} dates={dates} votes={votes} finalDateId={poll.finalDateId} onConfirm={confirmFinalDate}
+          <FinalPicker action={action} dates={dates} votes={votes} finalDateId={poll[finalKey]} onConfirm={confirmFinalDate}
             onCancel={() => setMode('view')} />
         )}
       </OrganizerUnlock>
-      {organizerAuthorized && !editing && <ActionFeedback action={action} />}
+      {organizerAuthorized && !editing && <><ActionFeedback action={action} /><p className="description retention-note">{t("tools.retention")}</p></>}
 
     </div>
   );

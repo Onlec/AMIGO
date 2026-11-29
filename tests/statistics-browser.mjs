@@ -209,7 +209,7 @@ try {
     return Object.fromEntries(['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','textTransform','marginTop','marginBottom'].map(key=>[key,style[key]]));
   })`);
   const statisticsHeadings = await headingStyles();
-  await command('Page.navigate', { url: origin });
+  await command('Page.navigate', { url: origin+'?page=planner' });
   await until(() => evaluate("document.querySelector('.planner-page:not(.statistics-page)') !== null && document.querySelector('.footer-statistic__slide') !== null"));
   await command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 2400, deviceScaleFactor: 1, mobile: false });
   await pause(100);

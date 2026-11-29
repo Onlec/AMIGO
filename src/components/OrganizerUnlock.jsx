@@ -2,7 +2,7 @@ import { t } from '../i18n/index.js';
 import React, { useLayoutEffect, useRef } from 'react';
 import CollapsibleSegment from './CollapsibleSegment.jsx';
 
-export default function OrganizerUnlock({ onEdit, onChooseFinal, onReopen, finalDateChosen = false, authorized = false, active = true, editing = false, children }) {
+export default function OrganizerUnlock({ onEdit, onChooseFinal, onReopen, finalDateChosen = false, authorized = false, active = true, editing = false, children, tool='planner' }) {
   const editButton = useRef(null);
   const finalButton = useRef(null);
   const lastAction = useRef('edit');
@@ -28,10 +28,10 @@ export default function OrganizerUnlock({ onEdit, onChooseFinal, onReopen, final
             {onChooseFinal && <button ref={finalButton} type="button" value="final" className="btn-secondary" disabled={!authorized} onClick={() => {
               lastAction.current = 'final';
               onChooseFinal();
-            }}>{finalDateChosen ? t('organizer.changeDate') : t('organizer.chooseDate')}</button>}
+            }}>{t(tool==='planner'?(finalDateChosen?'organizer.changeDate':'organizer.chooseDate'):(finalDateChosen?'group.changeChoice':'group.chooseChoice'))}</button>}
           </div>
           {finalDateChosen && onReopen && <div className="organizer-reopen">
-            <p className="description">{t('organizer.reopenExplanation')}</p>
+            <p className="description">{t(tool==='planner'?'organizer.reopenExplanation':'group.reopenExplanation')}</p>
             <button type="button" value="reopen" className="btn-secondary" disabled={!authorized} onClick={onReopen}>{t('organizer.reopen')}</button>
           </div>}
         </>}

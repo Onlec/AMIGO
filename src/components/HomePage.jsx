@@ -56,7 +56,7 @@ export default function HomePage() {
             <div className="now">
               <span className="lab" style={{ color: 'var(--muted)' }}>{t('home.selected')}</span>
               <div className="row">
-                <b id="rb">07</b>
+                <b id="rb">01</b>
                 <h2 id="rt" />
               </div>
               <p id="rd" />

@@ -1,0 +1,8 @@
+import { PLANNER_STORAGE_NAMESPACE } from './config.js';
+
+export const TOOLS = [
+  { id: 'planner', name: 'tools.poll.name', description: 'tools.poll.description', route: '?page=planner', linkParam: 'poll', namespace: PLANNER_STORAGE_NAMESPACE, rpc: 'amigo', channel: 'amigo:' },
+  { id: 'group-vote', name: 'group.name', description: 'group.description', route: '?page=group-vote', linkParam: 'vote', namespace: 'amigo-group-vote-v1', rpc: 'amigo_choice', channel: 'amigo-choice:' },
+];
+export const toolFor = (id = 'planner') => TOOLS.find(tool => tool.id === id) || TOOLS[0];
+export const toolLink = (id, tool = 'planner') => new URL('?' + toolFor(tool).linkParam + '=' + id, location.href).href;

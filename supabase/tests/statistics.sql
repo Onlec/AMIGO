@@ -78,7 +78,7 @@ begin
   perform public.amigo_apply(p,gen_random_uuid(),'close','{"day":"2027-01-04"}');
   assert public.amigo_statistics()=after_stats;
 
-  update amigo.polls set last_activity_at=now()-interval '15 days' where id=p;
+  update amigo.polls set last_activity_at=now()-interval '91 days' where id=p;
   perform amigo.delete_inactive_polls();
   assert not exists(select from amigo.polls where id=p);
   assert public.amigo_statistics()=after_stats;

@@ -10,9 +10,9 @@ function sortDateEntries(dates) {
 // Alleen-lezen overzicht van wie wat stemde. Het aanpassen van je eigen stem
 // gebeurt via <VoteCalendar>; `canManage` (enkel waar voor de ontgrendelde
 // organisator in de bewerkmodus) voegt een kolom toe om deelnemers te verwijderen.
-export default function VoteGrid({ dates, votes, currentVoterId, finalDateId, canManage, onRemoveVoter }) {
+export default function VoteGrid({ dates, votes, currentVoterId, finalDateId, canManage, onRemoveVoter, tool='planner' }) {
   const [removing,setRemoving]=useState(null);
-  const dateEntries = sortDateEntries(dates);
+  const dateEntries = tool==='planner'?sortDateEntries(dates):Object.entries(dates).sort((a,b)=>a[1].position-b[1].position);
   const voterEntries = Object.entries(votes);
 
   return (
@@ -22,8 +22,8 @@ export default function VoteGrid({ dates, votes, currentVoterId, finalDateId, ca
           <th>{t('common.name')}</th>
           {dateEntries.map(([dateId, info]) => (
             <th key={dateId} scope="col" className={dateId === finalDateId ? 'chosen-column' : undefined}>
-              {formatProposal(info.date, info.time)}
-              {dateId === finalDateId && <strong className="chosen-label">{t('results.finalDate')}</strong>}
+              {tool==='planner'?formatProposal(info.date, info.time):info.label}
+              {dateId === finalDateId && <strong className="chosen-label">{t(tool==='planner'?'results.finalDate':'group.finalLabel')}</strong>}
             </th>
           ))}
           {canManage && <th />}

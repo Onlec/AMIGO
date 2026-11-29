@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import SiteHeader from './components/SiteHeader.jsx';
 import HomePage from './components/HomePage.jsx';
 import CreatePollPage from './components/CreatePollPage.jsx';
+import CreateChoicePage from './components/CreateChoicePage.jsx';
 import PollPage from './components/PollPage.jsx';
 import StatisticsPage from './components/StatisticsPage.jsx';
 import SiteFooter from './components/SiteFooter.jsx';
@@ -13,8 +14,10 @@ function getRoute() {
   const params = new URLSearchParams(window.location.search);
   const pollId = params.get('poll');
   if (pollId) {
-    return { name: 'poll', pollId, share: params.get('screen') === 'share' };
+    return { name: 'poll', tool: 'planner', pollId, share: params.get('screen') === 'share' };
   }
+  if(params.get('vote'))return {name:'poll',tool:'group-vote',pollId:params.get('vote'),share:params.get('screen')==='share'};
+  if(params.get('page')==='group-vote')return {name:'group-vote',tool:'group-vote'};
   if (params.get('page') === 'planner') {
     return { name: 'planner' };
   }
@@ -25,13 +28,14 @@ function getRoute() {
 export default function App() {
   const locale = useLocale();
   const [route, setRoute] = useState(getRoute);
+  useEffect(()=>{const update=()=>setRoute(getRoute());window.addEventListener('popstate',update);return()=>window.removeEventListener('popstate',update);},[]);
   useEffect(() => {
-    if (route.name !== 'home') document.title = t(route.name === 'statistics' ? 'statistics.documentTitle' : 'app.documentTitle');
-  }, [route.name, locale]);
+    if (route.name !== 'home') document.title = t(route.name === 'statistics' ? 'statistics.documentTitle' : route.tool==='group-vote'?'group.documentTitle':'app.documentTitle');
+  }, [route.name, route.tool, locale]);
 
-  function showShare(pollId, link) {
+  function showShare(pollId, link, tool='planner') {
     window.history.replaceState(null, '', link + '&screen=share');
-    setRoute({ name: 'poll', pollId, share: true });
+    setRoute({ name: 'poll', tool, pollId, share: true });
   }
 
   if (route.name === 'home') {
@@ -40,9 +44,10 @@ export default function App() {
 
   return (
     <>
-      <SiteHeader />
-      {route.name === 'poll' && <PollPage pollId={route.pollId} share={route.share} />}
+      <SiteHeader tool={route.tool} />
+      {route.name === 'poll' && <PollPage key={route.tool+route.pollId} tool={route.tool} pollId={route.pollId} share={route.share} />}
       {route.name === 'planner' && <CreatePollPage onCreated={showShare} />}
+      {route.name === 'group-vote' && <CreateChoicePage onCreated={showShare} />}
       {route.name === 'statistics' && <StatisticsPage />}
       <SiteFooter />
     </>

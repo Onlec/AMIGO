@@ -17,7 +17,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   const text=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)})?.textContent`);
   const input=async(selector,value)=>evaluate(`(()=>{const field=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(field.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(field,${JSON.stringify(value)});field.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   const clickText=(selector,label)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(node=>node.textContent===${JSON.stringify(label)}).click()`);
-  await navigate('');await until(()=>evaluate("document.querySelector('#create-title') !== null"));
+  await navigate('?page=planner');await until(()=>evaluate("document.querySelector('#create-title') !== null"));
   await click('button[type=submit]');
   assert.equal(await evaluate('document.activeElement.id'),'create-title');
   await input('#create-title','Samen eten');await input('#create-name','Mark');await input('#create-password','organizer');
@@ -115,7 +115,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await until(()=>evaluate("document.querySelector('.voter-ballot .date-cards button')?.disabled===true"));
   assert.equal(await evaluate("import('/src/data/polls.js').then(module=>module.enqueue('test','edit',{})).then(()=>false,()=>true)"),true);
   await command('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
-  await navigate('');await until(()=>evaluate("document.querySelector('#create-title')!==null"));
+  await navigate('?page=planner');await until(()=>evaluate("document.querySelector('#create-title')!==null"));
   await evaluate("import('/src/i18n/index.js').then(module=>module.setLocale('en-GB'))");
   await input('#create-title','Recovered creation');await input('#create-name','Owner');await input('#create-password','secret');
   await click('.calendar-cell[data-day] button');backend.state.loseOnce='createPoll';

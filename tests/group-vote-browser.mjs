@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import en from '../src/i18n/en-GB.js';
+import {withBrowser,until,pause} from './fixtures/browser.mjs';
+import {createPlannerBackend} from './fixtures/planner-backend.mjs';
+const backend=await createPlannerBackend('group-vote');
+process.env.VITE_SUPABASE_URL=backend.url;process.env.VITE_SUPABASE_PUBLISHABLE_KEY='fixture-public';
+try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await command('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('amigo-locale','en-GB');window.copied=[];window.clipboardFails=false;Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{if(window.clipboardFails)throw Error('Denied');copied.push(text);}}});`});
+  const navigate=path=>command('Page.navigate',{url:origin+path});
+  const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const input=(selector,value)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  const clickText=(selector,text)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(el=>el.textContent===${JSON.stringify(text)}).click()`);
+  await navigate('');await until(()=>evaluate("document.querySelectorAll('#grid a').length===2"));
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('#grid a')].map(el=>el.getAttribute('href'))"),['?page=planner','?page=group-vote']);
+  assert.equal(await evaluate("document.querySelector('#rt').textContent"),'Date planner');
+  for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark'])for(const width of [320,390,768,1440]){
+    await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
+    await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
+    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`home/${locale}/${theme}/${width}`);
+  }
+  await evaluate("(()=>{const select=document.querySelector('.language-select');select.value='en-GB';select.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#sv').focus();})()");
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight'});await until(()=>evaluate("document.querySelector('#rt').textContent==='Group vote'"));
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Home'});await until(()=>evaluate("document.querySelector('#rt').textContent==='Date planner'"));
+  await click('#nx');await until(()=>evaluate("document.querySelector('#rt').textContent==='Group vote'"));
+  await evaluate("localStorage.setItem('amigo-planner-live-v1:create-draft',JSON.stringify({title:'Keep my planner',selectedDates:{}}))");
+  await click('#open');await until(()=>evaluate("document.querySelector('.choice-fields')!==null"));
+  for(const width of [320,390,768,1440]){
+    await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
+    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`create/${width}`);
+  }
+  await click('button[type=submit]');assert.equal(await evaluate('document.activeElement.id'),'create-title');
+  await input('#create-title','Where shall we eat?');await input('#create-name','Mark');await input('#create-password','organizer');
+  await input('.choice-editor:nth-child(1) input','Restaurant A');await input('.choice-editor:nth-child(1) .planner-field:nth-child(2) input','A terrace with room for everyone');
+  await input('.choice-editor:nth-child(2) input','Restaurant B');
+  await pause(300);await command('Page.reload');await until(()=>evaluate("document.querySelector('#create-title')?.value==='Where shall we eat?'"));
+  assert.equal(await evaluate("document.querySelector('#create-password').value"),'');
+  assert.equal(await evaluate("localStorage.getItem('amigo-group-vote-v1:create-draft').includes('organizer\"')"),false);
+  await input('#create-password','organizer');backend.state.holdKind='createPoll';await click('button[type=submit]');
+  await until(()=>backend.state.requests.length>0);assert.equal(await evaluate("new URLSearchParams(location.search).has('vote')"),false);
+  backend.release();await until(()=>evaluate("new URLSearchParams(location.search).get('screen')==='share'"));
+  const id=await evaluate("new URLSearchParams(location.search).get('vote')");
+  const poll=backend.state.polls.get(id),[a,b]=Object.keys(poll.options),owner=poll.organizerVoter;
+  assert.equal(await evaluate("localStorage.getItem('amigo-group-vote-v1:create-draft')"),null);
+  assert.ok((await evaluate("localStorage.getItem('amigo-planner-live-v1:create-draft')")).includes('Keep my planner'));
+  await click('.edit-actions a');await until(()=>evaluate("document.querySelector('.choice-cards button')?.disabled===false"));
+  assert.equal(await evaluate("document.querySelector('.calendar')!==null"),false);
+  await click('.choice-card:nth-child(1) button');await until(()=>JSON.parse(poll.votes[owner].votesJson)[a]==='yes');
+  await until(()=>evaluate("document.querySelector('.voting-progress').textContent==='1 choice left'"));
+  await click('.choice-card:nth-child(2) button');await until(()=>JSON.parse(poll.votes[owner].votesJson)[b]==='yes');
+  assert.equal(backend.state.votes[0].body.expectedRevisions[a],1);
+  await click('.share-poll > button');await click('.share-panel button');assert.equal(await evaluate('copied.at(-1)'),origin+'?vote='+id);
+  await click('.share-poll > button');await click('.share-panel button:nth-child(2)');assert.ok((await evaluate('copied.at(-1)')).includes('Restaurant A'));
+  await evaluate('clipboardFails=true');await click('.share-poll > button');await click('.share-panel button');
+  await until(()=>evaluate("document.querySelector('.share-panel textarea')!==null"));
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape'});await evaluate('clipboardFails=false');
+  await click('.unlock-form button[value=edit]');await until(()=>evaluate("document.querySelector('#edit-title')!==null"));
+  assert.equal(await evaluate("document.querySelector('.voter-availability').dataset.open"),'false');
+  await input('.organizer-panel .choice-editor:nth-child(1) input','Restaurant C');
+  const before=backend.state.requests.length;await click('.organizer-panel button[type=submit]');assert.equal(backend.state.requests.length,before);
+  backend.state.loseOnce='edit';await click('.organizer-panel button[type=submit]');await until(()=>evaluate("document.querySelector('.action-feedback button')!==null"));
+  assert.ok(await evaluate("document.querySelector('#edit-title')!==null"));
+  await click('.action-feedback button');await until(()=>evaluate("document.querySelector('#edit-title')===null"));
+  assert.equal(JSON.parse(poll.votes[owner].votesJson)[a],undefined);assert.equal(JSON.parse(poll.votes[owner].votesJson)[b],'yes');
+  await click('.unlock-form button[value=final]');await until(()=>evaluate("document.querySelector('.organizer-panel--final')!==null"));
+  await click('.organizer-panel .choice-card button');backend.state.holdKind='close';await clickText('.organizer-panel > .edit-actions button','Confirm');
+  await until(()=>backend.state.requests.some(req=>req.kind==='close'));assert.equal(await evaluate("document.querySelector('.final-date')!==null"),false);
+  backend.release();await until(()=>evaluate("document.querySelector('.final-date')?.textContent==='Chosen: Restaurant C'"));
+  await command('Page.reload');await until(()=>evaluate("document.querySelector('.final-date')!==null"));assert.equal(await evaluate("document.querySelector('.final-date--reveal')!==null"),false);
+  await evaluate(`import('/src/data/polls.js').then(async data=>{await data.updateLocal('${id}',row=>{row.base={title:'Separate date planner'};});return true;})`);
+  assert.equal(await evaluate(`import('/src/data/polls.js').then(async data=>(await data.readLocal('${id}','group-vote')).base.title)`),'Where shall we eat?');
+  await click('.unlock-form button[value=edit]');await until(()=>evaluate("document.querySelector('#edit-title')!==null"));
+  assert.equal(await evaluate("document.querySelector('.choice-editor input').disabled"),true);
+  await clickText('.organizer-panel .edit-actions button','Cancel');await until(()=>evaluate("document.querySelector('.unlock-form button[value=reopen]')!==null"));
+  await click('.unlock-form button[value=reopen]');await until(()=>poll.status==='open');
+  await click('.voter-credentials button');await until(()=>evaluate("document.querySelector('#voter-name')!==null"));
+  await until(()=>backend.state.roles.get(id)===false);
+  await input('#voter-name','Mark');await input('#voter-password','wrong');await click('.voter-credentials button');
+  await until(()=>evaluate("document.querySelector('.action-feedback .error')!==null"));
+  assert.equal(await evaluate("document.querySelector('.action-feedback .error').textContent"),en['login.credentialsMismatch']);
+  await input('#voter-name','Guest');await input('#voter-password','guest');await click('.voter-credentials button');
+  await until(()=>Object.values(poll.votes).some(person=>person.name==='Guest'));
+  await until(()=>evaluate("document.querySelector('.voter-ballot .choice-card button')?.disabled===false"));
+  await click('.voter-ballot .choice-card button');await until(()=>backend.state.votes.length===3);
+  await click('.share-poll > button');await click('.share-panel button:nth-child(2)');assert.ok((await evaluate('copied.at(-1)')).includes('2/2 responded'));
+  for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark'])for(const width of [320,390,768,1440]){
+    await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
+    await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
+    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`${locale}/${theme}/${width}`);
+  }
+  await command('Emulation.setDeviceMetricsOverride',{width:390,height:850,deviceScaleFactor:1,mobile:true});await screenshot('group-vote-mobile');
+  await command('Network.enable');await command('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+  await until(()=>evaluate("document.querySelector('.voter-ballot button')?.disabled===true"));
+  assert.deepEqual(errors,[]);console.log('PASS: two-tool rotary/keyboard, isolated drafts/caches, confirmed group creation, votes/revisions, share fallback, destructive edit recovery, final choice/reopen, logout, neutral login, partial responses, 36 layouts and offline blocking.');
+});}finally{await backend.close();}

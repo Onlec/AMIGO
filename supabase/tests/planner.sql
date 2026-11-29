@@ -257,7 +257,7 @@ begin
   perform public.amigo_submit_ballot(p,gen_random_uuid(),jsonb_build_object('submissionMode','online','voter',voter,'proof',repeat('b',64),'changes','{"2027-01-01":"yes"}'::jsonb));
   assert (select last_activity_at from amigo.polls where id=p)=baseline;
   perform public.amigo_apply(expired,gen_random_uuid(),'close','{"day":"2027-01-01"}');
-  update amigo.polls set last_activity_at=now()-interval '14 days' where id=expired;
+  update amigo.polls set last_activity_at=now()-interval '90 days' where id=expired;
   perform amigo.delete_inactive_polls();
   assert public.amigo_read(expired) is null;
   assert public.amigo_read(p) is not null;
