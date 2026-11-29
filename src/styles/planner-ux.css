@@ -12,10 +12,10 @@
 .planner-page .text-button { width: auto; min-height: 0; border: 0; padding: 0; background: transparent; color: var(--ink); text-decoration: underline; font: inherit; }
 .planner-page .action-feedback p { margin: 0 0 12px; }
 .planner-page .draft-notice { font-size: 13px; color: var(--muted); }
-.planner-page .voting-progress { margin-inline-start: auto; font-size: 12px; }
-.planner-page .vote-local-feedback { margin-inline-start: auto; font-size: 12px; color: var(--muted); }
+.planner-page .voting-progress { margin-inline-start: auto; font-size: 12px; display: flex; align-items: center; gap: 12px; }
+.planner-page .voting-progress__remaining { min-inline-size: 14ch; text-align: end; white-space: nowrap; }
+.planner-page .voting-save-status { display: inline-block; flex: 0 0 8ch; width: 8ch; text-align: end; white-space: nowrap; color: var(--muted); }
 .planner-page .calendar-day-button--vote { position: relative; }
-.planner-page .calendar-vote-feedback { position: absolute; inset-inline-end: 2px; bottom: 2px; font-size: 9px; }
 .planner-page .poll-heading > .share-poll { margin-top: 2px; }
 .planner-page .share-poll { position: relative; }
 .planner-page .share-panel { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); z-index: 20; display: grid; gap: 12px; width: min(320px,calc(100vw - 52px)); padding: 12px; border: 1.5px solid var(--ink); background: var(--surface); }

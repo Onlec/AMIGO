@@ -34,10 +34,20 @@ function readView() {
   return localStorage.getItem('amigo-date-view') === 'calendar' ? 'calendar' : 'cards';
 }
 
+const wideScreenQuery='(min-width: 720px)';
+function watchWideScreen(notify) {
+  const media=window.matchMedia(wideScreenQuery);
+  media.addEventListener('change',notify);
+  return ()=>media.removeEventListener('change',notify);
+}
+const readWideScreen=()=>window.matchMedia(wideScreenQuery).matches;
+
 export default function DateChoices({ dates, firstUnanswered, renderCard, renderCardMeta, renderCardSummary, renderDay, legend, showUnansweredJump = false, cardOrder, cardToolbar }) {
   const days = Object.keys(dates).sort();
   const cardDays = cardOrder || days;
-  const view = useSyncExternalStore(watchView, readView);
+  const preferredView = useSyncExternalStore(watchView, readView);
+  const wideScreen = useSyncExternalStore(watchWideScreen, readWideScreen);
+  const view = wideScreen?'calendar':preferredView;
   const [jump, setJump] = useState(null);
   const calendar = useRef(null);
   const transitionContent = useSegmentTransition();
@@ -76,9 +86,9 @@ export default function DateChoices({ dates, firstUnanswered, renderCard, render
       <div className="date-choices__toolbar">
         {legend}
         {cardToolbar && <div className={view==='calendar'?'date-choices__calendar-sort':'date-choices__card-sort'}>{cardToolbar}</div>}
-        <div className="date-view-actions">
+        {!wideScreen && <div className="date-view-actions">
           <SegmentedControl label={t('view.label')} options={viewOptions()} value={view} onChange={changeView} iconOnly size="small" />
-        </div>
+        </div>}
       </div>
       <div className="date-choices__panels">
         {view === 'calendar' ? (

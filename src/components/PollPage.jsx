@@ -29,13 +29,15 @@ export default function PollPage({ pollId, share, tool='planner' }) {
   const FinalPicker=isChoice?ChoiceOrganizerPanel:OrganizerPanel;
   const finalDateRef = useRef(null);
   const pageRef = useRef(null);
+  const organizerSegment = useRef(null);
+  const currentAuthorization = useRef(false);
   const [celebration, setCelebration] = useState(null);
   const [row, setRow] = useState(null);
   const [status, setStatus] = useState('');
   const [storageError, setStorageError] = useState('');
   const action = usePlannerAction('manage:'+pollId, result => {
     if(isChoice && result.session){rememberVoterSession(pollId,result.session,tool);setSession(result.session);}
-    setMode('view');
+    changeMode('view');
   }, tool);
   useEffect(() => {
     let live = true;
@@ -63,7 +65,18 @@ export default function PollPage({ pollId, share, tool='planner' }) {
   const [mode, setMode] = useState('view');
   const [organizerSignedOut, setOrganizerSignedOut] = useState(false);
   const organizerAuthorized = Boolean(session?.organizer && poll?.organizer) && !organizerSignedOut;
+  currentAuthorization.current = organizerAuthorized;
   const editing = mode === 'edit' || mode === 'final';
+
+  function changeMode(next) {
+    if(next===mode)return;
+    const commit=()=>setMode(next==='view'||currentAuthorization.current?next:'view');
+    const focus=next==='edit'?'#edit-title':next==='final'
+      ?'.organizer-panel .date-cards button:not(:disabled), .organizer-panel .calendar-day-button:not(:disabled)'
+      :mode==='final'?'button[value="final"]':'button[value="edit"]';
+    if(organizerSegment.current)organizerSegment.current.transitionContent(commit,focus);
+    else commit();
+  }
 
   useEffect(() => {
     if (!celebration || !poll) return;
@@ -104,7 +117,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
 
   async function confirmFinalDate(day) {
     return action.run(pollId, 'close', isChoice?{option:day,expectedRevision:dates[day]?.revision}:{day}, async result => {
-      setRow(await readLocal(pollId, tool)); setMode('view');
+      setRow(await readLocal(pollId, tool)); changeMode('view');
       if (result.poll?.[finalKey] === day) setCelebration({day,phase:'waiting',operation:crypto.randomUUID()});
     });
   }
@@ -138,7 +151,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
   }, [poll, session, pollId]);
 
   async function savePoll(changes) {
-    if (!('participating' in changes)) return action.run(pollId, 'edit', changes, () => setMode('view'));
+    if (!('participating' in changes)) return action.run(pollId, 'edit', changes, () => changeMode('view'));
     const { participating, ...details } = changes;
     let credentials = session.participation || (session.voter && session.proof
       ? { voter: session.voter, proof: session.proof } : null);
@@ -150,7 +163,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
     return action.run(pollId, 'edit', { ...details, organizerParticipation: {
       ...credentials, voter: participating ? credentials.voter : organizerVoterId || credentials.voter,
       name: session.name || votes[session.voter]?.name, enabled: participating,
-    } }, () => {rememberVoterSession(pollId,next,tool);setSession(next);setMode('view');});
+    } }, () => {rememberVoterSession(pollId,next,tool);setSession(next);changeMode('view');});
   }
 
   function save(kind, body) {
@@ -230,17 +243,17 @@ export default function PollPage({ pollId, share, tool='planner' }) {
         </CollapsibleSegment>
       </div>
 
-      <OrganizerUnlock tool={tool} editing={editing} authorized={organizerAuthorized}
+      <OrganizerUnlock ref={organizerSegment} tool={tool} editing={editing} authorized={organizerAuthorized}
         finalDateChosen={Boolean(poll[finalKey])}
         onReopen={() => { if (organizerAuthorized) save('reopen', {}); }}
-        onEdit={() => setMode('edit')} onChooseFinal={hasDates ? () => setMode('final') : null}>
+        onEdit={() => changeMode('edit')} onChooseFinal={hasDates ? () => changeMode('final') : null}>
         {mode === 'edit' && (
           <Editor poll={poll} action={action} initiallyParticipating={Boolean(organizerVoterId)} onSave={savePoll}
-            onCancel={() => setMode('view')} />
+            onCancel={() => changeMode('view')} />
         )}
         {mode === 'final' && (
           <FinalPicker action={action} dates={dates} votes={votes} finalDateId={poll[finalKey]} onConfirm={confirmFinalDate}
-            onCancel={() => setMode('view')} />
+            onCancel={() => changeMode('view')} />
         )}
       </OrganizerUnlock>
       {organizerAuthorized && !editing && <><ActionFeedback action={action} /><p className="description retention-note">{t("tools.retention")}</p></>}

@@ -19,8 +19,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState('');
   const [feedback,setFeedback]=useState(null);
-  const [complete,setComplete]=useState(false);
-  const segment=useRef(null),availability=useRef(null),votePending=useRef(false),timer=useRef(null),completionTimer=useRef(null);
+  const segment=useRef(null),availability=useRef(null),votePending=useRef(false),timer=useRef(null);
   const action=usePlannerAction('login:'+pollId, result=>{
     segment.current.transitionContent(()=>{onSelect(result.session);setName(result.session.name);setPassword('');setHelp(false);},
       ()=>availability.current?.querySelector('.voter-ballot'));
@@ -34,9 +33,8 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const locked=preparing||action.locked;
   const myVotes=parseVotes(person?.votesJson);
   const remaining=Object.keys(dates).filter(day=>!myVotes[day]||myVotes[day]==='none').length;
-  useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(completionTimer.current);},[]);
+  useEffect(()=>()=>clearTimeout(timer.current),[]);
   useEffect(()=>{if(connection==='ready')setError(current=>current?.key?.startsWith('vote.')?'':current);},[connection]);
-  useEffect(()=>{if(remaining>0)setComplete(false);},[remaining]);
   function reset(){
     onSelect(null);
     segment.current.transitionContent(()=>{setName('');setPassword('');setError('');setFeedback(null);},'.voter-credentials input');
@@ -62,13 +60,9 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     setError('');setFeedback(null);setSaving(true);votePending.current=true;clearTimeout(timer.current);
     timer.current=setTimeout(()=>setFeedback({day,phase:'saving'}),300);
     try{
-      const result=await submitVote(pollId,{voter:session.voter,proof:session.proof,changes:{[day]:value},...(tool==='planner'?{expectedTimes:{[day]:dates[day].time||''}}:{expectedRevisions:{[day]:dates[day].revision}})},tool);
+      await submitVote(pollId,{voter:session.voter,proof:session.proof,changes:{[day]:value},...(tool==='planner'?{expectedTimes:{[day]:dates[day].time||''}}:{expectedRevisions:{[day]:dates[day].revision}})},tool);
       clearTimeout(timer.current);setFeedback({day,phase:'saved'});
       timer.current=setTimeout(()=>setFeedback(null),2500);
-      const answers=result?parseVotes(result.votes[session.voter]?.votesJson):{...myVotes,[day]:value};
-      if(Object.keys(result?.[tool==='planner'?'dates':'options']||dates).every(date=>answers[date]&&answers[date]!=='none')){
-        setComplete(true);clearTimeout(completionTimer.current);completionTimer.current=setTimeout(()=>setComplete(false),2500);
-      }
     }catch(err){clearTimeout(timer.current);setFeedback(null);setError(errorMessage(err));}
     finally{votePending.current=false;setSaving(false);}
   }
@@ -95,7 +89,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     <div ref={availability} className="voter-availability" data-open={availabilityOpen}>
       <CollapsibleSegment title={t(tool==='planner'?'vote.section':'group.voteSection')} open={availabilityOpen}>
         <div className="voter-ballot" role="region" aria-label={t(tool==='planner'?'vote.availability':'group.preferences')} tabIndex={-1} aria-busy={saving||connection==='checking'||undefined}>
-          <Ballot key={session?.voter||'guest'} dates={dates} myVotes={myVotes} onVote={castVote} feedback={feedback} remaining={remaining} complete={complete}
+          <Ballot key={session?.voter||'guest'} dates={dates} myVotes={myVotes} onVote={castVote} feedback={feedback} remaining={remaining}
             disabled={readOnly||connection!=='ready'||saving} />
         </div>
         {feedback&&<span className="sr-only" role="status">{t(feedback.phase==='saving'?'action.saving':'vote.saved')}</span>}

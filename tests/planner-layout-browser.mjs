@@ -132,7 +132,7 @@ try {
       const organizer=createForm.querySelector('.create-planner-organizer').getBoundingClientRect();
       const calendar=createForm.querySelector('.calendar').getBoundingClientRect();
       const selection=createForm.querySelector('.create-planner-selection').getBoundingClientRect();
-      if(innerWidth>=900){
+      if(innerWidth>=720){
         const settingsContent=createForm.querySelector('.create-planner-settings .planner-fields').getBoundingClientRect();
         const organizerContent=createForm.querySelector('.create-planner-organizer .planner-fields').getBoundingClientRect();
         near(calendar.left,settingsContent.left,'calendar/settings left');
@@ -154,7 +154,10 @@ try {
       if(field.closest('.share-link-segment'))continue;
       if(field.getBoundingClientRect().width>640.5)errors.push('compact field/calendar width');
     }
-    if(innerWidth>=900){
+    if(innerWidth>=720){
+      for(const choices of page.querySelectorAll('.date-choices')){
+        if(choices.dataset.view!=='calendar'||choices.querySelector('.date-choices__toolbar .date-view-actions'))errors.push('desktop should use a fixed calendar/list layout');
+      }
       for(const calendarView of page.querySelectorAll('.date-choices[data-view=calendar]')){
         const calendar=calendarView.querySelector('.calendar').getBoundingClientRect();
         const cards=calendarView.querySelector('.date-choices__cards').getBoundingClientRect();
@@ -165,6 +168,13 @@ try {
         const calendar=editor.querySelector('.calendar').getBoundingClientRect();
         const details=editor.querySelector('.edit-poll-details').getBoundingClientRect();
         if(details.left<calendar.right+23)errors.push('edit calendar/details columns');
+      }
+    }else{
+      for(const choices of page.querySelectorAll('.date-choices')){
+        if(!choices.querySelector('.date-choices__toolbar .date-view-actions'))errors.push('small-screen view toggle missing');
+      }
+      for(const calendar of page.querySelectorAll('.calendar')){
+        near(calendar.getBoundingClientRect().width,calendar.parentElement.clientWidth,'single-column calendar fills its container');
       }
     }
     for (const node of page.querySelectorAll('.collapsible-segment[data-open=true] .collapsible-segment__content,.planner-fields')) {
@@ -290,7 +300,7 @@ try {
   let checked = 0;
   for (const locale of ['en-GB', 'nl-BE']) {
   await command('Page.addScriptToEvaluateOnNewDocument', {source: 'localStorage.setItem("amigo-locale",'+JSON.stringify(locale)+')'});
-  for (const width of [320, 390, 720, 768, 1440]) {
+  for (const width of [320, 390, 719, 720, 768, 899, 900, 1440]) {
     await command('Emulation.setDeviceMetricsOverride', { width, height: 950, deviceScaleFactor: 1, mobile: width < 600 });
     for (const theme of ['light', 'dark']) {
       for (const scenario of ['create', 'share', 'guest', 'voter', 'organizer', 'closed', 'edit', 'final']) {

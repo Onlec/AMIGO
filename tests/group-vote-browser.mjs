@@ -58,7 +58,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await click('.edit-actions a');await until(()=>evaluate("document.querySelector('.choice-cards button')?.disabled===false"));
   assert.equal(await evaluate("document.querySelector('.calendar')!==null"),false);
   await click('.choice-card:nth-child(1) button');await until(()=>JSON.parse(poll.votes[owner].votesJson)[a]==='yes');
-  await until(()=>evaluate("document.querySelector('.voting-progress').textContent==='1 choice left'"));
+  await until(()=>evaluate("document.querySelector('.voting-progress__remaining').textContent==='1 choice left'"));
   await click('.choice-card:nth-child(2) button');await until(()=>JSON.parse(poll.votes[owner].votesJson)[b]==='yes');
   assert.equal(backend.state.votes[0].body.expectedRevisions[a],1);
   await click('.share-poll > button');await click('.share-panel button');assert.equal(await evaluate('copied.at(-1)'),origin+'?vote='+id);
