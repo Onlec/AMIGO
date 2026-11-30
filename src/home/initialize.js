@@ -14,10 +14,10 @@ function idx(){return((Math.round(pos)%n)+n)%n}
 function f(x){return Math.round(x*10)/10}
 /* Inhoud van de voorkant, in kaartcoördinaten (0,0 = linksboven) */
 function content(i){return '<rect x="9" y="9" width="7" height="7" fill="#D21F26"/>'+
-  '<text class="tx" x="'+(W-9)+'" y="16" text-anchor="end" font-size="8" font-weight="700">'+String(i+1).padStart(2,'0')+'</text>'+
+  '<text class="tx" x="'+(W-9)+'" y="16" text-anchor="end" font-size="9" font-weight="700">'+String(i+1).padStart(2,'0')+'</text>'+
   '<line class="ln" x1="10" x2="10" y1="'+(CH-40)+'" y2="'+(CH-10)+'"/>'+
-  '<text class="tx" x="18" y="'+(CH-23)+'" font-size="10.5" font-weight="700"'+(T[i][0].length>19?' textLength="132" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(T[i][0].toUpperCase())+'</text>'+
-  '<text class="tx" x="18" y="'+(CH-12)+("\" font-size=\"6.5\" font-weight=\"500\" opacity=\".7\">"+esc(translate('home.keywords.'+T[i][3]))+"</text>")}
+  '<text class="tx" x="18" y="'+(CH-26)+'" font-size="12.5" font-weight="700"'+(T[i][0].length>15?' textLength="132" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(T[i][0].toUpperCase())+'</text>'+
+  '<text class="tx" x="18" y="'+(CH-12)+'" font-size="8.5" font-weight="500" opacity=".85"'+(translate('home.keywords.'+T[i][3]).length>28?' textLength="132" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(translate('home.keywords.'+T[i][3]))+'</text>'}
 /* Kaart rechtop (boven het scharnier); lv = zichtbaarheid van de tekst */
 function up(i,top,lv,w,tk){var x=CX-w/2,s=SL[i%4],tx=x+w*(.05+.357*s),tw=w*.186,th=TH*(w/W)*tk,o='<g data-i="'+i+'">';
   o+='<rect class="k" x="'+f(x)+'" y="'+f(top)+'" width="'+f(w)+'" height="'+f(H-top)+'"/>';
@@ -46,7 +46,7 @@ function flat(i,dep,wn,tk){var s=SL[i%4],y=H+dep,a=CX-W/2,b=CX+W/2,c=CX-wn/2,d=C
   return '<g data-i="'+i+'"><polygon class="kb" points="'+a+','+H+' '+b+','+H+' '+f(d)+','+f(y)+' '+f(c)+','+f(y)+'"/>'+
    (th>.4?'<rect class="kb" x="'+f(tx)+'" y="'+f(y)+'" width="'+f(tw)+'" height="'+f(th)+'"/><line class="smb" x1="'+f(tx+1.5)+'" x2="'+f(tx+tw-1.5)+'" y1="'+f(y)+'" y2="'+f(y)+'"/>':'')+'</g>'}
 /* Beugels met schuivende streepjes */
-function rails(p){var y0=H-24,hh=48,pitch=12,off=(p*12)%hh,o='';
+function rails(p){var y0=H-24,hh=48,pitch=12,off=((p*12)%hh+hh)%hh,o='';
   [-1,1].forEach(function(sd){var x=CX+sd*(W/2+12),x0=CX+sd*(W/2);
     o+='<path class="ln" d="M'+x0+' '+y0+'H'+x+'V'+(y0+hh)+'H'+x0+'"/>';
     for(var m=0;m<4;m++){var ty=y0+((m*pitch+off)%hh);if(ty<y0+2||ty>y0+hh-2)continue;o+='<line class="ln" x1="'+x+'" x2="'+(x-sd*7)+'" y1="'+f(ty)+'" y2="'+f(ty)+'"/>'}});

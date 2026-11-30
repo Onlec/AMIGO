@@ -77,6 +77,16 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter'});
   assert.equal(await evaluate('location.href'),homepageUrl,'planned tools never navigate to a fake route');
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Home'});await until(()=>evaluate("document.querySelector('#rt').textContent==='Date planner'"));
+  const railCounts=await evaluate(`(async()=>{
+    const svg=document.querySelector('#sv'),counts=[];
+    for(const direction of [-1,1])for(let step=0;step<60;step++){
+      svg.dispatchEvent(new WheelEvent('wheel',{deltaY:direction*120,cancelable:true,bubbles:true}));
+      await new Promise(requestAnimationFrame);
+      counts.push(svg.querySelectorAll(':scope > line.ln').length);
+    }
+    return counts;
+  })()`);
+  assert.ok(railCounts.every(count=>count>=6),'both side rails retain their moving marks over repeated forward and backward rotations: '+railCounts.join(','));
   await click('#pv');await until(()=>evaluate("document.querySelector('#rt').textContent==='Rota'"));
   await click('#nx');await until(()=>evaluate("document.querySelector('#rt').textContent==='Date planner'"));
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight'});await until(()=>evaluate("document.querySelector('#rt').textContent==='Group vote'"));
