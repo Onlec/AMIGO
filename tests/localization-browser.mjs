@@ -68,7 +68,7 @@ try {
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await command('Emulation.setLocaleOverride', {locale:'nl-BE'});
   await command('Page.navigate', { url: origin });
-  await until(() => evaluate("document.querySelectorAll('#grid a').length === 2"));
+  await until(() => evaluate("document.querySelectorAll('#grid [data-tool-index]').length === 15"));
   assert.equal(await evaluate('document.documentElement.lang'), 'en-GB');
   assert.equal(await evaluate("document.querySelector('.language-select').value"), 'en-GB');
   assert.equal(await evaluate("document.querySelectorAll('.language-select option').length"), 2);
@@ -92,8 +92,9 @@ try {
   assert.equal(await evaluate("document.querySelector('#f_a')"),null);
   for(const locale of ['en-GB','nl-BE']){
     await selectLocale(locale);
-    assert.equal(await evaluate("document.querySelector('#grid a .n').textContent"),t('tools.poll.name'));
-    assert.equal(await evaluate("document.querySelector('#grid a:last-child .n').textContent"),t('group.name'));
+    assert.equal(await evaluate("document.querySelector('[data-tool-index=\"0\"] .home-tool-option__name').textContent"),t('tools.poll.name'));
+    assert.equal(await evaluate("document.querySelector('[data-tool-index=\"1\"] .home-tool-option__name').textContent"),t('group.name'));
+    assert.equal(await evaluate("document.querySelector('[data-tool-index=\"14\"] .home-tool-option__name').textContent"),t('home.tools.rota.name'));
   }
   assert.ok((await evaluate("localStorage.getItem('amigo-agenda')")).includes('Keep agenda'));
   assert.ok((await evaluate("localStorage.getItem('amigo-notities')")).includes('Keep notes'));

@@ -34,53 +34,62 @@ export default function HomePage() {
               <h1>{t('home.tagline')}</h1>
               <p>{t('home.intro')}</p>
             </div>
-            <fieldset className="home-tool-index">
-              <legend>{t('home.chooseTool')}</legend>
-              <div className="frame">
-                <div className="bar">
-                  <span className="lab">{t('nav.index')}</span>
-                  <span className="lab" id="rn">
-                    00 / 00
-                  </span>
+            <div className="home-tool-index">
+              <nav className="home-categories" aria-label={t('home.categories')}>
+                <button type="button" id="show-all-tools" aria-controls="alle-tools" aria-expanded="false">{t('nav.allTools')}</button>
+                {['planning', 'event', 'ongoing'].map(category => (
+                  <button type="button" key={category} data-home-category={category} aria-pressed="false">{t(`home.indexCategory.${category}`)}</button>
+                ))}
+              </nav>
+              <div className="home-tool-preview">
+                <div className="frame">
+                  <div className="bar">
+                    <span className="lab">{t('nav.index')}</span>
+                    <span className="lab" id="rn">
+                      00 / 00
+                    </span>
+                  </div>
+                  <div className="home-rotary-stage">
+                  <svg
+                    id="sv"
+                    viewBox="0 50 360 220"
+                    tabIndex={0}
+                    role="listbox"
+                    aria-label={t('home.indexHelp')}
+                  />
+                  </div>
+                  <div className="ctl">
+                    <button type="button" id="pv">{t('home.previous')}</button>
+                    <button type="button" id="nx">{t('home.next')}</button>
+                  </div>
                 </div>
-                <svg
-                  id="sv"
-                  viewBox="0 50 360 220"
-                  tabIndex={0}
-                  role="listbox"
-                  aria-label={t('home.indexHelp')}
-                />
-                <div className="ctl">
-                  <button type="button" id="pv">{t('home.previous')}</button>
-                  <button type="button" id="nx">{t('home.next')}</button>
+                <div className="now">
+                  <div className="row">
+                    <b id="rb">01</b>
+                    <h2 id="rt" />
+                  </div>
+                  <p id="rd" />
+                  <button className="go" type="button" id="open">{t('home.openTool')}</button>
                 </div>
               </div>
-              <div className="now">
-                <span className="lab" style={{ color: 'var(--muted)' }}>{t('home.selected')}</span>
-                <div className="row">
-                  <b id="rb">01</b>
-                  <h2 id="rt" />
-                </div>
-                <p id="rd" />
-                <button className="go" type="button" id="open">{t('home.openTool')}</button>
-              </div>
-            </fieldset>
+              <details className="home-directory" id="alle-tools">
+                <summary>{t('nav.allTools')}</summary>
+                <p className="home-directory__note">{t('home.collectionPreview')}</p>
+                <div id="grid" />
+              </details>
+            </div>
           </section>
-          <section className="all" id="alle-tools">
-            <h2>{t('nav.allTools')}</h2>
-            <nav className="grid" id="grid" aria-label={t('nav.allTools')} />
-          </section>
-          <fieldset className="home-principles">
-            <legend>{t('home.principles')}</legend>
+          <section className="home-principles" aria-labelledby="home-principles-title">
+            <h2 id="home-principles-title">{t('home.principles')}</h2>
             <div className="home-principles__grid">
               {['link', 'account', 'overview'].map(principle => (
                 <div key={principle}>
-                  <h2>{t(`home.principles.${principle}.title`)}</h2>
+                  <h3>{t(`home.principles.${principle}.title`)}</h3>
                   <p>{t(`home.principles.${principle}.description`)}</p>
                 </div>
               ))}
             </div>
-          </fieldset>
+          </section>
         </main>
       </div>
       <div id="tool" hidden />

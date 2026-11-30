@@ -1,11 +1,11 @@
-import { TOOLS } from '../tools.js';
+import { HOME_TOOLS } from './catalog.js';
 import { t as translate, watchLocale } from '../i18n/index.js';
 
 export function initializeHome(root) {
 let frame;
 const schedule = callback => { frame = requestAnimationFrame(callback); };
 var RM=matchMedia('(prefers-reduced-motion:reduce)').matches,$=function(s){return root.querySelector(s)};
-function getTools(){return TOOLS.map(tool=>[translate(tool.name),translate(tool.description),translate("home.category"),tool.id,tool.route]);}
+function getTools(){return HOME_TOOLS.map(tool=>[translate(tool.name),translate(tool.description),translate('home.collection.'+tool.category),tool.id,tool.route,tool.category]);}
 var T=getTools();
 var n=T.length,SL=[0,1,2,1],CX=180,H=190,W=160,CH=103,D=61,WN=W*1.135,TH=7,TL=4.7;
 var sv=$('#sv'),pos=0,vel=0,tw=null,drag=null,run=false,cur=-1;
@@ -16,7 +16,7 @@ function f(x){return Math.round(x*10)/10}
 function content(i){return '<rect x="9" y="9" width="7" height="7" fill="#D21F26"/>'+
   '<text class="tx" x="'+(W-9)+'" y="16" text-anchor="end" font-size="8" font-weight="700">'+String(i+1).padStart(2,'0')+'</text>'+
   '<line class="ln" x1="10" x2="10" y1="'+(CH-40)+'" y2="'+(CH-10)+'"/>'+
-  '<text class="tx" x="18" y="'+(CH-23)+'" font-size="10.5" font-weight="700">'+T[i][0].toUpperCase()+'</text>'+
+  '<text class="tx" x="18" y="'+(CH-23)+'" font-size="10.5" font-weight="700"'+(T[i][0].length>19?' textLength="132" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(T[i][0].toUpperCase())+'</text>'+
   '<text class="tx" x="18" y="'+(CH-12)+("\" font-size=\"6.5\" font-weight=\"500\" opacity=\".7\">"+esc(translate('home.cardBrand'))+"</text>")}
 /* Kaart rechtop (boven het scharnier); lv = zichtbaarheid van de tekst */
 function up(i,top,lv,w,tk){var x=CX-w/2,s=SL[i%4],tx=x+w*(.05+.357*s),tw=w*.186,th=TH*(w/W)*tk,o='<g data-i="'+i+'">';
@@ -69,7 +69,11 @@ function render(){
     card.setAttribute('aria-label',T[+card.dataset.i][0]);
   }
   var r=idx();
-  if(r!==cur){cur=r;$('#rb').textContent=String(r+1).padStart(2,'0');$('#rn').textContent=String(r+1).padStart(2,'0')+' / '+n;$('#rt').textContent=T[r][0];$('#rd').textContent=T[r][1];$('#live').textContent=translate('home.cardPosition',{name:T[r][0],position:r+1,total:n})}}
+  if(r!==cur){cur=r;$('#rb').textContent=String(r+1).padStart(2,'0');$('#rn').textContent=String(r+1).padStart(2,'0')+' / '+n;$('#rt').textContent=T[r][0];$('#rd').textContent=T[r][1];
+    $('#open').disabled=!T[r][4];
+    $('#open').textContent=T[r][4]?translate('home.startTool',{tool:T[r][0]}):translate('home.inPreparation');
+    updateSelection();
+    $('#live').textContent=translate('home.cardPosition',{name:T[r][0],position:r+1,total:n});}}
 /* Eén veermodel voor alle beweging: scrollen, slepen, toetsen en knoppen lopen allemaal naar een doel (tg)
    met een kritisch gedempte veer. De snelheid blijft behouden, dus er is nooit een stilstand vlak voor het eindpunt. */
 var tg=pos,last=0,wt=null,OM=12;
@@ -101,14 +105,39 @@ sv.addEventListener('pointerup',function(e){if(!drag)return;var m=drag.moved,d=d
 sv.addEventListener('keydown',function(e){var r=Math.round(tg);
   if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();goTo(r-1)}
   else if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();goTo(r+1)}
-  else if(e.key==='Home'){e.preventDefault();goIdx(0)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();openTool(idx())}});
+  else if(e.key==='Home'){e.preventDefault();goIdx(0)}else if(e.key==='End'){e.preventDefault();goIdx(n-1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();openTool(idx())}});
 $('#pv').onclick=function(){goTo(Math.round(tg)-1)};$('#nx').onclick=function(){goTo(Math.round(tg)+1)};
 
-/* ---------- Homepage: alle tools als raster ---------- */
-function renderGrid(){var g='';T.forEach(function(t){g+='<a class="tl" href="'+(t[4]||('#'+t[3]))+'"><span class="l">'+t[0][0]+'</span><small>'+t[2]+'</small><span class="n">'+t[0]+'</span></a>'});$('#grid').innerHTML=g}
+/* Direct selection and the rotary use the same selected tool. */
+function updateSelection(){
+  for(const button of root.querySelectorAll('[data-tool-index]'))button.setAttribute(button.tagName==='A'?'aria-current':'aria-pressed',String(+button.dataset.toolIndex===idx()));
+  for(const button of root.querySelectorAll('[data-home-category]'))button.setAttribute('aria-pressed',String(button.dataset.homeCategory===HOME_TOOLS[idx()].indexCategory));
+}
+for(const button of root.querySelectorAll('[data-home-category]'))button.onclick=function(){goIdx(HOME_TOOLS.findIndex(tool=>tool.indexCategory===button.dataset.homeCategory));};
+const directory=$('#alle-tools');
+function showDirectory(){directory.open=true;$('#show-all-tools').setAttribute('aria-expanded','true');}
+$('#show-all-tools').onclick=function(){showDirectory();directory.scrollIntoView({behavior:RM?'instant':'smooth',block:'start'});};
+root.querySelector('.top a[href="#alle-tools"]').onclick=showDirectory;
+directory.addEventListener('toggle',()=>$('#show-all-tools').setAttribute('aria-expanded',String(directory.open)));
+function renderGrid(){
+  var g='';
+  for(const category of ['planning','event','ongoing']){
+    g+='<div class="home-tool-group" role="group" aria-labelledby="tools-'+category+'"><h3 id="tools-'+category+'">'+esc(translate('home.indexCategory.'+category))+'</h3>';
+    T.forEach(function(t,i){if(HOME_TOOLS[i].indexCategory!==category)return;
+      const tag=t[4]?'a':'button';
+      g+='<'+tag+(t[4]?' href="'+t[4]+'"':' type="button" aria-controls="rt rd"')+' class="home-tool-option" data-tool-index="'+i+'"><span class="home-tool-option__number" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><span class="home-tool-option__name">'+esc(t[0])+'</span><span class="home-tool-option__status">'+esc(translate(t[4]?'home.available':'home.inPreparation'))+'</span></'+tag+'>';
+    });
+    g+='</div>';
+  }
+  $('#grid').innerHTML=g;updateSelection();
+  for(const button of root.querySelectorAll('button[data-tool-index]'))button.onclick=function(){
+    goIdx(+button.dataset.toolIndex);
+    root.querySelector('.home-tool-preview').scrollIntoView({behavior:RM?'instant':'smooth',block:'start'});
+  };
+}
 renderGrid();
 $('#open').onclick=function(){openTool(idx())};
-function openTool(i){if(T[i][4]){location.href=T[i][4]}else{location.hash=T[i][3]}}
+function openTool(i){if(T[i][4])location.href=T[i][4]}
 /* ---------- Hulpfuncties ---------- */
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function updateTitle(){document.title=translate('home.documentTitle');}

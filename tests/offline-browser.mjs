@@ -95,14 +95,14 @@ try {
   assert.equal(navigationError, '', 'Share screen to poll navigation must not fail in Chrome');
   assert.equal(await evaluate("document.querySelector('h1').textContent"), 'Chrome navigation');
   await evaluate("document.querySelector('.logo').click()");
-  await until(async () => navigationError || await evaluate("document.querySelector('#grid a') !== null"));
+  await until(async () => navigationError || await evaluate("document.querySelector('#grid [data-tool-index]') !== null"));
   assert.equal(navigationError, '', 'Returning to the homepage must not fail');
   const history = await command('Page.getNavigationHistory');
   await command('Page.navigateToHistoryEntry', { entryId: history.entries[history.currentIndex - 1].id });
   await until(async () => navigationError || await evaluate("document.querySelector('.voter-credentials') !== null"));
   assert.equal(navigationError, '', 'Browser Back returns to the poll without a navigation error');
   await command('Page.navigateToHistoryEntry', { entryId: history.entries[history.currentIndex].id });
-  await until(async () => navigationError || await evaluate("document.querySelector('#grid a') !== null"));
+  await until(async () => navigationError || await evaluate("document.querySelector('#grid [data-tool-index]') !== null"));
   assert.equal(navigationError, '', 'Browser Forward returns to homepage without a navigation error');
   await command('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   const offlinePoll = await command('Page.navigate', { url: pollLink });
@@ -110,7 +110,7 @@ try {
   await until(() => evaluate("document.querySelector('h1')?.textContent === 'Chrome navigation'"));
   const offlineHome = await command('Page.navigate', { url: origin });
   assert.equal(offlineHome.errorText, undefined, 'Cached homepage also works offline');
-  await until(() => evaluate("document.querySelector('#grid a') !== null"));
+  await until(() => evaluate("document.querySelector('#grid [data-tool-index]') !== null"));
   console.log('PASS: Chrome production create/share-to-poll and return navigation, online and offline, with index.html redirect.');
 } finally {
   socket?.close();

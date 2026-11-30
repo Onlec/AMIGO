@@ -5,7 +5,19 @@ import { parse } from '@babel/parser';
 import { availableLocales, DEFAULT_LOCALE, detectLocale, getLocale, setLocale, t, message, translateMessage, formatNumber, formatCurrency, parseNumber } from '../src/i18n/index.js';
 import { errorMessage, loginRejection, isLoginNotice } from '../src/i18n/errors.js';
 import { formatDay, formatTime, getWeekdays, formatMonth } from '../src/utils/dates.js';
+import { HOME_TOOLS } from '../src/home/catalog.js';
 afterEach(() => setLocale(DEFAULT_LOCALE));
+
+test('homepage previews all 15 tools with translated labels and only two working routes', () => {
+  assert.equal(HOME_TOOLS.length, 15);
+  assert.equal(new Set(HOME_TOOLS.map(tool => tool.id)).size, 15);
+  assert.deepEqual(HOME_TOOLS.filter(tool => tool.route).map(tool => tool.route), ['?page=planner', '?page=group-vote']);
+  for (const locale of ['en-GB', 'nl-BE']) for (const tool of HOME_TOOLS) {
+    assert.ok(t(tool.name, {}, locale).length > 0);
+    assert.ok(t(tool.description, {}, locale).length > 0);
+    assert.ok(t('home.collection.' + tool.category, {}, locale).length > 0);
+  }
+});
 
 test('supported language detection and fallback', () => {
   assert.equal(availableLocales.length, 2);
