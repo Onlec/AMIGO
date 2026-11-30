@@ -34,39 +34,53 @@ export default function HomePage() {
               <h1>{t('home.tagline')}</h1>
               <p>{t('home.intro')}</p>
             </div>
-            <div className="frame">
-              <div className="bar">
-                <span className="lab">{t('nav.index')}</span>
-                <span className="lab" id="rn">
-                  00 / 00
-                </span>
+            <fieldset className="home-tool-index">
+              <legend>{t('home.chooseTool')}</legend>
+              <div className="frame">
+                <div className="bar">
+                  <span className="lab">{t('nav.index')}</span>
+                  <span className="lab" id="rn">
+                    00 / 00
+                  </span>
+                </div>
+                <svg
+                  id="sv"
+                  viewBox="0 50 360 220"
+                  tabIndex={0}
+                  role="listbox"
+                  aria-label={t('home.indexHelp')}
+                />
+                <div className="ctl">
+                  <button type="button" id="pv">{t('home.previous')}</button>
+                  <button type="button" id="nx">{t('home.next')}</button>
+                </div>
               </div>
-              <svg
-                id="sv"
-                viewBox="0 50 360 220"
-                tabIndex={0}
-                role="listbox"
-                aria-label={t('home.indexHelp')}
-              />
-              <div className="ctl">
-                <button type="button" id="pv">{t('home.previous')}</button>
-                <button type="button" id="nx">{t('home.next')}</button>
+              <div className="now">
+                <span className="lab" style={{ color: 'var(--muted)' }}>{t('home.selected')}</span>
+                <div className="row">
+                  <b id="rb">01</b>
+                  <h2 id="rt" />
+                </div>
+                <p id="rd" />
+                <button className="go" type="button" id="open">{t('home.openTool')}</button>
               </div>
-            </div>
-            <div className="now">
-              <span className="lab" style={{ color: 'var(--muted)' }}>{t('home.selected')}</span>
-              <div className="row">
-                <b id="rb">01</b>
-                <h2 id="rt" />
-              </div>
-              <p id="rd" />
-              <button className="go" type="button" id="open">{t('home.openTool')}</button>
-            </div>
+            </fieldset>
           </section>
           <section className="all" id="alle-tools">
             <h2>{t('nav.allTools')}</h2>
             <nav className="grid" id="grid" aria-label={t('nav.allTools')} />
           </section>
+          <fieldset className="home-principles">
+            <legend>{t('home.principles')}</legend>
+            <div className="home-principles__grid">
+              {['link', 'account', 'overview'].map(principle => (
+                <div key={principle}>
+                  <h2>{t(`home.principles.${principle}.title`)}</h2>
+                  <p>{t(`home.principles.${principle}.description`)}</p>
+                </div>
+              ))}
+            </div>
+          </fieldset>
         </main>
       </div>
       <div id="tool" hidden />

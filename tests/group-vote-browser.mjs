@@ -15,10 +15,15 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await navigate('');await until(()=>evaluate("document.querySelectorAll('#grid a').length===2"));
   assert.deepEqual(await evaluate("[...document.querySelectorAll('#grid a')].map(el=>el.getAttribute('href'))"),['?page=planner','?page=group-vote']);
   assert.equal(await evaluate("document.querySelector('#rt').textContent"),'Date planner');
+  assert.equal(await evaluate("document.querySelectorAll('.home-principles__grid > div').length"),3);
   for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark'])for(const width of [320,390,719,720,768,859,860,861,899,900,1120,1440]){
     await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`home/${locale}/${theme}/${width}`);
+    assert.equal(await evaluate(`(()=>{
+      const segment=document.querySelector('.home-tool-index'),frame=segment.querySelector('.frame').getBoundingClientRect(),selected=segment.querySelector('.now').getBoundingClientRect();
+      return innerWidth>720 ? selected.left>=frame.right && Math.abs(selected.top+selected.height/2-frame.top-frame.height/2)<1 : selected.top>=frame.bottom;
+    })()`),true,`rotary and selected tool share one responsive segment/${locale}/${theme}/${width}`);
     const edges=await evaluate(`(()=>{
       const content=document.querySelector('.home-page .hero').getBoundingClientRect();
       const logo=document.querySelector('.logo').getBoundingClientRect();

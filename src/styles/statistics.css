@@ -31,7 +31,7 @@
 }
 .counting-office .office-master { margin-top: 32px; padding: 20px 16px 16px; border: 1px solid var(--ink); background: var(--surface); }
 .counting-office .office-master { width: calc(100% - 2 * var(--planner-content-inset)); max-width: var(--site-field-width); margin-inline: auto; }
-.counting-office > .description, .counting-office .office-nameplate dl, .counting-office .statistic-card__description { max-width: var(--site-field-width); }
+.counting-office > .description, .counting-office .statistic-card__description { max-width: var(--site-field-width); }
 @media (min-width: 900px) {
   .counting-office .statistics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 32px; }
   .counting-office .statistic-card { align-content: start; }

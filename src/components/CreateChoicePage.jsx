@@ -64,8 +64,11 @@ export default function CreateChoicePage({onCreated}){
         <ChoiceFields options={form.options} onChange={value=>change('options',value)} disabled={locked} invalid={errors.options==='group.optionRequired'}/>
         {errors.options==='group.twoOptions'&&<p className="error" role="alert">{t(errors.options)}</p>}
       </fieldset>
-      <ActionFeedback action={action}/><p className="description retention-note">{t('tools.retention')}</p>
-      <div className="edit-actions planner-page-actions"><button disabled={locked} type="submit">{t(locked?'action.saving':'group.create')}</button></div>
+      <ActionFeedback action={action}/>
+      <div className="edit-actions planner-page-actions create-actions">
+        <p className="description retention-note">{t('tools.retention')}</p>
+        <button disabled={locked} type="submit">{t(locked?'action.saving':'group.create')}</button>
+      </div>
     </form>
   </main>;
 }

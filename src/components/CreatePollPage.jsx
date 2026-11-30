@@ -109,8 +109,10 @@ export default function CreatePollPage({ onCreated }) {
         </div>
       </fieldset>
       <ActionFeedback action={action} />
-      <p className="description retention-note">{t('tools.retention')}</p>
-      <div className="edit-actions planner-page-actions"><button type="submit" disabled={locked}>{locked?t('common.creating'):t('common.create')}</button></div>
+      <div className="edit-actions planner-page-actions create-actions">
+        <p className="description retention-note">{t('tools.retention')}</p>
+        <button type="submit" disabled={locked}>{locked?t('common.creating'):t('common.create')}</button>
+      </div>
     </form>
   </div>;
 }
