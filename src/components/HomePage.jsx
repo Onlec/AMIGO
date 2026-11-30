@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import ThemeToggle from './ThemeToggle.jsx';
 import LanguageSelect from './LanguageSelect.jsx';
 import { initializeHome } from '../home/initialize.js';
+import { HOME_CATEGORIES } from '../home/catalog.js';
 
 // The animated tool index keeps its existing DOM-based renderer.
 export default function HomePage() {
@@ -37,7 +38,7 @@ export default function HomePage() {
             <div className="home-tool-index">
               <nav className="home-categories" aria-label={t('home.categories')}>
                 <button type="button" id="show-all-tools" aria-controls="alle-tools" aria-expanded="false">{t('nav.allTools')}</button>
-                {['planning', 'event', 'ongoing'].map(category => (
+                {HOME_CATEGORIES.map(category => (
                   <button type="button" key={category} data-home-category={category} aria-pressed="false">{t(`home.indexCategory.${category}`)}</button>
                 ))}
               </nav>
@@ -71,12 +72,14 @@ export default function HomePage() {
                   <p id="rd" />
                   <button className="go" type="button" id="open">{t('home.openTool')}</button>
                 </div>
-              </div>
               <details className="home-directory" id="alle-tools">
                 <summary>{t('nav.allTools')}</summary>
+                <div className="home-directory__body">
                 <p className="home-directory__note">{t('home.collectionPreview')}</p>
                 <div id="grid" />
+                </div>
               </details>
+              </div>
             </div>
           </section>
           <section className="home-principles" aria-labelledby="home-principles-title">

@@ -105,6 +105,17 @@
 .home-page .home-principles > h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.03em; margin: 0 0 20px; }
 .home-page .home-principles h3 { margin: 0; font-size: 16px; line-height: 1.5; }
 .home-page .home-principles p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+@media(min-width:900px) {
+  .home-page .home-tool-preview { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: 24px; align-items: stretch; }
+  .home-page .home-tool-preview > .frame { grid-column: 1; grid-row: 1; }
+  .home-page .home-tool-preview > .now { grid-column: 1 / -1; grid-row: 2; }
+  .home-page .home-directory { position: relative; grid-column: 2; grid-row: 1; margin: 0; border: 1px solid var(--border); }
+  .home-page .home-directory > summary { list-style: none; padding: 12px; cursor: default; pointer-events: none; border-bottom: 1px solid var(--border); }
+  .home-page .home-directory > summary::-webkit-details-marker { display: none; }
+  .home-page .home-directory__body { position: absolute; inset: 49px 0 0; overflow-y: auto; scrollbar-gutter: stable; padding: 12px; }
+  .home-page .home-directory #grid { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-bottom: 0; }
+  .home-page .home-directory__note { margin-top: 0; }
+}
 @media(max-width:720px) {
   .home-page .home-directory #grid,
   .home-page .home-principles__grid { grid-template-columns: minmax(0, 1fr); }

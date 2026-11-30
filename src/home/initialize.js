@@ -1,4 +1,4 @@
-import { HOME_TOOLS } from './catalog.js';
+import { HOME_CATEGORIES, HOME_TOOLS } from './catalog.js';
 import { t as translate, watchLocale } from '../i18n/index.js';
 
 export function initializeHome(root) {
@@ -17,7 +17,7 @@ function content(i){return '<rect x="9" y="9" width="7" height="7" fill="#D21F26
   '<text class="tx" x="'+(W-9)+'" y="16" text-anchor="end" font-size="8" font-weight="700">'+String(i+1).padStart(2,'0')+'</text>'+
   '<line class="ln" x1="10" x2="10" y1="'+(CH-40)+'" y2="'+(CH-10)+'"/>'+
   '<text class="tx" x="18" y="'+(CH-23)+'" font-size="10.5" font-weight="700"'+(T[i][0].length>19?' textLength="132" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(T[i][0].toUpperCase())+'</text>'+
-  '<text class="tx" x="18" y="'+(CH-12)+("\" font-size=\"6.5\" font-weight=\"500\" opacity=\".7\">"+esc(translate('home.cardBrand'))+"</text>")}
+  '<text class="tx" x="18" y="'+(CH-12)+("\" font-size=\"6.5\" font-weight=\"500\" opacity=\".7\">"+esc(translate('home.keywords.'+T[i][3]))+"</text>")}
 /* Kaart rechtop (boven het scharnier); lv = zichtbaarheid van de tekst */
 function up(i,top,lv,w,tk){var x=CX-w/2,s=SL[i%4],tx=x+w*(.05+.357*s),tw=w*.186,th=TH*(w/W)*tk,o='<g data-i="'+i+'">';
   o+='<rect class="k" x="'+f(x)+'" y="'+f(top)+'" width="'+f(w)+'" height="'+f(H-top)+'"/>';
@@ -112,16 +112,24 @@ $('#pv').onclick=function(){goTo(Math.round(tg)-1)};$('#nx').onclick=function(){
 function updateSelection(){
   for(const button of root.querySelectorAll('[data-tool-index]'))button.setAttribute(button.tagName==='A'?'aria-current':'aria-pressed',String(+button.dataset.toolIndex===idx()));
   for(const button of root.querySelectorAll('[data-home-category]'))button.setAttribute('aria-pressed',String(button.dataset.homeCategory===HOME_TOOLS[idx()].indexCategory));
+  if(matchMedia('(min-width:900px)').matches){
+    const list=$('.home-directory__body'),active=root.querySelector('[data-tool-index="'+idx()+'"]');
+    if(list&&active){const bounds=list.getBoundingClientRect(),card=active.getBoundingClientRect();if(card.top<bounds.top)list.scrollTop-=bounds.top-card.top;else if(card.bottom>bounds.bottom)list.scrollTop+=card.bottom-bounds.bottom;}
+  }
 }
 for(const button of root.querySelectorAll('[data-home-category]'))button.onclick=function(){goIdx(HOME_TOOLS.findIndex(tool=>tool.indexCategory===button.dataset.homeCategory));};
 const directory=$('#alle-tools');
+const desktopIndex=matchMedia('(min-width:900px)');
+let mobileDirectoryOpen=directory.open;
+function fitDirectory(){directory.open=desktopIndex.matches||mobileDirectoryOpen;directory.querySelector('summary').tabIndex=desktopIndex.matches?-1:0;$('#show-all-tools').setAttribute('aria-expanded',String(directory.open));updateSelection();}
+desktopIndex.addEventListener('change',fitDirectory);fitDirectory();
 function showDirectory(){directory.open=true;$('#show-all-tools').setAttribute('aria-expanded','true');}
 $('#show-all-tools').onclick=function(){showDirectory();directory.scrollIntoView({behavior:RM?'instant':'smooth',block:'start'});};
 root.querySelector('.top a[href="#alle-tools"]').onclick=showDirectory;
-directory.addEventListener('toggle',()=>$('#show-all-tools').setAttribute('aria-expanded',String(directory.open)));
+directory.addEventListener('toggle',()=>{if(desktopIndex.matches&&!directory.open){fitDirectory();return;}if(!desktopIndex.matches)mobileDirectoryOpen=directory.open;$('#show-all-tools').setAttribute('aria-expanded',String(directory.open));});
 function renderGrid(){
   var g='';
-  for(const category of ['planning','event','ongoing']){
+  for(const category of HOME_CATEGORIES){
     g+='<div class="home-tool-group" role="group" aria-labelledby="tools-'+category+'"><h3 id="tools-'+category+'">'+esc(translate('home.indexCategory.'+category))+'</h3>';
     T.forEach(function(t,i){if(HOME_TOOLS[i].indexCategory!==category)return;
       const tag=t[4]?'a':'button';
@@ -143,5 +151,5 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function updateTitle(){document.title=translate('home.documentTitle');}
 render();updateTitle();
 const stopLocale=watchLocale(()=>{T=getTools();cur=-1;render();renderGrid();updateTitle();});
-return()=>{stopLocale();cancelAnimationFrame(frame);clearTimeout(at);clearTimeout(wt);};
+return()=>{stopLocale();desktopIndex.removeEventListener('change',fitDirectory);cancelAnimationFrame(frame);clearTimeout(at);clearTimeout(wt);};
 }

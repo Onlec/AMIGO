@@ -15,7 +15,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await navigate('');await until(()=>evaluate("document.querySelectorAll('#grid [data-tool-index]').length===15"));
   assert.equal(await evaluate("document.querySelectorAll('#tools-event ~ button').length"),8);
   assert.equal(await evaluate("document.querySelectorAll('#tools-ongoing ~ button').length"),3);
-  assert.equal(await evaluate("document.querySelector('#alle-tools').open"),false);
+  assert.equal(await evaluate("document.querySelector('#alle-tools').open"),await evaluate("matchMedia('(min-width:900px)').matches"));
   assert.deepEqual(await evaluate("[...document.querySelectorAll('#grid a')].map(link=>link.getAttribute('href'))"),['?page=planner','?page=group-vote']);
   assert.equal(await evaluate("document.querySelector('#rt').textContent"),'Date planner');
   assert.equal(await evaluate("document.querySelectorAll('.home-principles__grid > div').length"),3);
@@ -28,7 +28,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
       const frame=segment.querySelector('.frame').getBoundingClientRect(),selected=segment.querySelector('.now').getBoundingClientRect();
       const start=segment.querySelector('#open').getBoundingClientRect(),description=segment.querySelector('#rd').getBoundingClientRect();
       const svg=segment.querySelector('#sv').getBoundingClientRect();
-      return selected.top>=frame.bottom && directory.top>=preview.bottom && Math.abs(directory.left-preview.left)<1 && Math.abs(directory.right-preview.right)<1 && svg.width<=504.5 && Math.abs(svg.left+svg.width/2-frame.left-frame.width/2)<1 && (innerWidth>720 ? start.left>=description.right : start.top>=description.bottom);
+      const directoryLayout=innerWidth>=900 ? directory.left>=frame.right && Math.abs(directory.top-frame.top)<1 && Math.abs(directory.height-frame.height)<1 : directory.top>=selected.bottom && Math.abs(directory.left-preview.left)<1 && Math.abs(directory.right-preview.right)<1;
+      return selected.top>=frame.bottom && directoryLayout && svg.width<=504.5 && Math.abs(svg.left+svg.width/2-frame.left-frame.width/2)<1 && (innerWidth>720 ? start.left>=description.right : start.top>=description.bottom);
     })()`),true,`rotary and direct tool directory stay aligned/${locale}/${theme}/${width}`);
     const edges=await evaluate(`(()=>{
       const content=document.querySelector('.home-page .hero').getBoundingClientRect();
@@ -43,7 +44,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     assert.ok(Math.abs(edges.emptyFrame)<1,`rotary frame ends immediately below its controls/${locale}/${theme}/${width}: ${edges.emptyFrame}`);
     await evaluate("document.querySelector('#alle-tools').open=true");
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`expanded tool directory/${locale}/${theme}/${width}`);
-    assert.equal(await evaluate("getComputedStyle(document.querySelector('#grid')).gridTemplateColumns.split(' ').length"),width>720?3:1);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('#grid')).gridTemplateColumns.split(' ').length"),width>720&&width<900?3:1);
     await evaluate("document.querySelector('#alle-tools').open=false");
   }
   await evaluate("(()=>{const select=document.querySelector('.language-select');select.value='en-GB';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='light';document.querySelector('#sv').focus();})()");
@@ -69,6 +70,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     assert.equal(await evaluate("document.querySelector('#rt').textContent"),await evaluate(`document.querySelector('[data-tool-index="${i}"] .home-tool-option__name').textContent`));
     assert.equal(await evaluate("document.querySelector('#open').disabled"),i>=2);
     assert.equal(await evaluate("document.querySelector('#rn').textContent"),`${String(i+1).padStart(2,'0')} / 15`);
+    assert.equal(await evaluate(`(()=>{const list=document.querySelector('.home-directory__body').getBoundingClientRect(),active=document.querySelector('[data-tool-index="${i}"]').getBoundingClientRect();return active.top>=list.top-1&&active.bottom<=list.bottom+1;})()`),true,'active tool stays visible in the desktop list');
   }
   const homepageUrl=await evaluate('location.href');
   await evaluate("document.querySelector('#sv').focus()");
