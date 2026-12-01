@@ -5,20 +5,18 @@ import { parse } from '@babel/parser';
 import { availableLocales, DEFAULT_LOCALE, detectLocale, getLocale, setLocale, t, message, translateMessage, formatNumber, formatCurrency, parseNumber } from '../src/i18n/index.js';
 import { errorMessage, loginRejection, isLoginNotice } from '../src/i18n/errors.js';
 import { formatDay, formatTime, getWeekdays, formatMonth } from '../src/utils/dates.js';
-import { HOME_CATEGORIES, HOME_TOOLS } from '../src/home/catalog.js';
+import { HOME_TOOLS } from '../src/home/catalog.js';
 afterEach(() => setLocale(DEFAULT_LOCALE));
 
 test('homepage previews all 15 tools with translated labels and only two working routes', () => {
   assert.equal(HOME_TOOLS.length, 15);
   assert.equal(new Set(HOME_TOOLS.map(tool => tool.id)).size, 15);
-  const categoryRuns = HOME_TOOLS.map(tool => tool.indexCategory).filter((category, index, categories) => index === 0 || category !== categories[index - 1]);
-  assert.deepEqual(categoryRuns, HOME_CATEGORIES, 'each category stays together in the same order as the navigation');
+  assert.deepEqual(HOME_TOOLS.map(tool => tool.id), ['planner','group-vote','draw','quiz','bring','carpool','wishlist','rsvp','packing','stay','itinerary','fund','expenses','groceries','rota'], 'card numbering retains its fixed order without categories');
   assert.deepEqual(HOME_TOOLS.filter(tool => tool.route).map(tool => tool.route), ['?page=planner', '?page=group-vote']);
   for (const locale of ['en-GB', 'nl-BE']) for (const tool of HOME_TOOLS) {
     assert.ok(t(tool.name, {}, locale).length > 0);
     assert.ok(t(tool.description, {}, locale).length > 0);
     assert.ok(t('home.keywords.' + tool.id, {}, locale).length > 0);
-    assert.ok(t('home.collection.' + tool.category, {}, locale).length > 0);
   }
 });
 

@@ -13,8 +13,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   const clickText=(selector,text)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(el=>el.textContent===${JSON.stringify(text)}).click()`);
   const homeEdges=new Map();
   await navigate('');await until(()=>evaluate("document.querySelectorAll('#grid [data-tool-index]').length===15"));
-  assert.equal(await evaluate("document.querySelectorAll('#tools-event ~ button').length"),8);
-  assert.equal(await evaluate("document.querySelectorAll('#tools-ongoing ~ button').length"),3);
+  assert.equal(await evaluate("document.querySelectorAll('#grid h3, .home-tool-group').length"),0);
   assert.equal(await evaluate("document.querySelector('#alle-tools').open"),await evaluate("matchMedia('(min-width:900px)').matches"));
   assert.deepEqual(await evaluate("[...document.querySelectorAll('#grid a')].map(link=>link.getAttribute('href'))"),['?page=planner','?page=group-vote']);
   assert.equal(await evaluate("document.querySelector('#rt').textContent"),'Date planner');
@@ -59,6 +58,30 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   }
   await command('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});await screenshot('home-mobile');
   await command('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  const cardLayoutErrors=await evaluate(`(async()=>{
+    await document.fonts.ready;
+    const errors=[],svg=document.querySelector('#sv');
+    for(const locale of ['en-GB','nl-BE']){
+      const select=document.querySelector('.language-select');select.value=locale;select.dispatchEvent(new Event('change',{bubbles:true}));
+      svg.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true,cancelable:true}));
+      await new Promise(requestAnimationFrame);
+      for(let index=0;index<15;index++){
+        const card=svg.querySelector(':scope > g[aria-selected="true"]');
+        const title=card.querySelector('.rotary-card-title'),keywords=card.querySelector('.rotary-card-keywords');
+        const a=title.getBBox(),b=keywords.getBBox();
+        if(title.querySelectorAll('tspan').length>2||keywords.querySelectorAll('tspan').length>2)errors.push(locale+'/'+index+': too many lines');
+        if(a.x<11||b.x<11||a.x+a.width>149||b.x+b.width>149||b.y+b.height>95)errors.push(locale+'/'+index+': text outside print area');
+        if(a.y+a.height+6>b.y)errors.push(locale+'/'+index+': title/keywords overlap');
+        if(card.querySelector('[textLength]'))errors.push(locale+'/'+index+': compressed text');
+        if(card.querySelector('.ln'))errors.push(locale+'/'+index+': old vertical rule');
+        svg.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
+        await new Promise(requestAnimationFrame);
+      }
+    }
+    const select=document.querySelector('.language-select');select.value='en-GB';select.dispatchEvent(new Event('change',{bubbles:true}));
+    return errors;
+  })()`);
+  assert.deepEqual(cardLayoutErrors,[],'all card faces wrap naturally within the print area in EN/NL');
   await click('.top a[href="#alle-tools"]');
   assert.equal(await evaluate("document.querySelector('#alle-tools').open"),true);
   await screenshot('home-tools-desktop');

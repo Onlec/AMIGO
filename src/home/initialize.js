@@ -1,23 +1,44 @@
-import { HOME_CATEGORIES, HOME_TOOLS } from './catalog.js';
+import { HOME_TOOLS } from './catalog.js';
 import { t as translate, watchLocale } from '../i18n/index.js';
 
 export function initializeHome(root) {
 let frame;
 const schedule = callback => { frame = requestAnimationFrame(callback); };
 var RM=matchMedia('(prefers-reduced-motion:reduce)').matches,$=function(s){return root.querySelector(s)};
-function getTools(){return HOME_TOOLS.map(tool=>[translate(tool.name),translate(tool.description),translate('home.collection.'+tool.category),tool.id,tool.route,tool.category]);}
+function getTools(){return HOME_TOOLS.map(tool=>[translate(tool.name),translate(tool.description),null,tool.id,tool.route]);}
 var T=getTools();
 var n=T.length,SL=[0,1,2,1],CX=180,H=190,W=160,CH=103,D=61,WN=W*1.135,TH=7,TL=4.7;
 var sv=$('#sv'),pos=0,vel=0,tw=null,drag=null,run=false,cur=-1;
 function wrap(x){return((x+n/2)%n+n)%n-n/2}
 function idx(){return((Math.round(pos)%n)+n)%n}
 function f(x){return Math.round(x*10)/10}
-/* Inhoud van de voorkant, in kaartcoördinaten (0,0 = linksboven) */
-function content(i){return '<rect x="9" y="9" width="7" height="7" fill="#D21F26"/>'+
-  '<text class="tx" x="'+(W-9)+'" y="16" text-anchor="end" font-size="9" font-weight="700">'+String(i+1).padStart(2,'0')+'</text>'+
-  '<line class="ln" x1="10" x2="10" y1="'+(CH-40)+'" y2="'+(CH-10)+'"/>'+
-  '<text class="tx" x="18" y="'+(CH-26)+'" font-size="12.5" font-weight="700"'+(T[i][0].length>15?' textLength="132" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(T[i][0].toUpperCase())+'</text>'+
-  '<text class="tx" x="18" y="'+(CH-12)+'" font-size="8.5" font-weight="500" opacity=".85"'+(translate('home.keywords.'+T[i][3]).length>28?' textLength="132" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(translate('home.keywords.'+T[i][3]))+'</text>'}
+/* Only the printed face changes; card geometry and projection stay untouched. */
+const textMeasure=document.createElement('canvas').getContext('2d'),cardContents=new Map();
+function textLines(text,size,weight,separator=' '){
+  textMeasure.font=weight+' '+size+'px "Space Grotesk"';
+  const lines=[];let line='';
+  for(const word of text.split(separator)){
+    const candidate=line?line+separator+word:word;
+    if(line&&textMeasure.measureText(candidate).width>W-24){lines.push(line);line='';}
+    for(const letter of (line?separator:'')+word){
+      if(line&&textMeasure.measureText(line+letter).width>W-24){lines.push(line);line='';}
+      line+=letter;
+    }
+  }
+  if(line)lines.push(line);
+  return lines;
+}
+function content(i){
+  if(cardContents.has(i))return cardContents.get(i);
+  const title=textLines(T[i][0].toUpperCase(),12.5,700);
+  const keywords=textLines(translate('home.keywords.'+T[i][3]),8.5,500,' · ');
+  const printedLines=(lines,y,step)=>lines.map((line,index)=>'<tspan x="12" y="'+(y+index*step)+'">'+esc(line)+'</tspan>').join('');
+  const face='<rect x="12" y="11" width="6" height="6" fill="#D21F26"/>'+
+    '<text class="tx" x="'+(W-12)+'" y="17" text-anchor="end" font-size="9" font-weight="700">'+String(i+1).padStart(2,'0')+'</text>'+
+    '<text class="tx rotary-card-title" font-size="12.5" font-weight="700">'+printedLines(title,44,15)+'</text>'+
+    '<text class="tx rotary-card-keywords" font-size="8.5" font-weight="500" opacity=".85">'+printedLines(keywords,44+(title.length-1)*15+20,11)+'</text>';
+  cardContents.set(i,face);return face;
+}
 /* Kaart rechtop (boven het scharnier); lv = zichtbaarheid van de tekst */
 function up(i,top,lv,w,tk){var x=CX-w/2,s=SL[i%4],tx=x+w*(.05+.357*s),tw=w*.186,th=TH*(w/W)*tk,o='<g data-i="'+i+'">';
   o+='<rect class="k" x="'+f(x)+'" y="'+f(top)+'" width="'+f(w)+'" height="'+f(H-top)+'"/>';
@@ -123,14 +144,10 @@ root.querySelector('.top a[href="#alle-tools"]').onclick=showDirectory;
 directory.addEventListener('toggle',()=>{if(desktopIndex.matches&&!directory.open){fitDirectory();return;}if(!desktopIndex.matches)mobileDirectoryOpen=directory.open;});
 function renderGrid(){
   var g='';
-  for(const category of HOME_CATEGORIES){
-    g+='<div class="home-tool-group" role="group" aria-labelledby="tools-'+category+'"><h3 id="tools-'+category+'">'+esc(translate('home.indexCategory.'+category))+'</h3>';
-    T.forEach(function(t,i){if(HOME_TOOLS[i].indexCategory!==category)return;
+    T.forEach(function(t,i){
       const tag=t[4]?'a':'button';
       g+='<'+tag+(t[4]?' href="'+t[4]+'"':' type="button" aria-controls="rt rd"')+' class="home-tool-option" data-tool-index="'+i+'"><span class="home-tool-option__number" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><span class="home-tool-option__name">'+esc(t[0])+'</span><span class="home-tool-option__keywords">'+esc(translate('home.keywords.'+t[3]))+'</span></'+tag+'>';
     });
-    g+='</div>';
-  }
   $('#grid').innerHTML=g;updateSelection();
   for(const button of root.querySelectorAll('button[data-tool-index]'))button.onclick=function(){
     goIdx(+button.dataset.toolIndex);
@@ -144,6 +161,8 @@ function openTool(i){if(T[i][4])location.href=T[i][4]}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function updateTitle(){document.title=translate('home.documentTitle');}
 render();updateTitle();
-const stopLocale=watchLocale(()=>{T=getTools();cur=-1;render();renderGrid();updateTitle();});
-return()=>{stopLocale();desktopIndex.removeEventListener('change',fitDirectory);cancelAnimationFrame(frame);clearTimeout(at);clearTimeout(wt);};
+let disposed=false;
+document.fonts.ready.then(()=>{if(!disposed){cardContents.clear();render();}});
+const stopLocale=watchLocale(()=>{T=getTools();cardContents.clear();cur=-1;render();renderGrid();updateTitle();});
+return()=>{disposed=true;stopLocale();desktopIndex.removeEventListener('change',fitDirectory);cancelAnimationFrame(frame);clearTimeout(at);clearTimeout(wt);};
 }
