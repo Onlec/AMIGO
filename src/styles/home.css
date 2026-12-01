@@ -183,7 +183,7 @@ svg#sv {
   height: auto;
   touch-action: none;
   cursor: grab;
-  outline-offset: -4px;
+  outline: none;
 }
 
 svg#sv:active {

@@ -22,7 +22,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   assert.equal(await evaluate("document.querySelector('.home-categories')"),null);
   assert.equal(await evaluate("document.querySelectorAll('.home-tool-option__keywords').length"),15);
   assert.equal(await evaluate("document.querySelectorAll('.home-tool-option__status, .home-directory__note').length"),0);
-  for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark'])for(const width of [320,390,719,720,768,859,860,861,899,900,1120,1440]){
+  for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark'])for(const width of [320,390,599,600,719,720,768,859,860,861,899,900,1120,1440]){
     await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`home/${locale}/${theme}/${width}`);
@@ -35,7 +35,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
       const svg=segment.querySelector('#sv').getBoundingClientRect();
       const panel=segment.querySelector('.home-index-panel').getBoundingClientRect(),bar=segment.querySelector('.home-index-panel > .bar').getBoundingClientRect();
       const directoryLayout=innerWidth>=900 ? directory.left>=frame.right && Math.abs(directory.top-frame.top)<1 && Math.abs(directory.height-frame.height)<1 : directory.top>=frame.bottom && selected.top>=directory.bottom && Math.abs(directory.left-frame.left)<1 && Math.abs(directory.right-frame.right)<1;
-      return selected.top>=panel.bottom && directoryLayout && Math.abs(bar.left-panel.left-2)<1 && Math.abs(bar.right-panel.right+2)<1 && svg.width<=504.5 && Math.abs(svg.left+svg.width/2-frame.left-frame.width/2)<1 && (innerWidth>720 ? start.left>=description.right : start.top>=description.bottom);
+      const uniformBorders=getComputedStyle(segment.querySelector('.home-index-panel')).borderLeftWidth==='1px'&&getComputedStyle(segment.querySelector('.ctl')).borderTopWidth==='1px'&&getComputedStyle(segment.querySelector('.ctl button + button')).borderLeftWidth==='1px';
+      return uniformBorders && selected.top>=panel.bottom && directoryLayout && Math.abs(bar.left-panel.left-1)<1 && Math.abs(bar.right-panel.right+1)<1 && svg.width<=504.5 && Math.abs(svg.left+svg.width/2-frame.left-frame.width/2)<1 && (innerWidth>720 ? start.left>=description.right : start.top>=description.bottom);
     })()`),true,`rotary and direct tool directory stay aligned/${locale}/${theme}/${width}`);
     const edges=await evaluate(`(()=>{
       const content=document.querySelector('.home-page .hero').getBoundingClientRect();
@@ -50,7 +51,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     assert.ok(Math.abs(edges.emptyFrame)<1,`rotary frame ends immediately below its controls/${locale}/${theme}/${width}: ${edges.emptyFrame}`);
     assert.equal(await evaluate("document.querySelector('.home-directory__body').getBoundingClientRect().height>0"),true,`tool list is always visible/${locale}/${theme}/${width}`);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`tool directory/${locale}/${theme}/${width}`);
-    assert.equal(await evaluate("getComputedStyle(document.querySelector('#grid')).gridTemplateColumns.split(' ').length"),1);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('#grid')).gridTemplateColumns.split(' ').length"),width>=600&&width<900?2:1);
+    if(width<900)assert.equal(await evaluate("(()=>{const first=document.querySelector('[data-tool-index]'),name=first.querySelector('.home-tool-option__name').getBoundingClientRect(),keywords=first.querySelector('.home-tool-option__keywords').getBoundingClientRect();return Math.abs(name.left-keywords.left)<1&&keywords.top>=name.bottom;})()"),true,'stacked directory keeps keywords directly below the name');
   }
   await evaluate("(()=>{const select=document.querySelector('.language-select');select.value='en-GB';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='light';document.querySelector('#sv').focus();})()");
   await screenshot('home-desktop');

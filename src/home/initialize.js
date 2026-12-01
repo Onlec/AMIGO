@@ -43,8 +43,8 @@ function content(i){
 }
 /* Kaart rechtop (boven het scharnier); lv = zichtbaarheid van de tekst */
 function up(i,top,lv,w,tk){var x=CX-w/2,s=SL[i%4],tx=x+w*(.05+.357*s),tw=w*.186,th=TH*(w/W)*tk,o='<g data-i="'+i+'">';
-  o+='<rect class="k" x="'+f(x)+'" y="'+f(top)+'" width="'+f(w)+'" height="'+f(H-top)+'"/>';
-  if(th>.4)o+='<rect class="k" x="'+f(tx)+'" y="'+f(top-th)+'" width="'+f(tw)+'" height="'+f(th)+'"/><line class="sm" x1="'+f(tx+1.5)+'" x2="'+f(tx+tw-1.5)+'" y1="'+f(top)+'" y2="'+f(top)+'"/>';
+  // One continuous outline avoids antialiasing seams at the tab joint.
+  o+='<path class="k" d="M'+f(x)+' '+H+'V'+f(top)+(th>.4?'H'+f(tx)+'V'+f(top-th)+'H'+f(tx+tw)+'V'+f(top):'')+'H'+f(x+w)+'V'+H+'Z"/>';
   if(lv>0)o+='<g transform="translate('+f(x)+' '+f(top)+') scale('+(w/W).toFixed(3)+')">'+content(i)+'</g>';
   return o+'</g>'}
 /* Kaart die om het scharnier valt: projectie met perspectief. Voorkant (met inhoud) tot de kaart
@@ -56,18 +56,17 @@ function flip(i,t){var a=-82*t*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),s=SL[i%
   function pr(x,yl){var k=PP/(PP-yl*sa);return [CX+x*k,OY+(H+yl*ca-OY)*k]}
   function pt(q){return f(q[0])+','+f(q[1])}
   var bl=pr(-W/2,0),br=pr(W/2,0),tl=pr(-W/2,-CH),tr=pr(W/2,-CH),x0=-W/2+W*(.05+.357*s),x1=x0+W*.186,
-      t1=pr(x0,-CH-TH),t2=pr(x1,-CH-TH),t3=pr(x1,-CH),t4=pr(x0,-CH),m1=pr(x0+1.5,-CH),m2=pr(x1-1.5,-CH);
+      t1=pr(x0,-CH-TH),t2=pr(x1,-CH-TH),t3=pr(x1,-CH),t4=pr(x0,-CH);
   /* Rond het scharnier staat de kaart van opzij: houd het tabje dan minstens 3 hoog en laat de naad verdwijnen */
   var dyn=t1[1]-t4[1];if(Math.abs(dyn)<3){dyn=(tl[1]<bl[1]?-1:1)*3;t1[1]=t4[1]+dyn;t2[1]=t3[1]+dyn}
-  var sw=Math.max(0,Math.min(3,Math.abs(bl[1]-tl[1])-2)),c=fr?'k':'kb',
-      o='<g data-i="'+i+'"><polygon class="'+c+'" points="'+pt(bl)+' '+pt(br)+' '+pt(tr)+' '+pt(tl)+'"/><polygon class="'+c+'" points="'+pt(t1)+' '+pt(t2)+' '+pt(t3)+' '+pt(t4)+'"/><line class="'+(fr?'sm':'smb')+'" style="stroke-width:'+f(sw)+'" x1="'+f(m1[0])+'" y1="'+f(m1[1])+'" x2="'+f(m2[0])+'" y2="'+f(m2[1])+'"/>';
+  var c=fr?'k':'kb',
+      o='<g data-i="'+i+'"><polygon class="'+c+'" points="'+[bl,br,tr,t3,t2,t1,t4,tl].map(pt).join(' ')+'"/>';
   if(fr){var A=(tr[0]-tl[0])/W,B=(tr[1]-tl[1])/W,C=(bl[0]-tl[0])/CH,Dd=(bl[1]-tl[1])/CH;
     o+='<g transform="matrix('+A.toFixed(4)+' '+B.toFixed(4)+' '+C.toFixed(4)+' '+Dd.toFixed(4)+' '+f(tl[0])+' '+f(tl[1])+')">'+content(i)+'</g>'}
   return o+'</g>'}
 /* Kaart plat (onder het scharnier), achterkant. dep = diepte, wn = breedte onderrand, tk = tabschaal */
 function flat(i,dep,wn,tk){var s=SL[i%4],y=H+dep,a=CX-W/2,b=CX+W/2,c=CX-wn/2,d=CX+wn/2,tx=c+wn*(.05+.357*s),tw=wn*.186,th=TL*(wn/WN)*tk;
-  return '<g data-i="'+i+'"><polygon class="kb" points="'+a+','+H+' '+b+','+H+' '+f(d)+','+f(y)+' '+f(c)+','+f(y)+'"/>'+
-   (th>.4?'<rect class="kb" x="'+f(tx)+'" y="'+f(y)+'" width="'+f(tw)+'" height="'+f(th)+'"/><line class="smb" x1="'+f(tx+1.5)+'" x2="'+f(tx+tw-1.5)+'" y1="'+f(y)+'" y2="'+f(y)+'"/>':'')+'</g>'}
+  return '<g data-i="'+i+'"><path class="kb" d="M'+a+' '+H+'H'+b+'L'+f(d)+' '+f(y)+(th>.4?'H'+f(tx+tw)+'V'+f(y+th)+'H'+f(tx)+'V'+f(y):'')+'H'+f(c)+'Z"/></g>'}
 /* Beugels met schuivende streepjes */
 function rails(p){var y0=H-24,hh=48,pitch=12,off=((p*12)%hh+hh)%hh,o='';
   [-1,1].forEach(function(sd){var x=CX+sd*(W/2+12),x0=CX+sd*(W/2);
@@ -100,10 +99,16 @@ function render(){
     $('#live').textContent=translate('home.cardPosition',{name:T[r][0],position:r+1,total:n});}}
 /* Eén veermodel voor alle beweging: scrollen, slepen, toetsen en knoppen lopen allemaal naar een doel (tg)
    met een kritisch gedempte veer. De snelheid blijft behouden, dus er is nooit een stilstand vlak voor het eindpunt. */
-var tg=pos,last=0,wt=null,OM=12;
+var tg=pos,last=0,wt=null,OM=12,followList=false;
 function kick(){if(!run){run=true;last=performance.now();schedule(loop)}}
-function goTo(v){tg=v;kick()}
-function goIdx(i){var r=Math.round(tg);tg=r+wrap(i-r);kick()}
+function stopListFollow(){
+  if(!followList)return;
+  followList=false;
+  const list=$('.home-directory__body');
+  list.scrollTo({top:list.scrollTop,behavior:'instant'});
+}
+function goTo(v,fromButton=false){if(!fromButton)stopListFollow();followList=fromButton;tg=v;kick()}
+function goIdx(i){var r=Math.round(tg);goTo(r+wrap(i-r))}
 function loop(t){
   var dt=Math.min(.033,(t-last)/1000);last=t;
   if(RM){pos=tg;vel=0}
@@ -113,11 +118,12 @@ function loop(t){
 var acc=0,at=null;
 /* Eén klik van het scrollwiel = precies één kaart. Een trackpad (kleine deltas) telt op tot een kaart. */
 sv.addEventListener('wheel',function(e){e.preventDefault();
+  stopListFollow();
   var dy=e.deltaY,r=Math.round(tg);
   if(e.deltaMode===1||Math.abs(dy)>=50){acc=0;if(dy)goTo(r+(dy>0?1:-1));return}
   acc+=dy;clearTimeout(at);at=setTimeout(function(){acc=0},250);
   var k=Math.trunc(acc/60);if(k){k=Math.max(-2,Math.min(2,k));acc-=k*60;goTo(r+k)}},{passive:false});
-sv.addEventListener('pointerdown',function(e){if(e.button>0)return;clearTimeout(wt);vel=0;tg=pos;drag={y:e.clientY,p:pos,moved:false,id:e.pointerId,t:performance.now(),v:0};kick()});
+sv.addEventListener('pointerdown',function(e){if(e.button>0)return;stopListFollow();clearTimeout(wt);vel=0;tg=pos;drag={y:e.clientY,p:pos,moved:false,id:e.pointerId,t:performance.now(),v:0};kick()});
 sv.addEventListener('pointermove',function(e){if(!drag)return;var dy=e.clientY-drag.y;
   if(Math.abs(dy)>5&&!drag.moved){drag.moved=true;try{sv.setPointerCapture(drag.id)}catch(x){}}
   var np=drag.p+dy/52,now=performance.now(),dtm=(now-drag.t)/1000;
@@ -131,21 +137,27 @@ sv.addEventListener('keydown',function(e){var r=Math.round(tg);
   else if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();goTo(r+1)}
   else if(e.key==='Home'){e.preventDefault();goIdx(0)}else if(e.key==='End'){e.preventDefault();goIdx(n-1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();openTool(idx())}});
 function stepButton(direction){
-  const target=Math.round(tg)+direction;
-  goTo(target);
+  stopListFollow();
+  goTo(Math.round(tg)+direction,true);
+}
+function revealSelectedTool(){
   if(!desktopIndex.matches)return;
-  const list=$('.home-directory__body'),tool=root.querySelector('[data-tool-index="'+((target%n+n)%n)+'"]');
+  const list=$('.home-directory__body'),tool=root.querySelector('[data-tool-index="'+idx()+'"]');
   const bounds=list.getBoundingClientRect(),row=tool.getBoundingClientRect();
-  if(row.top<bounds.top)list.scrollTop+=row.top-bounds.top;
-  else if(row.bottom>bounds.bottom)list.scrollTop+=row.bottom-bounds.bottom;
+  let top=list.scrollTop;
+  if(row.top<bounds.top)top+=row.top-bounds.top;
+  else if(row.bottom>bounds.bottom)top+=row.bottom-bounds.bottom;
+  if(top!==list.scrollTop)list.scrollTo({top,behavior:RM?'instant':'smooth'});
 }
 $('#pv').onclick=function(){stepButton(-1)};$('#nx').onclick=function(){stepButton(1)};
 
 /* Direct selection and the rotary use the same selected tool. */
 function updateSelection(){
   for(const button of root.querySelectorAll('[data-tool-index]'))button.setAttribute(button.tagName==='A'?'aria-current':'aria-pressed',String(+button.dataset.toolIndex===idx()));
+  if(followList)revealSelectedTool();
 }
 const desktopIndex=matchMedia('(min-width:900px)');
+$('.home-directory__body').addEventListener('wheel',stopListFollow,{passive:true});
 function renderGrid(){
   var g='';
     T.forEach(function(t,i){
