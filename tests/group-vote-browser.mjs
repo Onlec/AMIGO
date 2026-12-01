@@ -14,7 +14,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   const homeEdges=new Map();
   await navigate('');await until(()=>evaluate("document.querySelectorAll('#grid [data-tool-index]').length===15"));
   assert.equal(await evaluate("document.querySelectorAll('#grid h3, .home-tool-group').length"),0);
-  assert.equal(await evaluate("document.querySelector('#alle-tools').open"),await evaluate("matchMedia('(min-width:900px)').matches"));
+  assert.equal(await evaluate("document.querySelector('#alle-tools').tagName"),'NAV');
+  assert.equal(await evaluate("document.querySelector('.home-directory summary')"),null);
   assert.deepEqual(await evaluate("[...document.querySelectorAll('#grid a')].map(link=>link.getAttribute('href'))"),['?page=planner','?page=group-vote']);
   assert.equal(await evaluate("document.querySelector('#rt').textContent"),'Date planner');
   assert.equal(await evaluate("document.querySelectorAll('.home-principles__grid > div').length"),3);
@@ -31,8 +32,9 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
       const frame=segment.querySelector('.frame').getBoundingClientRect(),selected=segment.querySelector('.now').getBoundingClientRect();
       const start=segment.querySelector('#open').getBoundingClientRect(),description=segment.querySelector('#rd').getBoundingClientRect();
       const svg=segment.querySelector('#sv').getBoundingClientRect();
-      const directoryLayout=innerWidth>=900 ? directory.left>=frame.right && Math.abs(directory.top-frame.top)<1 && Math.abs(directory.height-frame.height)<1 : directory.top>=selected.bottom && Math.abs(directory.left-preview.left)<1 && Math.abs(directory.right-preview.right)<1;
-      return selected.top>=frame.bottom && directoryLayout && svg.width<=504.5 && Math.abs(svg.left+svg.width/2-frame.left-frame.width/2)<1 && (innerWidth>720 ? start.left>=description.right : start.top>=description.bottom);
+      const panel=segment.querySelector('.home-index-panel').getBoundingClientRect(),bar=segment.querySelector('.home-index-panel > .bar').getBoundingClientRect();
+      const directoryLayout=innerWidth>=900 ? directory.left>=frame.right && Math.abs(directory.top-frame.top)<1 && Math.abs(directory.height-frame.height)<1 : directory.top>=frame.bottom && selected.top>=directory.bottom && Math.abs(directory.left-frame.left)<1 && Math.abs(directory.right-frame.right)<1;
+      return selected.top>=panel.bottom && directoryLayout && Math.abs(bar.left-panel.left-2)<1 && Math.abs(bar.right-panel.right+2)<1 && svg.width<=504.5 && Math.abs(svg.left+svg.width/2-frame.left-frame.width/2)<1 && (innerWidth>720 ? start.left>=description.right : start.top>=description.bottom);
     })()`),true,`rotary and direct tool directory stay aligned/${locale}/${theme}/${width}`);
     const edges=await evaluate(`(()=>{
       const content=document.querySelector('.home-page .hero').getBoundingClientRect();
@@ -45,10 +47,9 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     })()`);
     assert.equal(edges.aligned,true,`home rails/${locale}/${theme}/${width}`);homeEdges.set(locale+theme+width,edges);
     assert.ok(Math.abs(edges.emptyFrame)<1,`rotary frame ends immediately below its controls/${locale}/${theme}/${width}: ${edges.emptyFrame}`);
-    await evaluate("document.querySelector('#alle-tools').open=true");
-    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`expanded tool directory/${locale}/${theme}/${width}`);
+    assert.equal(await evaluate("document.querySelector('.home-directory__body').getBoundingClientRect().height>0"),true,`tool list is always visible/${locale}/${theme}/${width}`);
+    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`tool directory/${locale}/${theme}/${width}`);
     assert.equal(await evaluate("getComputedStyle(document.querySelector('#grid')).gridTemplateColumns.split(' ').length"),1);
-    await evaluate("document.querySelector('#alle-tools').open=false");
   }
   await evaluate("(()=>{const select=document.querySelector('.language-select');select.value='en-GB';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='light';document.querySelector('#sv').focus();})()");
   await screenshot('home-desktop');
@@ -83,7 +84,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   })()`);
   assert.deepEqual(cardLayoutErrors,[],'all card faces wrap naturally within the print area in EN/NL');
   await click('.top a[href="#alle-tools"]');
-  assert.equal(await evaluate("document.querySelector('#alle-tools').open"),true);
+  assert.equal(await evaluate("document.querySelector('.home-directory__body').getBoundingClientRect().height>0"),true);
   await screenshot('home-tools-desktop');
   const manualListScroll=await evaluate("(()=>{const list=document.querySelector('.home-directory__body');list.scrollTop=150;return list.scrollTop;})()");
   for(let i=2;i<15;i++){

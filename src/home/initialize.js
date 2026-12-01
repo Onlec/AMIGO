@@ -134,14 +134,7 @@ $('#pv').onclick=function(){goTo(Math.round(tg)-1)};$('#nx').onclick=function(){
 function updateSelection(){
   for(const button of root.querySelectorAll('[data-tool-index]'))button.setAttribute(button.tagName==='A'?'aria-current':'aria-pressed',String(+button.dataset.toolIndex===idx()));
 }
-const directory=$('#alle-tools');
 const desktopIndex=matchMedia('(min-width:900px)');
-let mobileDirectoryOpen=directory.open;
-function fitDirectory(){directory.open=desktopIndex.matches||mobileDirectoryOpen;directory.querySelector('summary').tabIndex=desktopIndex.matches?-1:0;}
-desktopIndex.addEventListener('change',fitDirectory);fitDirectory();
-function showDirectory(){directory.open=true;}
-root.querySelector('.top a[href="#alle-tools"]').onclick=showDirectory;
-directory.addEventListener('toggle',()=>{if(desktopIndex.matches&&!directory.open){fitDirectory();return;}if(!desktopIndex.matches)mobileDirectoryOpen=directory.open;});
 function renderGrid(){
   var g='';
     T.forEach(function(t,i){
@@ -164,5 +157,5 @@ render();updateTitle();
 let disposed=false;
 document.fonts.ready.then(()=>{if(!disposed){cardContents.clear();render();}});
 const stopLocale=watchLocale(()=>{T=getTools();cardContents.clear();cur=-1;render();renderGrid();updateTitle();});
-return()=>{disposed=true;stopLocale();desktopIndex.removeEventListener('change',fitDirectory);cancelAnimationFrame(frame);clearTimeout(at);clearTimeout(wt);};
+return()=>{disposed=true;stopLocale();cancelAnimationFrame(frame);clearTimeout(at);clearTimeout(wt);};
 }

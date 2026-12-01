@@ -36,27 +36,36 @@ export default function HomePage() {
             </div>
             <div className="home-tool-index">
               <div className="home-tool-preview">
-                <div className="frame">
+                <section className="home-index-panel" aria-label={t('nav.index')}>
                   <div className="bar">
                     <span className="lab">{t('nav.index')}</span>
                     <span className="lab" id="rn">
                       00 / 00
                     </span>
                   </div>
-                  <div className="home-rotary-stage">
-                    <svg
-                      id="sv"
-                      viewBox="0 50 360 220"
-                      tabIndex={0}
-                      role="listbox"
-                      aria-label={t('home.indexHelp')}
-                    />
+                  <div className="home-index-body">
+                    <div className="frame">
+                      <div className="home-rotary-stage">
+                        <svg
+                          id="sv"
+                          viewBox="0 50 360 220"
+                          tabIndex={0}
+                          role="listbox"
+                          aria-label={t('home.indexHelp')}
+                        />
+                      </div>
+                      <div className="ctl">
+                        <button type="button" id="pv">{t('home.previous')}</button>
+                        <button type="button" id="nx">{t('home.next')}</button>
+                      </div>
+                    </div>
+                    <nav className="home-directory" id="alle-tools" aria-label={t('nav.allTools')}>
+                      <div className="home-directory__body">
+                        <div id="grid" />
+                      </div>
+                    </nav>
                   </div>
-                  <div className="ctl">
-                    <button type="button" id="pv">{t('home.previous')}</button>
-                    <button type="button" id="nx">{t('home.next')}</button>
-                  </div>
-                </div>
+                </section>
                 <div className="now">
                   <div className="row">
                     <b id="rb">01</b>
@@ -65,12 +74,6 @@ export default function HomePage() {
                   <p id="rd" />
                   <button className="go" type="button" id="open">{t('home.openTool')}</button>
                 </div>
-                <details className="home-directory" id="alle-tools">
-                  <summary>{t('nav.allTools')}</summary>
-                  <div className="home-directory__body">
-                    <div id="grid" />
-                  </div>
-                </details>
               </div>
             </div>
           </section>
