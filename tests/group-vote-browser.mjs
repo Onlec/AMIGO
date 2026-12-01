@@ -19,6 +19,9 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   assert.deepEqual(await evaluate("[...document.querySelectorAll('#grid a')].map(link=>link.getAttribute('href'))"),['?page=planner','?page=group-vote']);
   assert.equal(await evaluate("document.querySelector('#rt').textContent"),'Date planner');
   assert.equal(await evaluate("document.querySelectorAll('.home-principles__grid > div').length"),3);
+  assert.equal(await evaluate("document.querySelector('.home-categories')"),null);
+  assert.equal(await evaluate("document.querySelectorAll('.home-tool-option__keywords').length"),15);
+  assert.equal(await evaluate("document.querySelectorAll('.home-tool-option__status, .home-directory__note').length"),0);
   for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark'])for(const width of [320,390,719,720,768,859,860,861,899,900,1120,1440]){
     await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
@@ -44,7 +47,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     assert.ok(Math.abs(edges.emptyFrame)<1,`rotary frame ends immediately below its controls/${locale}/${theme}/${width}: ${edges.emptyFrame}`);
     await evaluate("document.querySelector('#alle-tools').open=true");
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`expanded tool directory/${locale}/${theme}/${width}`);
-    assert.equal(await evaluate("getComputedStyle(document.querySelector('#grid')).gridTemplateColumns.split(' ').length"),width>720&&width<900?3:1);
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('#grid')).gridTemplateColumns.split(' ').length"),1);
     await evaluate("document.querySelector('#alle-tools').open=false");
   }
   await evaluate("(()=>{const select=document.querySelector('.language-select');select.value='en-GB';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='light';document.querySelector('#sv').focus();})()");
@@ -55,14 +58,10 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   }
   await command('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});await screenshot('home-mobile');
   await command('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
-  for(const [category,name] of [['ongoing','Split expenses'],['event','Who brings what'],['planning','Date planner']]){
-    await click(`[data-home-category="${category}"]`);
-    await until(()=>evaluate(`document.querySelector('#rt').textContent===${JSON.stringify(name)}`));
-    assert.equal(await evaluate(`document.querySelector('[data-home-category="${category}"]').getAttribute('aria-pressed')`),'true');
-  }
-  await click('#show-all-tools');
+  await click('.top a[href="#alle-tools"]');
   assert.equal(await evaluate("document.querySelector('#alle-tools').open"),true);
   await screenshot('home-tools-desktop');
+  const manualListScroll=await evaluate("(()=>{const list=document.querySelector('.home-directory__body');list.scrollTop=150;return list.scrollTop;})()");
   for(let i=2;i<15;i++){
     await click(`[data-tool-index="${i}"]`);
     await until(()=>evaluate(`document.querySelector('[data-tool-index="${i}"]').getAttribute('aria-pressed')==='true'`));
@@ -70,7 +69,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     assert.equal(await evaluate("document.querySelector('#rt').textContent"),await evaluate(`document.querySelector('[data-tool-index="${i}"] .home-tool-option__name').textContent`));
     assert.equal(await evaluate("document.querySelector('#open').disabled"),i>=2);
     assert.equal(await evaluate("document.querySelector('#rn').textContent"),`${String(i+1).padStart(2,'0')} / 15`);
-    assert.equal(await evaluate(`(()=>{const list=document.querySelector('.home-directory__body').getBoundingClientRect(),active=document.querySelector('[data-tool-index="${i}"]').getBoundingClientRect();return active.top>=list.top-1&&active.bottom<=list.bottom+1;})()`),true,'active tool stays visible in the desktop list');
+    assert.equal(await evaluate("document.querySelector('.home-directory__body').scrollTop"),manualListScroll,'selection preserves the manual scroll position');
+    assert.equal(await evaluate("document.querySelector('#open').hidden"),true,'planned tool has no availability label or working start button');
   }
   const homepageUrl=await evaluate('location.href');
   await evaluate("document.querySelector('#sv').focus()");
@@ -87,6 +87,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     return counts;
   })()`);
   assert.ok(railCounts.every(count=>count>=6),'both side rails retain their moving marks over repeated forward and backward rotations: '+railCounts.join(','));
+  assert.equal(await evaluate("document.querySelector('.home-directory__body').scrollTop"),manualListScroll,'wrapping from 01 to 15 and back never scrolls the tool list');
   await click('#pv');await until(()=>evaluate("document.querySelector('#rt').textContent==='Rota'"));
   await click('#nx');await until(()=>evaluate("document.querySelector('#rt').textContent==='Date planner'"));
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight'});await until(()=>evaluate("document.querySelector('#rt').textContent==='Group vote'"));
