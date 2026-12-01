@@ -37,9 +37,9 @@ export default function HomePage() {
             </div>
             <div className="home-tool-index">
               <div className="home-tool-preview">
-                <section className="home-index-panel" aria-label={t('nav.index')}>
+                <section className="home-index-panel" aria-label={t('home.chooseTool')}>
                   <div className="bar">
-                    <span className="lab">{t('nav.index')}</span>
+                    <span className="lab">{t('home.chooseTool')}</span>
                     <span className="lab" id="rn">
                       00 / 00
                     </span>
@@ -61,21 +61,25 @@ export default function HomePage() {
                           {HOME_TOOLS.map(tool => <p key={tool.id}>{t(tool.description)}</p>)}
                         </div>
                       </div>
-                      <div className="ctl">
-                        <button type="button" id="pv" aria-label={t('home.previous')}>
-                          <span className="home-control-label">{t('home.previous')}</span>
-                          <span className="home-control-icon" aria-hidden="true">‹</span>
-                        </button>
-                        <button type="button" className="home-tool-start" id="open" aria-describedby="rd">{t('home.startAction')}</button>
-                        <button type="button" id="nx" aria-label={t('home.next')}>
-                          <span className="home-control-label">{t('home.next')}</span>
-                          <span className="home-control-icon" aria-hidden="true">›</span>
-                        </button>
-                      </div>
+                    </div>
+                    <div className="ctl">
+                      <button type="button" id="pv" aria-label={t('home.previous')}>
+                        <span className="home-control-label">{t('home.previous')}</span>
+                        <span className="home-control-icon" aria-hidden="true">‹</span>
+                      </button>
+                      <span className="home-current-tool" id="selected-tool-name" aria-hidden="true" />
+                      <button type="button" className="home-tool-start" id="open" aria-describedby="rd">
+                        <span className="home-start-desktop">{t('home.startAction')}</span>
+                        <span className="home-start-mobile">{t('home.openAction')}</span>
+                      </button>
+                      <button type="button" id="nx" aria-label={t('home.next')}>
+                        <span className="home-control-label">{t('home.next')}</span>
+                        <span className="home-control-icon" aria-hidden="true">›</span>
+                      </button>
                     </div>
                     <nav className="home-directory" id="alle-tools" aria-label={t('nav.allTools')}>
                       <div className="home-directory__body">
-                        <div id="grid" />
+                        <div id="grid" role="list" />
                       </div>
                     </nav>
                   </div>

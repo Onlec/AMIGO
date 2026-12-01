@@ -9,6 +9,14 @@ await withBrowser(async ({command, evaluate, origin, errors}) => {
   await command('Page.navigate', {url:origin});
   await until(() => evaluate("document.querySelectorAll('[data-tool-index]').length===15"));
   await evaluate('document.fonts.ready');
+  assert.equal(await evaluate(`(()=>{
+    const total=document.querySelectorAll('[data-tool-index]').length;
+    const front=document.querySelector('#sv > g[data-i="'+(total-1)+'"] > .kb');
+    const rear=document.querySelector('#sv > g[data-i="'+(total-2)+'"] > .kb');
+    const length=rear.getTotalLength();
+    for(let step=0;step<=200;step++)if(!front.isPointInFill(rear.getPointAtLength(length*step/200)))return false;
+    return true;
+  })()`),true,'rear lower card and tab stay behind the front lower card at rest');
   const trace = await evaluate(`(async () => {
     const list=document.querySelector('.home-directory__body'),samples=[];
     const joined=()=>[...document.querySelectorAll('#sv > g[data-i]')].every(card=>card.querySelectorAll(':scope > .k, :scope > .kb').length===1&&!card.querySelector('.sm, .smb'));
@@ -33,7 +41,7 @@ await withBrowser(async ({command, evaluate, origin, errors}) => {
   })()`);
   await until(visible);
   await evaluate("document.querySelector('#nx').click()");
-  await until(() => evaluate("document.querySelector('[data-tool-index=\"0\"]').getAttribute('aria-current')==='true'"));
+  await until(() => evaluate("document.querySelector('[data-tool-index=\"0\"]').getAttribute('aria-pressed')==='true'"));
   await pause(80);
   const stopped = await evaluate(`(async () => {
     const list=document.querySelector('.home-directory__body');

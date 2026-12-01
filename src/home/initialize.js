@@ -8,7 +8,7 @@ var RM=matchMedia('(prefers-reduced-motion:reduce)').matches,$=function(s){retur
 function getTools(){return HOME_TOOLS.map(tool=>[translate(tool.name),translate(tool.description),null,tool.id,tool.route]);}
 var T=getTools();
 var n=T.length,SL=[0,1,2,1],CX=180,H=190,W=160,CH=103,D=61,WN=W*1.135,TH=7,TL=4.7;
-var sv=$('#sv'),pos=0,vel=0,tw=null,drag=null,run=false,cur=-1;
+var sv=$('#sv'),pos=0,vel=0,tw=null,drag=null,run=false,cur=-1,selectionTarget=null,listDetailsEngaged=false;
 function wrap(x){return((x+n/2)%n+n)%n-n/2}
 function idx(){return((Math.round(pos)%n)+n)%n}
 function f(x){return Math.round(x*10)/10}
@@ -82,7 +82,7 @@ function render(){
     if(d>=0){var w=W*(1-.065*d),top=d<=1?H-CH-4.5*d:(d<=2?H-CH-4.5+(d-1):H-CH-3.5+10*(d-2)),tk=d>2?Math.max(0,1-(d-2)*1.5):1;
       o+=up(i,top,1,w,tk)}
     else if(d>-1)o+=flip(i,-d);
-    else{var e=-d-1,dep=e<=1?D-3*e:D-3-11*(e-1),tk2=e>1?Math.max(0,1-(e-1)*1.5):1;
+    else{var e=-d-1,dep=e<=1?D-6*e:D-6-11*(e-1),tk2=e>1?Math.max(0,1-(e-1)*1.5):1;
       o+=flat(i,dep,WN*(1-.07*e),tk2)}});
   sv.innerHTML=o;
   for(const card of sv.querySelectorAll('[data-i]')){
@@ -90,10 +90,11 @@ function render(){
     card.setAttribute('aria-selected',String(+card.dataset.i===idx()));
     card.setAttribute('aria-label',T[+card.dataset.i][0]);
   }
-  var r=idx();
+  var r=selectionTarget===null?idx():selectionTarget;
   if(r!==cur){cur=r;$('#rn').textContent=String(r+1).padStart(2,'0')+' / '+n;$('#rd').textContent=T[r][1];
     $('#open').disabled=!T[r][4];
     $('#open').setAttribute('aria-label',translate('home.startTool',{tool:T[r][0]}));
+    $('#selected-tool-name').textContent=T[r][0];
     updateSelection();
     $('#live').textContent=translate('home.cardPosition',{name:T[r][0],position:r+1,total:n});}}
 /* Eén veermodel voor alle beweging: scrollen, slepen, toetsen en knoppen lopen allemaal naar een doel (tg)
@@ -106,23 +107,24 @@ function stopListFollow(){
   const list=$('.home-directory__body');
   list.scrollTo({top:list.scrollTop,behavior:'instant'});
 }
-function goTo(v,fromButton=false){if(!fromButton)stopListFollow();followList=fromButton;tg=v;kick()}
-function goIdx(i){var r=Math.round(tg);goTo(r+wrap(i-r))}
+function goTo(v,fromButton=false,target=null){if(!fromButton)stopListFollow();followList=fromButton;selectionTarget=target;tg=v;kick()}
+function goIdx(i,fromList=false){var r=Math.round(tg);if(fromList)listDetailsEngaged=true;goTo(r+wrap(i-r),false,fromList?i:null);if(fromList){render();updateSelection()}}
 function loop(t){
   var dt=Math.min(.033,(t-last)/1000);last=t;
   if(RM){pos=tg;vel=0}
   else if(!drag){vel+=(OM*OM*(tg-pos)-2*OM*vel)*dt;pos+=vel*dt}
   render();
-  if(drag||Math.abs(tg-pos)>.0004||Math.abs(vel)>.003)schedule(loop);else{pos=tg;vel=0;run=false;render()}}
+  if(drag||Math.abs(tg-pos)>.0004||Math.abs(vel)>.003)schedule(loop);else{pos=tg;vel=0;run=false;selectionTarget=null;render()}}
 var acc=0,at=null;
 /* Eén klik van het scrollwiel = precies één kaart. Een trackpad (kleine deltas) telt op tot een kaart. */
 sv.addEventListener('wheel',function(e){e.preventDefault();
+  selectionTarget=null;
   stopListFollow();
   var dy=e.deltaY,r=Math.round(tg);
   if(e.deltaMode===1||Math.abs(dy)>=50){acc=0;if(dy)goTo(r+(dy>0?1:-1));return}
   acc+=dy;clearTimeout(at);at=setTimeout(function(){acc=0},250);
   var k=Math.trunc(acc/60);if(k){k=Math.max(-2,Math.min(2,k));acc-=k*60;goTo(r+k)}},{passive:false});
-sv.addEventListener('pointerdown',function(e){if(e.button>0)return;stopListFollow();clearTimeout(wt);vel=0;tg=pos;drag={y:e.clientY,p:pos,moved:false,id:e.pointerId,t:performance.now(),v:0};kick()});
+sv.addEventListener('pointerdown',function(e){if(e.button>0)return;selectionTarget=null;stopListFollow();clearTimeout(wt);vel=0;tg=pos;drag={y:e.clientY,p:pos,moved:false,id:e.pointerId,t:performance.now(),v:0};kick()});
 sv.addEventListener('pointermove',function(e){if(!drag)return;var dy=e.clientY-drag.y;
   if(Math.abs(dy)>5&&!drag.moved){drag.moved=true;try{sv.setPointerCapture(drag.id)}catch(x){}}
   var np=drag.p+dy/52,now=performance.now(),dtm=(now-drag.t)/1000;
@@ -134,15 +136,18 @@ sv.addEventListener('pointerup',function(e){if(!drag)return;var m=drag.moved,d=d
 sv.addEventListener('keydown',function(e){var r=Math.round(tg);
   if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();goTo(r-1)}
   else if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();goTo(r+1)}
-  else if(e.key==='Home'){e.preventDefault();goIdx(0)}else if(e.key==='End'){e.preventDefault();goIdx(n-1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();openTool(idx())}});
+  else if(e.key==='Home'){e.preventDefault();goIdx(0)}else if(e.key==='End'){e.preventDefault();goIdx(n-1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();openTool(cur)}});
 function stepButton(direction){
   stopListFollow();
-  goTo(Math.round(tg)+direction,true);
+  const controls=$('.ctl');
+  if(!desktopIndex.matches&&controls.getBoundingClientRect().top<=(parseFloat(getComputedStyle(controls).top)||0)+1)listDetailsEngaged=true;
+  const target=Math.round(tg)+direction;
+  goTo(target,true,(target%n+n)%n);render();
 }
 function revealSelectedTool(){
-  if(!desktopIndex.matches)return;
-  const list=$('.home-directory__body'),tool=root.querySelector('[data-tool-index="'+idx()+'"]');
-  const bounds=list.getBoundingClientRect(),row=tool.getBoundingClientRect();
+  const list=$('.home-directory__body'),tool=root.querySelector('[data-tool-index="'+cur+'"]');
+  if(!desktopIndex.matches){if(listDetailsEngaged)tool.parentElement.scrollIntoView({block:'nearest',behavior:RM?'instant':'smooth'});return;}
+  const bounds=list.getBoundingClientRect(),row=tool.parentElement.getBoundingClientRect();
   let top=list.scrollTop;
   if(row.top<bounds.top)top+=row.top-bounds.top;
   else if(row.bottom>bounds.bottom)top+=row.bottom-bounds.bottom;
@@ -152,32 +157,59 @@ $('#pv').onclick=function(){stepButton(-1)};$('#nx').onclick=function(){stepButt
 
 /* Direct selection and the rotary use the same selected tool. */
 function updateSelection(){
-  for(const button of root.querySelectorAll('[data-tool-index]'))button.setAttribute(button.tagName==='A'?'aria-current':'aria-pressed',String(+button.dataset.toolIndex===idx()));
+  const selected=cur<0?idx():cur;
+  for(const button of root.querySelectorAll('[data-tool-index]')){
+    const active=+button.dataset.toolIndex===selected,expanded=active&&listDetailsEngaged&&!desktopIndex.matches;
+    const detail=button.parentElement.querySelector('.home-tool-details');
+    button.setAttribute('aria-pressed',String(active));
+    button.setAttribute('aria-expanded',String(expanded));
+    button.setAttribute('aria-controls',desktopIndex.matches?'sv rd':detail.id);
+    button.parentElement.dataset.open=String(expanded);
+    detail.setAttribute('aria-hidden',String(!expanded));detail.inert=!expanded;
+  }
+  $('#open').setAttribute('aria-describedby',desktopIndex.matches||!listDetailsEngaged?'rd':'tool-details-'+T[selected][3]);
   if(followList)revealSelectedTool();
 }
 const desktopIndex=matchMedia('(min-width:900px)');
-$('.home-directory__body').addEventListener('wheel',stopListFollow,{passive:true});
+const directoryBody=$('.home-directory__body');
+directoryBody.addEventListener('wheel',stopListFollow,{passive:true});
+function fitDirectoryRows(){
+  const scrollTop=directoryBody.scrollTop;
+  directoryBody.style.removeProperty('--home-list-row-height');
+  if(!desktopIndex.matches)return;
+  const rows=[...root.querySelectorAll('.home-tool-entry')];
+  if(!rows.length)return;
+  directoryBody.classList.add('home-directory__body--measure');
+  const naturalHeight=Math.max(...rows.map(row=>row.getBoundingClientRect().height));
+  directoryBody.classList.remove('home-directory__body--measure');
+  const height=directoryBody.getBoundingClientRect().height;
+  const count=Math.max(1,Math.floor(height/naturalHeight));
+  directoryBody.style.setProperty('--home-list-row-height',height/count+'px');
+  directoryBody.scrollTop=scrollTop;
+}
+const directorySize=new ResizeObserver(fitDirectoryRows);
+directorySize.observe(directoryBody);
+function changeIndexLayout(){updateSelection();fitDirectoryRows();}
+desktopIndex.addEventListener('change',changeIndexLayout);
 function renderGrid(){
   var g='';
     T.forEach(function(t,i){
-      const tag=t[4]?'a':'button';
-      g+='<'+tag+(t[4]?' href="'+t[4]+'"':' type="button" aria-controls="sv rd"')+' class="home-tool-option" data-tool-index="'+i+'"><span class="home-tool-option__number" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><span class="home-tool-option__name">'+esc(t[0])+'</span><span class="home-tool-option__keywords">'+esc(translate('home.keywords.'+t[3]))+'</span></'+tag+'>';
+      g+='<div class="home-tool-entry" role="listitem"><button type="button" class="home-tool-option" data-tool-index="'+i+'"><span class="home-tool-option__number" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><span class="home-tool-option__name">'+esc(t[0])+'</span><span class="home-tool-option__keywords">'+esc(translate('home.keywords.'+t[3]))+'</span></button><div class="home-tool-details" id="tool-details-'+t[3]+'" aria-hidden="true" inert><div><p>'+esc(t[1])+'</p></div></div></div>';
     });
-  $('#grid').innerHTML=g;updateSelection();
+  $('#grid').innerHTML=g;updateSelection();fitDirectoryRows();
   for(const button of root.querySelectorAll('button[data-tool-index]'))button.onclick=function(){
-    goIdx(+button.dataset.toolIndex);
-    if(!desktopIndex.matches)root.querySelector('.home-tool-preview').scrollIntoView({behavior:RM?'instant':'smooth',block:'start'});
+    goIdx(+button.dataset.toolIndex,true);
   };
 }
 renderGrid();
-$('#open').onclick=function(){openTool(idx())};
+$('#open').onclick=function(){openTool(cur)};
 function openTool(i){if(T[i][4])location.href=T[i][4]}
 /* ---------- Hulpfuncties ---------- */
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function updateTitle(){document.title=translate('home.documentTitle');}
 render();updateTitle();
 let disposed=false;
-document.fonts.ready.then(()=>{if(!disposed){cardContents.clear();render();}});
+document.fonts.ready.then(()=>{if(!disposed){cardContents.clear();render();fitDirectoryRows();}});
 const stopLocale=watchLocale(()=>{T=getTools();cardContents.clear();cur=-1;render();renderGrid();updateTitle();});
-return()=>{disposed=true;stopLocale();cancelAnimationFrame(frame);clearTimeout(at);clearTimeout(wt);};
+return()=>{disposed=true;stopLocale();directorySize.disconnect();desktopIndex.removeEventListener('change',changeIndexLayout);cancelAnimationFrame(frame);clearTimeout(at);clearTimeout(wt);};
 }

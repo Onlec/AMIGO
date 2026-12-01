@@ -287,6 +287,8 @@ export default {
   'home.keywords.rota': 'Taken · Beurten · Herhalen',
   'home.startTool': 'Start {tool}',
   'home.startAction': 'Start tool',
+  'home.openAction': 'Openen',
+  'home.chooseTool': 'Kies je tool',
   'home.tools.bring.name': 'Wie brengt wat mee',
   'home.tools.bring.description': 'Deel wat er nodig is en laat iedereen kiezen wat die meebrengt. Je ziet meteen wat er nog ontbreekt.',
   'home.tools.carpool.name': 'Carpool',

@@ -16,8 +16,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   assert.equal(await evaluate("document.querySelectorAll('#grid h3, .home-tool-group').length"),0);
   assert.equal(await evaluate("document.querySelector('#alle-tools').tagName"),'NAV');
   assert.equal(await evaluate("document.querySelector('.home-directory summary')"),null);
-  assert.deepEqual(await evaluate("[...document.querySelectorAll('#grid a')].map(link=>link.getAttribute('href'))"),['?page=planner','?page=group-vote']);
-  assert.equal(await evaluate("document.querySelector('#sv > g[aria-selected=true]').getAttribute('aria-label')"),'Date planner');
+  assert.equal(await evaluate("document.querySelectorAll('#grid a').length"),0,'tool selection never navigates directly');
+  assert.equal(await evaluate("document.querySelector('#selected-tool-name').textContent"),'Date planner');
   assert.equal(await evaluate("document.querySelectorAll('.home-principles__grid > div').length"),3);
   assert.equal(await evaluate("document.querySelector('.home-categories')"),null);
   assert.equal(await evaluate("document.querySelectorAll('.home-tool-option__keywords').length"),15);
@@ -28,16 +28,34 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`home/${locale}/${theme}/${width}`);
     assert.equal(await evaluate("(()=>{const row=document.querySelector('[data-tool-index][aria-current=true], [data-tool-index][aria-pressed=true]'),style=getComputedStyle(row);return style.backgroundColor!==getComputedStyle(document.querySelector('.home-index-panel > .bar')).backgroundColor&&style.boxShadow!=='none'&&getComputedStyle(row.querySelector('.home-tool-option__name')).fontWeight==='700'&&getComputedStyle(row.querySelector('.home-tool-option__keywords')).color!==style.color;})()"),true,`selected tool uses a subtle surface, accent and bold name/${locale}/${theme}/${width}`);
     if(width>=900)assert.equal(await evaluate("(()=>{const list=document.querySelector('.home-directory__body');return getComputedStyle(list).scrollbarWidth==='none'&&list.scrollHeight>list.clientHeight;})()"),true,'desktop directory remains scrollable without a visible scrollbar');
+    if(width>=900){
+      const edges=await evaluate(`(async()=>{
+        const list=document.querySelector('.home-directory__body'),results=[];
+        for(const top of [0,100000]){
+          list.scrollTop=top;await new Promise(requestAnimationFrame);
+          const bounds=list.getBoundingClientRect();
+          const rows=[...list.querySelectorAll('.home-tool-entry')].map(row=>row.getBoundingClientRect()).filter(row=>row.bottom>bounds.top+1&&row.top<bounds.bottom-1);
+          results.push({top:rows[0].top-bounds.top,bottom:rows.at(-1).bottom-bounds.bottom});
+        }
+        list.scrollTop=0;
+        return {results,snap:getComputedStyle(list).scrollSnapType};
+      })()`);
+      assert.equal(edges.snap,'none','manual scrolling is not snapped to rows');
+      for(const edge of edges.results)assert.ok(Math.abs(edge.top)<1&&Math.abs(edge.bottom)<1,`whole rows at both scroll endpoints/${locale}/${theme}/${width}: ${JSON.stringify(edge)}`);
+    }
     assert.equal(await evaluate(`(()=>{
       const segment=document.querySelector('.home-tool-index'),preview=segment.querySelector('.home-tool-preview').getBoundingClientRect(),directory=segment.querySelector('.home-directory').getBoundingClientRect();
       const frame=segment.querySelector('.frame').getBoundingClientRect();
       const start=segment.querySelector('#open').getBoundingClientRect(),description=segment.querySelector('#rd').getBoundingClientRect();
       const svg=segment.querySelector('#sv').getBoundingClientRect();
       const panel=segment.querySelector('.home-index-panel').getBoundingClientRect(),bar=segment.querySelector('.home-index-panel > .bar').getBoundingClientRect();
-      const directoryLayout=innerWidth>=900 ? directory.left>=frame.right && Math.abs(directory.top-frame.top)<1 && Math.abs(directory.height-frame.height)<1 : directory.top>=frame.bottom && Math.abs(directory.left-frame.left)<1 && Math.abs(directory.right-frame.right)<1;
+      const controls=segment.querySelector('.ctl').getBoundingClientRect();
+      const directoryLayout=innerWidth>=900 ? directory.left>=frame.right && Math.abs(directory.top-frame.top)<1 && Math.abs(directory.bottom-controls.bottom)<1 : directory.top>=controls.bottom && Math.abs(directory.left-frame.left)<1 && Math.abs(directory.right-frame.right)<1;
       const uniformBorders=getComputedStyle(segment.querySelector('.home-index-panel')).borderLeftWidth==='1px'&&getComputedStyle(segment.querySelector('.ctl')).borderTopWidth==='1px'&&getComputedStyle(segment.querySelector('.ctl button + button')).borderLeftWidth==='1px';
       const previous=segment.querySelector('#pv').getBoundingClientRect(),next=segment.querySelector('#nx').getBoundingClientRect();
-      const ordered=description.top>=svg.bottom&&description.bottom<=start.top&&Math.abs(previous.right-start.left)<1&&Math.abs(start.right-next.left)<1&&Math.abs(start.top-next.top)<1;
+      const name=segment.querySelector('#selected-tool-name').getBoundingClientRect();
+      const leftControls=innerWidth>=900?Math.abs(previous.right-start.left)<1:Math.abs(previous.right-name.left)<1&&Math.abs(name.right-start.left)<1;
+      const ordered=description.top>=svg.bottom&&description.bottom<=start.top&&leftControls&&Math.abs(start.right-next.left)<1&&Math.abs(start.top-next.top)<1;
       return uniformBorders && ordered && directoryLayout && Math.abs(bar.left-panel.left-1)<1 && Math.abs(bar.right-panel.right+1)<1 && svg.width<=504.5 && Math.abs(svg.left+svg.width/2-frame.left-frame.width/2)<1;
     })()`),true,`rotary and direct tool directory stay aligned/${locale}/${theme}/${width}`);
     const edges=await evaluate(`(()=>{
@@ -45,8 +63,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
       const logo=document.querySelector('.logo').getBoundingClientRect();
       const footer=document.querySelector('.footer-statistic__prefix').getBoundingClientRect();
       const nav=document.querySelector('.top nav').getBoundingClientRect();
-      const frame=document.querySelector('.frame'),controls=frame.querySelector('.ctl');
-      const emptyFrame=frame.getBoundingClientRect().bottom-parseFloat(getComputedStyle(frame).borderBottomWidth)-controls.getBoundingClientRect().bottom;
+      const frame=document.querySelector('.frame'),controls=document.querySelector('.home-index-body > .ctl');
+      const emptyFrame=controls.getBoundingClientRect().top-frame.getBoundingClientRect().bottom;
       return {left:content.left,right:content.right,emptyFrame,aligned:Math.abs(logo.left-content.left)<1&&Math.abs(footer.left-content.left)<1&&Math.abs(nav.right-content.right)<1};
     })()`);
     assert.equal(edges.aligned,true,`home rails/${locale}/${theme}/${width}`);homeEdges.set(locale+theme+width,edges);
@@ -99,7 +117,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     await click(`[data-tool-index="${i}"]`);
     await until(()=>evaluate(`document.querySelector('[data-tool-index="${i}"]').getAttribute('aria-pressed')==='true'`));
     assert.equal(await evaluate("document.querySelectorAll('[data-tool-index][aria-pressed=true]').length"),1);
-    assert.equal(await evaluate("document.querySelector('#sv > g[aria-selected=true]').getAttribute('aria-label')"),await evaluate(`document.querySelector('[data-tool-index="${i}"] .home-tool-option__name').textContent`));
+    assert.equal(await evaluate("document.querySelector('#selected-tool-name').textContent"),await evaluate(`document.querySelector('[data-tool-index="${i}"] .home-tool-option__name').textContent`));
     assert.equal(await evaluate("document.querySelector('#open').disabled"),i>=2);
     assert.equal(await evaluate("document.querySelector('#rn').textContent"),`${String(i+1).padStart(2,'0')} / 15`);
     assert.equal(await evaluate("document.querySelector('.home-directory__body').scrollTop"),manualListScroll,'selection preserves the manual scroll position');
@@ -109,7 +127,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await evaluate("document.querySelector('#sv').focus()");
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter'});
   assert.equal(await evaluate('location.href'),homepageUrl,'planned tools never navigate to a fake route');
-  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Home'});await until(()=>evaluate("document.querySelector('#sv > g[aria-selected=true]').getAttribute('aria-label')==='Date planner'"));
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Home'});await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Date planner'"));
   const railCounts=await evaluate(`(async()=>{
     const svg=document.querySelector('#sv'),counts=[];
     for(const direction of [-1,1])for(let step=0;step<60;step++){
@@ -121,20 +139,20 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   })()`);
   assert.ok(railCounts.every(count=>count>=6),'both side rails retain their moving marks over repeated forward and backward rotations: '+railCounts.join(','));
   assert.equal(await evaluate("document.querySelector('.home-directory__body').scrollTop"),manualListScroll,'wrapping from 01 to 15 and back never scrolls the tool list');
-  await click('#pv');await until(()=>evaluate("document.querySelector('#sv > g[aria-selected=true]').getAttribute('aria-label')==='Rota'"));
+  await click('#pv');await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Rota'"));
   const activeListRowVisible=()=>evaluate("(()=>{const list=document.querySelector('.home-directory__body').getBoundingClientRect(),row=document.querySelector('[data-tool-index][aria-pressed=true], [data-tool-index][aria-current=true]').getBoundingClientRect();return row.top>=list.top-1&&row.bottom<=list.bottom+1;})()");
   assert.equal(await activeListRowVisible(),true,'Previous reveals the selected tool at the end of the list');
-  await click('#nx');await until(()=>evaluate("document.querySelector('#sv > g[aria-selected=true]').getAttribute('aria-label')==='Date planner'"));
+  await click('#nx');await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Date planner'"));
   assert.equal(await activeListRowVisible(),true,'Next reveals the selected tool at the start of the list');
   const buttonListScroll=await evaluate("document.querySelector('.home-directory__body').scrollTop");
   await evaluate("document.querySelector('#sv').dispatchEvent(new WheelEvent('wheel',{deltaY:-120,cancelable:true,bubbles:true}))");
-  await until(()=>evaluate("document.querySelector('#sv > g[aria-selected=true]').getAttribute('aria-label')==='Rota'"));
+  await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Rota'"));
   assert.equal(await evaluate("document.querySelector('.home-directory__body').scrollTop"),buttonListScroll,'wheel scrolling after a button click still leaves the list stationary');
   await evaluate("document.querySelector('#sv').dispatchEvent(new WheelEvent('wheel',{deltaY:120,cancelable:true,bubbles:true}))");
-  await until(()=>evaluate("document.querySelector('#sv > g[aria-selected=true]').getAttribute('aria-label')==='Date planner'"));
-  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight'});await until(()=>evaluate("document.querySelector('#sv > g[aria-selected=true]').getAttribute('aria-label')==='Group vote'"));
-  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Home'});await until(()=>evaluate("document.querySelector('#sv > g[aria-selected=true]').getAttribute('aria-label')==='Date planner'"));
-  await click('#nx');await until(()=>evaluate("document.querySelector('#sv > g[aria-selected=true]').getAttribute('aria-label')==='Group vote'"));
+  await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Date planner'"));
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight'});await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Group vote'"));
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Home'});await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Date planner'"));
+  await click('#nx');await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Group vote'"));
   await evaluate("localStorage.setItem('amigo-planner-live-v1:create-draft',JSON.stringify({title:'Keep my planner',selectedDates:{}}))");
   await click('#open');await until(()=>evaluate("document.querySelector('.choice-fields')!==null"));
   for(const width of [320,390,719,720,768,899,900,1440]){

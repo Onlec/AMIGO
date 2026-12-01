@@ -287,6 +287,8 @@ export default {
   'home.keywords.rota': 'Tasks · Turns · Repeat',
   'home.startTool': 'Start {tool}',
   'home.startAction': 'Start tool',
+  'home.openAction': 'Open',
+  'home.chooseTool': 'Choose your tool',
   'home.tools.bring.name': 'Who brings what',
   'home.tools.bring.description': 'Share what is needed and let everyone claim something to bring. See what is still missing.',
   'home.tools.carpool.name': 'Carpool',
