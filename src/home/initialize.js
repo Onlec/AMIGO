@@ -32,11 +32,13 @@ function content(i){
   if(cardContents.has(i))return cardContents.get(i);
   const title=textLines(T[i][0].toUpperCase(),12.5,700);
   const keywords=textLines(translate('home.keywords.'+T[i][3]),8.5,500,' · ');
+  const keywordY=44+(title.length-1)*15+20;
   const printedLines=(lines,y,step)=>lines.map((line,index)=>'<tspan x="12" y="'+(y+index*step)+'">'+esc(line)+'</tspan>').join('');
   const face='<rect x="12" y="11" width="6" height="6" fill="#D21F26"/>'+
     '<text class="tx" x="'+(W-12)+'" y="17" text-anchor="end" font-size="9" font-weight="700">'+String(i+1).padStart(2,'0')+'</text>'+
+    '<line class="ln rotary-card-rule" x1="6" x2="6" y1="31" y2="'+(keywordY+(keywords.length-1)*11+3)+'"/>'+
     '<text class="tx rotary-card-title" font-size="12.5" font-weight="700">'+printedLines(title,44,15)+'</text>'+
-    '<text class="tx rotary-card-keywords" font-size="8.5" font-weight="500" opacity=".85">'+printedLines(keywords,44+(title.length-1)*15+20,11)+'</text>';
+    '<text class="tx rotary-card-keywords" font-size="8.5" font-weight="500" opacity=".85">'+printedLines(keywords,keywordY,11)+'</text>';
   cardContents.set(i,face);return face;
 }
 /* Kaart rechtop (boven het scharnier); lv = zichtbaarheid van de tekst */
@@ -128,7 +130,16 @@ sv.addEventListener('keydown',function(e){var r=Math.round(tg);
   if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();goTo(r-1)}
   else if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();goTo(r+1)}
   else if(e.key==='Home'){e.preventDefault();goIdx(0)}else if(e.key==='End'){e.preventDefault();goIdx(n-1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();openTool(idx())}});
-$('#pv').onclick=function(){goTo(Math.round(tg)-1)};$('#nx').onclick=function(){goTo(Math.round(tg)+1)};
+function stepButton(direction){
+  const target=Math.round(tg)+direction;
+  goTo(target);
+  if(!desktopIndex.matches)return;
+  const list=$('.home-directory__body'),tool=root.querySelector('[data-tool-index="'+((target%n+n)%n)+'"]');
+  const bounds=list.getBoundingClientRect(),row=tool.getBoundingClientRect();
+  if(row.top<bounds.top)list.scrollTop+=row.top-bounds.top;
+  else if(row.bottom>bounds.bottom)list.scrollTop+=row.bottom-bounds.bottom;
+}
+$('#pv').onclick=function(){stepButton(-1)};$('#nx').onclick=function(){stepButton(1)};
 
 /* Direct selection and the rotary use the same selected tool. */
 function updateSelection(){

@@ -26,6 +26,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`home/${locale}/${theme}/${width}`);
+    assert.equal(await evaluate("(()=>{const row=document.querySelector('[data-tool-index][aria-current=true], [data-tool-index][aria-pressed=true]'),style=getComputedStyle(row);return style.backgroundColor!==getComputedStyle(document.querySelector('.home-index-panel > .bar')).backgroundColor&&style.boxShadow!=='none'&&getComputedStyle(row.querySelector('.home-tool-option__name')).fontWeight==='700'&&getComputedStyle(row.querySelector('.home-tool-option__keywords')).color!==style.color;})()"),true,`selected tool uses a subtle surface, accent and bold name/${locale}/${theme}/${width}`);
     if(width>=900)assert.equal(await evaluate("(()=>{const list=document.querySelector('.home-directory__body');return getComputedStyle(list).scrollbarWidth==='none'&&list.scrollHeight>list.clientHeight;})()"),true,'desktop directory remains scrollable without a visible scrollbar');
     assert.equal(await evaluate(`(()=>{
       const segment=document.querySelector('.home-tool-index'),preview=segment.querySelector('.home-tool-preview').getBoundingClientRect(),directory=segment.querySelector('.home-directory').getBoundingClientRect();
@@ -74,7 +75,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
         if(a.x<11||b.x<11||a.x+a.width>149||b.x+b.width>149||b.y+b.height>95)errors.push(locale+'/'+index+': text outside print area');
         if(a.y+a.height+6>b.y)errors.push(locale+'/'+index+': title/keywords overlap');
         if(card.querySelector('[textLength]'))errors.push(locale+'/'+index+': compressed text');
-        if(card.querySelector('.ln'))errors.push(locale+'/'+index+': old vertical rule');
+        if(!card.querySelector('.rotary-card-rule'))errors.push(locale+'/'+index+': missing vertical rule');
         svg.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
         await new Promise(requestAnimationFrame);
       }
@@ -114,7 +115,16 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   assert.ok(railCounts.every(count=>count>=6),'both side rails retain their moving marks over repeated forward and backward rotations: '+railCounts.join(','));
   assert.equal(await evaluate("document.querySelector('.home-directory__body').scrollTop"),manualListScroll,'wrapping from 01 to 15 and back never scrolls the tool list');
   await click('#pv');await until(()=>evaluate("document.querySelector('#rt').textContent==='Rota'"));
+  const activeListRowVisible=()=>evaluate("(()=>{const list=document.querySelector('.home-directory__body').getBoundingClientRect(),row=document.querySelector('[data-tool-index][aria-pressed=true], [data-tool-index][aria-current=true]').getBoundingClientRect();return row.top>=list.top-1&&row.bottom<=list.bottom+1;})()");
+  assert.equal(await activeListRowVisible(),true,'Previous reveals the selected tool at the end of the list');
   await click('#nx');await until(()=>evaluate("document.querySelector('#rt').textContent==='Date planner'"));
+  assert.equal(await activeListRowVisible(),true,'Next reveals the selected tool at the start of the list');
+  const buttonListScroll=await evaluate("document.querySelector('.home-directory__body').scrollTop");
+  await evaluate("document.querySelector('#sv').dispatchEvent(new WheelEvent('wheel',{deltaY:-120,cancelable:true,bubbles:true}))");
+  await until(()=>evaluate("document.querySelector('#rt').textContent==='Rota'"));
+  assert.equal(await evaluate("document.querySelector('.home-directory__body').scrollTop"),buttonListScroll,'wheel scrolling after a button click still leaves the list stationary');
+  await evaluate("document.querySelector('#sv').dispatchEvent(new WheelEvent('wheel',{deltaY:120,cancelable:true,bubbles:true}))");
+  await until(()=>evaluate("document.querySelector('#rt').textContent==='Date planner'"));
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight'});await until(()=>evaluate("document.querySelector('#rt').textContent==='Group vote'"));
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Home'});await until(()=>evaluate("document.querySelector('#rt').textContent==='Date planner'"));
   await click('#nx');await until(()=>evaluate("document.querySelector('#rt').textContent==='Group vote'"));
