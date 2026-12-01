@@ -91,10 +91,9 @@ function render(){
     card.setAttribute('aria-label',T[+card.dataset.i][0]);
   }
   var r=idx();
-  if(r!==cur){cur=r;$('#rb').textContent=String(r+1).padStart(2,'0');$('#rn').textContent=String(r+1).padStart(2,'0')+' / '+n;$('#rt').textContent=T[r][0];$('#rd').textContent=T[r][1];
+  if(r!==cur){cur=r;$('#rn').textContent=String(r+1).padStart(2,'0')+' / '+n;$('#rd').textContent=T[r][1];
     $('#open').disabled=!T[r][4];
-    $('#open').hidden=!T[r][4];
-    $('#open').textContent=translate('home.startTool',{tool:T[r][0]});
+    $('#open').setAttribute('aria-label',translate('home.startTool',{tool:T[r][0]}));
     updateSelection();
     $('#live').textContent=translate('home.cardPosition',{name:T[r][0],position:r+1,total:n});}}
 /* Eén veermodel voor alle beweging: scrollen, slepen, toetsen en knoppen lopen allemaal naar een doel (tg)
@@ -162,7 +161,7 @@ function renderGrid(){
   var g='';
     T.forEach(function(t,i){
       const tag=t[4]?'a':'button';
-      g+='<'+tag+(t[4]?' href="'+t[4]+'"':' type="button" aria-controls="rt rd"')+' class="home-tool-option" data-tool-index="'+i+'"><span class="home-tool-option__number" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><span class="home-tool-option__name">'+esc(t[0])+'</span><span class="home-tool-option__keywords">'+esc(translate('home.keywords.'+t[3]))+'</span></'+tag+'>';
+      g+='<'+tag+(t[4]?' href="'+t[4]+'"':' type="button" aria-controls="sv rd"')+' class="home-tool-option" data-tool-index="'+i+'"><span class="home-tool-option__number" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><span class="home-tool-option__name">'+esc(t[0])+'</span><span class="home-tool-option__keywords">'+esc(translate('home.keywords.'+t[3]))+'</span></'+tag+'>';
     });
   $('#grid').innerHTML=g;updateSelection();
   for(const button of root.querySelectorAll('button[data-tool-index]'))button.onclick=function(){

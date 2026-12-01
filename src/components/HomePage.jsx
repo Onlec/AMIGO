@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import ThemeToggle from './ThemeToggle.jsx';
 import LanguageSelect from './LanguageSelect.jsx';
 import { initializeHome } from '../home/initialize.js';
+import { HOME_TOOLS } from '../home/catalog.js';
 
 // The animated tool index keeps its existing DOM-based renderer.
 export default function HomePage() {
@@ -54,9 +55,22 @@ export default function HomePage() {
                           aria-label={t('home.indexHelp')}
                         />
                       </div>
+                      <div className="home-tool-description">
+                        <p id="rd" />
+                        <div className="home-tool-description__measure" aria-hidden="true">
+                          {HOME_TOOLS.map(tool => <p key={tool.id}>{t(tool.description)}</p>)}
+                        </div>
+                      </div>
                       <div className="ctl">
-                        <button type="button" id="pv">{t('home.previous')}</button>
-                        <button type="button" id="nx">{t('home.next')}</button>
+                        <button type="button" id="pv" aria-label={t('home.previous')}>
+                          <span className="home-control-label">{t('home.previous')}</span>
+                          <span className="home-control-icon" aria-hidden="true">‹</span>
+                        </button>
+                        <button type="button" className="home-tool-start" id="open" aria-describedby="rd">{t('home.startAction')}</button>
+                        <button type="button" id="nx" aria-label={t('home.next')}>
+                          <span className="home-control-label">{t('home.next')}</span>
+                          <span className="home-control-icon" aria-hidden="true">›</span>
+                        </button>
                       </div>
                     </div>
                     <nav className="home-directory" id="alle-tools" aria-label={t('nav.allTools')}>
@@ -66,14 +80,6 @@ export default function HomePage() {
                     </nav>
                   </div>
                 </section>
-                <div className="now">
-                  <div className="row">
-                    <b id="rb">01</b>
-                    <h2 id="rt" />
-                  </div>
-                  <p id="rd" />
-                  <button className="go" type="button" id="open">{t('home.openTool')}</button>
-                </div>
               </div>
             </div>
           </section>
