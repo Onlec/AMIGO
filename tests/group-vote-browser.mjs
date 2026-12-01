@@ -26,6 +26,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`home/${locale}/${theme}/${width}`);
+    if(width>=900)assert.equal(await evaluate("(()=>{const list=document.querySelector('.home-directory__body');return getComputedStyle(list).scrollbarWidth==='none'&&list.scrollHeight>list.clientHeight;})()"),true,'desktop directory remains scrollable without a visible scrollbar');
     assert.equal(await evaluate(`(()=>{
       const segment=document.querySelector('.home-tool-index'),preview=segment.querySelector('.home-tool-preview').getBoundingClientRect(),directory=segment.querySelector('.home-directory').getBoundingClientRect();
       const frame=segment.querySelector('.frame').getBoundingClientRect(),selected=segment.querySelector('.now').getBoundingClientRect();

@@ -11,7 +11,7 @@ export function offlineShell() {
       handler(_, bundle) {
         const files = Object.keys(bundle).sort();
         const hash = createHash('sha256');
-        hash.update('amigo-shell-format:2');
+        hash.update('amigo-shell-format:3');
         for (const name of files) {
           const item = bundle[name];
           hash.update(name).update(item.type === 'chunk' ? item.code : item.source);
@@ -55,6 +55,22 @@ self.addEventListener('fetch', event => {
   if (url.origin !== scope.origin) return;
   const shell = request.mode === 'navigate' && [scope.pathname, scope.pathname + 'index.html'].includes(url.pathname);
   const key = shell ? new URL('index.html', scope).href : url.href;
+  if (shell) {
+    // Refresh the document online. Cached HTML must not trap a profile on a
+    // stale/broken entry point; keep the matching build cache for offline use.
+    event.respondWith((async () => {
+      let response, failure;
+      try {
+        response = await fetch(request, { cache: 'no-cache' });
+        if (response.ok) return reusableResponse(response);
+      } catch (error) { failure = error; }
+      const cached = await (await caches.open(cacheName)).match(key);
+      if (cached) return reusableResponse(cached);
+      if (response) return response;
+      throw failure;
+    })());
+    return;
+  }
   if (files.includes(key)) {
     event.respondWith(caches.open(cacheName).then(async cache => {
       const response = await cache.match(key) || await fetch(request);

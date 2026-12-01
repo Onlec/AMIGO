@@ -14,6 +14,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(<App />);
 
 startSync();
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js')
+  navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js', { updateViaCache: 'none' })
     .catch(error => console.warn('Offline opstarten is niet beschikbaar.', error));
 }
