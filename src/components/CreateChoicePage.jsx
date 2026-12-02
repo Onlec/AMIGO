@@ -7,10 +7,10 @@ import {readChoiceDraft,saveChoiceDraft,clearChoiceDraft} from '../data/choiceDr
 import {validChoices} from '../utils/choices.js';
 import {toolLink} from '../tools.js';
 import PlannerField from './PlannerField.jsx';
-import ChoiceFields,{newChoice} from './ChoiceFields.jsx';
+import ChoiceFields from './ChoiceFields.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
 
-const empty=()=>({title:'',description:'',organizerName:'',participating:true,options:[newChoice(),newChoice()]});
+const empty=()=>({title:'',description:'',organizerName:'',participating:true,options:[]});
 export default function CreateChoicePage({onCreated}){
   const [form,setForm]=useState(()=>readChoiceDraft()||empty());
   const [password,setPassword]=useState(''),[errors,setErrors]=useState({}),[preparing,setPreparing]=useState(false);
@@ -37,7 +37,13 @@ export default function CreateChoicePage({onCreated}){
     if(!password)next.password='validation.organizerPassword';
     if(!validChoices(form.options))next.options=form.options.length<2?'group.twoOptions':'group.optionRequired';
     setErrors(next);
-    if(Object.keys(next).length){document.getElementById({title:'create-title',organizerName:'create-name',password:'create-password',options:form.options.find(option=>!option.label.trim())?'choice-'+form.options.find(option=>!option.label.trim()).id:'choice-options'}[Object.keys(next)[0]])?.focus();return;}
+    if(Object.keys(next).length){
+      const first=Object.keys(next)[0],unnamed=form.options.find(option=>!option.label.trim());
+      const target=first==='options'
+        ? unnamed?document.querySelector(`[data-item-id="${unnamed.id}"] .item-edit`):document.querySelector('#choice-options .item-composer input')
+        :document.getElementById({title:'create-title',organizerName:'create-name',password:'create-password'}[first]);
+      target?.focus();return;
+    }
     setPreparing(true);
     try{
       const id=crypto.randomUUID(),proof=await hashPassword(id,password);

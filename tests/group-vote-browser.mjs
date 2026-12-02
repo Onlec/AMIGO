@@ -9,6 +9,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await command('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('amigo-locale','en-GB');window.copied=[];window.clipboardFails=false;Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{if(window.clipboardFails)throw Error('Denied');copied.push(text);}}});`});
   const navigate=path=>command('Page.navigate',{url:origin+path});
   const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const enter=async selector=>{await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'});await command('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});};
   const input=(selector,value)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   const clickText=(selector,text)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(el=>el.textContent===${JSON.stringify(text)}).click()`);
   const homeEdges=new Map();
@@ -156,21 +157,25 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await click('#nx');await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Group vote'"));
   await evaluate("localStorage.setItem('amigo-planner-live-v1:create-draft',JSON.stringify({title:'Keep my planner',selectedDates:{}}))");
   await click('#open');await until(()=>evaluate("document.querySelector('.choice-fields')!==null"));
+  assert.equal(await evaluate("document.querySelectorAll('.item-list-row').length"),0);
+  assert.equal(await evaluate("document.querySelectorAll('.item-composer input').length"),1);
   for(const width of [320,390,719,720,768,899,900,1440]){
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`create/${width}`);
     const choices=await evaluate(`(()=>{
       const list=document.querySelector('.choice-fields');
-      const rows=[...list.querySelectorAll('.choice-editor')].map(node=>node.getBoundingClientRect());
+      const composer=list.querySelector('.item-builder__composer').getBoundingClientRect();
+      const added=list.querySelector('.item-builder__list').getBoundingClientRect();
       const segment=document.querySelector('#choice-options');
       const inset=parseFloat(getComputedStyle(segment).paddingLeft)+parseFloat(getComputedStyle(segment).borderLeftWidth);
       const first=document.querySelector('.create-planner-settings .planner-fields').getBoundingClientRect();
+      const last=document.querySelector('.create-planner-organizer .planner-fields').getBoundingClientRect();
       return {full:Math.abs(list.getBoundingClientRect().right-segment.getBoundingClientRect().right+inset)<1,
-        aligned:rows.every(row=>Math.abs(row.left-first.left)<1&&Math.abs(row.right-first.right)<1),
-        stacked:rows[1].top>rows[0].bottom};
+        aligned:Math.abs(composer.left-first.left)<1&&Math.abs(added.right-last.right)<1,
+        arranged:innerWidth>=720?added.left>composer.right+23&&Math.abs(added.top-composer.top)<1:added.top>=composer.bottom+23};
     })()`);
     assert.equal(choices.full,true,`choice fields fill the segment/${width}`);
-    assert.equal(choices.stacked&&choices.aligned,true,`choice rows stack and align with the upper segments/${width}`);
+    assert.equal(choices.arranged&&choices.aligned,true,`composer and list align and stack on mobile/${width}`);
   }
   if(process.argv.includes('--screenshots')){
     await screenshot('group-vote-create-desktop');
@@ -180,8 +185,31 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   }
   await click('button[type=submit]');assert.equal(await evaluate('document.activeElement.id'),'create-title');
   await input('#create-title','Where shall we eat?');await input('#create-name','Mark');await input('#create-password','organizer');
-  await input('.choice-editor:nth-child(1) input','Restaurant A');await input('.choice-editor:nth-child(1) .planner-field:nth-child(2) input','A terrace with room for everyone');
-  await input('.choice-editor:nth-child(2) input','Restaurant B');
+  await evaluate("window.entryInput=document.querySelector('.item-composer input');entryInput.focus()");
+  await input('.item-composer input','  ');
+  assert.equal(await evaluate("document.querySelector('.item-add').disabled"),true,'blank choices cannot be added');
+  await input('.item-composer input','Restaurant A');
+  assert.equal(await evaluate("document.querySelectorAll('.item-list-row').length"),0,'typing alone does not submit a choice');
+  await click('.item-add');
+  assert.equal(await evaluate("document.activeElement===entryInput&&entryInput.value===''"),true,'adding clears the same input and restores focus');
+  await click('.item-list-row:first-child .item-edit');await click('.item-note');
+  await input('.item-list-edit textarea','A terrace with room for everyone');await click('.item-edit-save');
+  assert.equal(await evaluate("document.querySelector('.item-list-content .description').textContent"),'A terrace with room for everyone');
+  await click('.item-list-row:first-child .item-edit');assert.equal(await evaluate("document.querySelector('.item-list-edit textarea').value"),'A terrace with room for everyone');await click('.item-edit-cancel');
+  await click('.item-list-row:first-child .item-edit');
+  await input('.item-edit-fields input','Do not save this');
+  await enter('.item-edit-cancel');
+  assert.equal(await evaluate("document.querySelector('.item-list-label').textContent"),'Restaurant A','Enter on Cancel must cancel the row edit');
+  const beforeSingle=backend.state.requests.length;await click('.create-actions button');
+  assert.equal(backend.state.requests.length,beforeSingle,'spare row never counts as a second choice');
+  assert.equal(await evaluate("document.activeElement===document.querySelector('.item-composer input')"),true,'minimum-choice validation points at the entry input');
+  await input('.item-composer input','Restaurant B');
+  await evaluate("document.querySelector('.item-composer input').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true,cancelable:true}))");
+  assert.equal(await evaluate("document.querySelectorAll('.item-list-row').length"),1,'IME confirmation does not accidentally add a choice');
+  await click('.create-actions button');
+  assert.equal(await evaluate("document.querySelector('.item-builder__error').textContent"),en['items.finishEntry'],'unfinished input is not silently discarded');
+  await enter('.item-composer input');
+  assert.equal(await evaluate("document.querySelectorAll('.item-list-row').length"),2,'Enter adds a choice without creating the poll');
   await pause(300);await command('Page.reload');await until(()=>evaluate("document.querySelector('#create-title')?.value==='Where shall we eat?'"));
   assert.equal(await evaluate("document.querySelector('#create-password').value"),'');
   assert.equal(await evaluate("localStorage.getItem('amigo-group-vote-v1:create-draft').includes('organizer\"')"),false);
@@ -190,6 +218,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   backend.release();await until(()=>evaluate("new URLSearchParams(location.search).get('screen')==='share'"));
   const id=await evaluate("new URLSearchParams(location.search).get('vote')");
   const poll=backend.state.polls.get(id),[a,b]=Object.keys(poll.options),owner=poll.organizerVoter;
+  assert.equal(Object.keys(poll.options).length,2,'only named choices reach the database');
   assert.equal(await evaluate("localStorage.getItem('amigo-group-vote-v1:create-draft')"),null);
   assert.ok((await evaluate("localStorage.getItem('amigo-planner-live-v1:create-draft')")).includes('Keep my planner'));
   await click('.edit-actions a');await until(()=>evaluate("document.querySelector('.choice-cards button')?.disabled===false"));
@@ -204,6 +233,10 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await until(()=>evaluate("document.querySelector('.share-panel textarea')!==null"));
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape'});await evaluate('clipboardFails=false');
   await click('.unlock-form button[value=edit]');await until(()=>evaluate("document.querySelector('#edit-title')!==null"));
+  await input('.organizer-panel .item-composer input','Temporary choice');await click('.organizer-panel .item-add');
+  assert.equal(await evaluate("document.querySelectorAll('.organizer-panel .item-list-row').length"),3,'the composer also works while editing');
+  await click('.organizer-panel .item-list-row:nth-child(3) .item-remove');
+  assert.equal(await evaluate("document.querySelectorAll('.organizer-panel .item-composer input').length"),1,'removal preserves the fixed input');
   const editFields=await evaluate(`(()=>{
     const title=document.querySelector('#edit-title'),description=document.querySelector('#edit-description');
     return {titleTop:title.getBoundingClientRect().top,descriptionTop:description.getBoundingClientRect().top,
@@ -215,7 +248,13 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   assert.ok(Math.abs(editFields.titleLeft-editFields.descriptionLeft)<1&&Math.abs(editFields.titleRight-editFields.descriptionRight)<1,'Title and description share their input rails');
   assert.equal(editFields.titleHeight,48,'The title input keeps its normal height');
   assert.equal(await evaluate("document.querySelector('.voter-availability').dataset.open"),'false');
-  await input('.organizer-panel .choice-editor:nth-child(1) input','Restaurant C');
+  await click('.organizer-panel .item-list-row:first-child .item-edit');
+  assert.equal(await evaluate("document.querySelector('.organizer-panel .item-list-edit textarea').value"),'A terrace with room for everyone','existing descriptions remain editable');
+  await input('.organizer-panel .item-edit-fields input','Restaurant C');
+  const beforeUnfinished=backend.state.requests.length;await click('.organizer-panel button[type=submit]');
+  assert.equal(backend.state.requests.length,beforeUnfinished,'the main save cannot silently discard an open row edit');
+  assert.equal(await evaluate("document.querySelector('.item-list-edit .item-builder__error').textContent"),en['items.finishEdit']);
+  await click('.organizer-panel .item-edit-save');
   const before=backend.state.requests.length;await click('.organizer-panel button[type=submit]');assert.equal(backend.state.requests.length,before);
   backend.state.loseOnce='edit';await click('.organizer-panel button[type=submit]');await until(()=>evaluate("document.querySelector('.action-feedback button')!==null"));
   assert.ok(await evaluate("document.querySelector('#edit-title')!==null"));
@@ -229,7 +268,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await evaluate(`import('/src/data/polls.js').then(async data=>{await data.updateLocal('${id}',row=>{row.base={title:'Separate date planner'};});return true;})`);
   assert.equal(await evaluate(`import('/src/data/polls.js').then(async data=>(await data.readLocal('${id}','group-vote')).base.title)`),'Where shall we eat?');
   await click('.unlock-form button[value=edit]');await until(()=>evaluate("document.querySelector('#edit-title')!==null"));
-  assert.equal(await evaluate("document.querySelector('.choice-editor input').disabled"),true);
+  assert.equal(await evaluate("document.querySelector('.item-composer input').disabled"),true);
   await clickText('.organizer-panel .edit-actions button','Cancel');await until(()=>evaluate("document.querySelector('.unlock-form button[value=reopen]')!==null"));
   await click('.unlock-form button[value=reopen]');await until(()=>poll.status==='open');
   await click('.voter-credentials button');await until(()=>evaluate("document.querySelector('#voter-name')!==null"));

@@ -4,14 +4,14 @@ import {usePlannerAction} from '../data/actions.js';
 import {hashPassword} from '../utils/password.js';
 import {voterSession,rememberVoterSession} from '../data/voterSession.js';
 import {toolFor,toolLink} from '../tools.js';
-import {newBringItem,validBringItems} from '../utils/bring.js';
+import {validBringItems} from '../utils/bring.js';
 import PlannerField from './PlannerField.jsx';
 import BringFields from './BringFields.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
 
 const draftKey=toolFor('bring').namespace+':draft';
-const empty=()=>({title:'',description:'',organizerName:'',items:[newBringItem()]});
-function readDraft(){try{const draft=JSON.parse(localStorage.getItem(draftKey));return draft&&Array.isArray(draft.items)?draft:null;}catch{return null;}}
+const empty=()=>({title:'',description:'',organizerName:'',items:[]});
+function readDraft(){try{const draft=JSON.parse(localStorage.getItem(draftKey));return draft&&Array.isArray(draft.items)?{...draft,items:draft.items.filter(item=>item.label.trim()||item.description.trim()||Number(item.quantity)!==1)}:null;}catch{return null;}}
 export default function CreateBringPage({onCreated}){
   const [form,setForm]=useState(()=>readDraft()||empty()),[password,setPassword]=useState(''),[errors,setErrors]=useState({}),[preparing,setPreparing]=useState(false);
   const [restored,setRestored]=useState(()=>Boolean(readDraft()));
@@ -28,7 +28,11 @@ export default function CreateBringPage({onCreated}){
     if(!form.organizerName.trim())next.organizerName='validation.organizerRequired';
     if(!password)next.password='validation.organizerPassword';
     if(!validBringItems(form.items))next.items=form.items.length?'bring.itemInvalid':'bring.itemsRequired';
-    setErrors(next);if(Object.keys(next).length){document.getElementById({title:'create-title',organizerName:'create-name',password:'create-password',items:'bring-items'}[Object.keys(next)[0]])?.focus();return;}
+    setErrors(next);if(Object.keys(next).length){
+      const first=Object.keys(next)[0];
+      const target=first==='items'?document.querySelector('#bring-items input'):document.getElementById({title:'create-title',organizerName:'create-name',password:'create-password'}[first]);
+      target?.focus();return;
+    }
     setPreparing(true);
     try{
       const id=crypto.randomUUID(),proof=await hashPassword(id,password),credentials=await voterSession(id,crypto.randomUUID(),password);

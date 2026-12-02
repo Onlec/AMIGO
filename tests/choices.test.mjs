@@ -34,6 +34,8 @@ test('choice drafts and namespaces remain separate from planner secrets and data
   assert.equal(JSON.stringify(readChoiceDraft()).includes('secret'),false);
   assert.equal(JSON.stringify(readChoiceDraft()).includes('hidden'),false);
   assert.equal(JSON.stringify(readChoiceDraft()).includes('hash'),false);
+  saveChoiceDraft({options:[options.a,{id:'blank',label:' ',description:''},{id:'note',label:'',description:'Keep this unfinished choice'}]});
+  assert.deepEqual(readChoiceDraft().options.map(option=>option.id),['a','note'],'restoring a draft drops untouched blank rows and keeps unfinished content');
   clearChoiceDraft();assert.equal(data.get('amigo-planner-live-v1:create-draft'),'existing');
   assert.notEqual(toolFor('planner').namespace,toolFor('group-vote').namespace);
   delete globalThis.localStorage;
