@@ -167,10 +167,11 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
       const composer=list.querySelector('.item-builder__composer').getBoundingClientRect();
       const added=list.querySelector('.item-builder__list').getBoundingClientRect();
       const segment=document.querySelector('#choice-options');
-      const inset=parseFloat(getComputedStyle(segment).paddingLeft)+parseFloat(getComputedStyle(segment).borderLeftWidth);
+      const content=segment.querySelector('.collapsible-segment__content')||segment;
+      const right=content.getBoundingClientRect().right-parseFloat(getComputedStyle(content).paddingRight)-(content===segment?parseFloat(getComputedStyle(segment).borderRightWidth):0);
       const first=document.querySelector('.create-planner-settings .planner-fields').getBoundingClientRect();
       const last=document.querySelector('.create-planner-organizer .planner-fields').getBoundingClientRect();
-      return {full:Math.abs(list.getBoundingClientRect().right-segment.getBoundingClientRect().right+inset)<1,
+      return {full:Math.abs(list.getBoundingClientRect().right-right)<1,
         aligned:Math.abs(composer.left-first.left)<1&&Math.abs(added.right-last.right)<1,
         arranged:innerWidth>=720?added.left>composer.right+23&&Math.abs(added.top-composer.top)<1:added.top>=composer.bottom+23};
     })()`);

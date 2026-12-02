@@ -20,6 +20,8 @@ Een onvoltooide aanmaak wordt per tool lokaal bewaard, zonder wachtwoord. Bij te
 
 `node tests/draft-recovery-browser.mjs` controleert hervatten, opnieuw beginnen, bevestigen/annuleren, mobiele bevestiging, volledige reset, conceptisolatie en het voorkomen dat uitgestelde autosave gewiste invoer terugzet.
 
+De lijst- en datumsegmenten volgen gewone inhoudswijzigingen met dezelfde S-curve voor de hoogte, zonder dicht te klappen. Bij bevestigd **Alles wissen** sluit het segment eerst, wisselt de inhoud en opent het opnieuw. De wisactie is meteen opgeslagen, ook als je tijdens de animatie weg navigeert. `node tests/segment-resize-browser.mjs` controleert beide bewegingen en de voorkeur voor verminderde animatie.
+
 ### Tekenlimieten
 
 Voer vóór deployment `supabase/migrations/202612020002_text_limits.sql` uit, na `202612020001_bring.sql`. De drie evenementtools hanteren dezelfde limieten: titel 120, naam 60, keuze/item 120, toelichting per item 500 en algemene beschrijving 1.000 tekens. Wachtwoorden vallen niet onder deze wijziging.

@@ -19,7 +19,8 @@ export default function useCreationDraft({empty,read,save,clear}){
   function focus(){requestAnimationFrame(()=>document.getElementById('create-title')?.focus());}
   function setForm(value){generation.current++;edited.current=true;setFormState(value);}
   function resume(){generation.current++;edited.current=false;setFormState({...empty(),...pending});setPending(null);focus();}
-  function reset(){generation.current++;edited.current=false;clear();setFormState(empty());setPending(null);setRevision(value=>value+1);focus();}
+  function discardStored(){generation.current++;edited.current=false;clear();}
+  function reset(){discardStored();setFormState(empty());setPending(null);setRevision(value=>value+1);focus();}
   function complete(){saved.current=true;generation.current++;clear();}
-  return {form,setForm,pending,resume,reset,complete,revision};
+  return {form,setForm,pending,resume,reset,discardStored,complete,revision};
 }

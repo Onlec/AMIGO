@@ -1,5 +1,5 @@
 import {TEXT_LIMITS,plannerTextErrors,itemsTextError} from '../utils/textLimits.js';
-import React,{useState} from 'react';
+import React,{useRef,useState} from 'react';
 import {t} from '../i18n/index.js';
 import {usePlannerAction} from '../data/actions.js';
 import {hashPassword} from '../utils/password.js';
@@ -13,6 +13,7 @@ import ActionFeedback from './ActionFeedback.jsx';
 import useCreationDraft from '../data/useCreationDraft.js';
 import DraftRecovery from './DraftRecovery.jsx';
 import ClearDraftButton from './ClearDraftButton.jsx';
+import ResizableSegment from './ResizableSegment.jsx';
 
 const empty=()=>({title:'',description:'',organizerName:'',participating:true,options:[]});
 export default function CreateChoicePage({onCreated}){
@@ -21,9 +22,19 @@ export default function CreateChoicePage({onCreated}){
   const [password,setPassword]=useState(''),[errors,setErrors]=useState({}),[preparing,setPreparing]=useState(false);
   function created(result,command){draft.complete();rememberVoterSession(command.id,result.session,'group-vote');onCreated(command.id,toolLink(command.id,'group-vote'),'group-vote');}
   const action=usePlannerAction('create',created,'group-vote');
-  const locked=preparing||action.locked;
+  const resizeSegment=useRef(null);
+  const [resetting,setResetting]=useState(false);
+  const locked=preparing||action.locked||resetting;
   function change(key,value){setForm(current=>({...current,[key]:value}));setErrors(current=>({...current,[key]:''}));action.clearError();}
-  function resetDraft(){if(locked)return;draft.reset();setPassword('');setErrors({});action.clearError();}
+  function resetDraft(){
+    if(locked)return;
+    draft.discardStored();
+    const commit=()=>{draft.reset();setPassword('');setErrors({});action.clearError();};
+    if(!resizeSegment.current){commit();return;}
+    setResetting(true);
+    const done=()=>{setResetting(false);requestAnimationFrame(()=>document.getElementById('create-title')?.focus());};
+    if(!resizeSegment.current.transitionContent(commit,()=>document.getElementById('create-title'),done))setResetting(false);
+  }
   async function submit(event){
     event.preventDefault();if(locked)return;
     const next=plannerTextErrors(form);
@@ -51,7 +62,7 @@ export default function CreateChoicePage({onCreated}){
   }
   return <main className="page planner-page choice-page">
     <div className="lab eyebrow">{t('group.eyebrow')}</div><h1>{t('group.createTitle')}</h1>
-    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form key={draft.revision} className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
+    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
       <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title} />
         <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
@@ -61,15 +72,15 @@ export default function CreateChoicePage({onCreated}){
         <PlannerField id="create-password" label={t('group.password')} type="password" autoComplete="new-password" value={password} help="group.passwordHelp" error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}} />
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)}/>{t('create.participate')}</label>
       </div></fieldset>
-      <fieldset disabled={locked} id="choice-options" tabIndex={-1}><legend>{t('group.optionsSection')}</legend>
-        <ChoiceFields options={form.options} onChange={value=>change('options',value)} disabled={locked} invalid={errors.options==='group.optionRequired'}/>
+      <ResizableSegment ref={resizeSegment} title={t('group.optionsSection')} disabled={locked} id="choice-options" tabIndex={-1}>
+        <ChoiceFields key={draft.revision} options={form.options} onChange={value=>change('options',value)} disabled={locked} invalid={errors.options==='group.optionRequired'}/>
         {errors.options&&errors.options!=='group.optionRequired'&&<p className="error" role="alert">{t(errors.options)}</p>}
-      </fieldset>
+      </ResizableSegment>
       <ActionFeedback action={action}/>
       <div className="edit-actions planner-page-actions create-actions">
         <p className="description retention-note">{t('tools.retention')}</p>
         <ClearDraftButton onConfirm={resetDraft} disabled={locked}/>
-        <button disabled={locked} type="submit">{t(locked?'action.saving':'group.create')}</button>
+        <button disabled={locked} type="submit">{t(preparing||action.locked?'action.saving':'group.create')}</button>
       </div>
     </form>}
   </main>;

@@ -3,14 +3,14 @@ import React, { createContext, forwardRef, useCallback, useContext, useImperativ
 const SegmentTransition = createContext(null);
 export const useSegmentTransition = () => useContext(SegmentTransition);
 
-const CollapsibleSegment = forwardRef(function CollapsibleSegment({ title, open, disabled = false, children }, ref) {
+const CollapsibleSegment = forwardRef(function CollapsibleSegment({ title, open, disabled = false, children, initiallyExpanded=false, className='', ...props }, ref) {
   const root = useRef(null);
   const legend = useRef(null);
   const content = useRef(null);
   const body = useRef(null);
   const task = useRef(null);
   const focusAfter = useRef(null);
-  const [height, setHeight] = useState(0);
+  const [height, setHeight] = useState(initiallyExpanded?null:0);
   const [frameVisible, setFrameVisible] = useState(false);
   const [phase, setPhase] = useState('idle');
   const [focusRevision, setFocusRevision] = useState(0);
@@ -23,9 +23,10 @@ const CollapsibleSegment = forwardRef(function CollapsibleSegment({ title, open,
     if (current?.restore && document.activeElement === legend.current) {
       focusAfter.current = current;
     }
+    current?.onComplete?.();
   }, []);
 
-  const transitionContent = useCallback((commit, focusSelector = 'button:not(:disabled), input:not(:disabled)') => {
+  const transitionContent = useCallback((commit, focusSelector = 'button:not(:disabled), input:not(:disabled)', onComplete) => {
     if (task.current) return false;
     const shouldRestore = root.current?.contains(document.activeElement) || document.activeElement === document.body;
     if (!open || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -35,9 +36,10 @@ const CollapsibleSegment = forwardRef(function CollapsibleSegment({ title, open,
         focusAfter.current = { focusSelector, origin, direct: true };
         setFocusRevision(value => value + 1);
       }
+      onComplete?.();
       return true;
     }
-    task.current = { commit, focusSelector, restore: shouldRestore };
+    task.current = { commit, focusSelector, restore: shouldRestore, onComplete };
     if (shouldRestore) legend.current?.focus({ preventScroll: true });
     setPhase('closing');
     return true;
@@ -107,9 +109,9 @@ const CollapsibleSegment = forwardRef(function CollapsibleSegment({ title, open,
   }, []);
 
   return (
-    <fieldset ref={root} className="collapsible-segment"
+    <fieldset {...props} ref={root} className={'collapsible-segment'+(className?' '+className:'')}
       data-open={expanded} data-frame={expanded || frameVisible} data-phase={phase} disabled={disabled || !expanded || phase !== 'idle'} aria-busy={phase !== 'idle' || undefined}
-      style={{ '--segment-height': `${height}px` }}>
+      style={{ '--segment-height': height===null?'auto':`${height}px` }}>
       <legend ref={legend} tabIndex={-1}>{title}</legend>
       <div ref={body} className="collapsible-segment__body" aria-hidden={!expanded || phase !== 'idle'} inert={expanded && phase === 'idle' ? undefined : ''}
         onTransitionEnd={event => {

@@ -1,5 +1,5 @@
 import {TEXT_LIMITS,plannerTextErrors} from '../utils/textLimits.js';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { t } from '../i18n/index.js';
 import { usePlannerAction } from '../data/actions.js';
 import { readDraft, saveDraft, clearDraft } from '../data/draft.js';
@@ -13,6 +13,7 @@ import ActionFeedback from './ActionFeedback.jsx';
 import useCreationDraft from '../data/useCreationDraft.js';
 import DraftRecovery from './DraftRecovery.jsx';
 import ClearDraftButton from './ClearDraftButton.jsx';
+import ResizableSegment from './ResizableSegment.jsx';
 
 const empty = () => ({ title:'', description:'', organizerName:'', participating:true, selectedDates:{}, timesEnabled:false, defaultTime:'' });
 export default function CreatePollPage({ onCreated }) {
@@ -25,7 +26,9 @@ export default function CreatePollPage({ onCreated }) {
     draft.complete();rememberVoterSession(command.id,result.session);
     onCreated(command.id,new URL('?poll='+command.id,location.href).href);
   });
-  const locked = preparing || action.locked;
+  const resizeSegment=useRef(null);
+  const [resetting,setResetting]=useState(false);
+  const locked=preparing||action.locked||resetting;
   const change = (key, value) => {
     setForm(current => ({ ...current, [key]: value }));
     setErrors(current => {
@@ -74,10 +77,18 @@ export default function CreatePollPage({ onCreated }) {
       });
     } finally { setPreparing(false); }
   }
-  function resetDraft() { if(locked)return;draft.reset();setPassword('');setErrors({});action.clearError(); }
+  function resetDraft(){
+    if(locked)return;
+    draft.discardStored();
+    const commit=()=>{draft.reset();setPassword('');setErrors({});action.clearError();};
+    if(!resizeSegment.current){commit();return;}
+    setResetting(true);
+    const done=()=>{setResetting(false);requestAnimationFrame(()=>document.getElementById('create-title')?.focus());};
+    if(!resizeSegment.current.transitionContent(commit,()=>document.getElementById('create-title'),done))setResetting(false);
+  }
   return <div className="page planner-page">
     <div className="lab eyebrow">{t('create.eyebrow')}</div><h1>{t('create.heading')}</h1>
-    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form key={draft.revision} onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
+    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
       <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title}
           onBlur={()=>{if(!form.title.trim())setErrors(current=>({...current,title:'validation.titleRequired'}));}} placeholder={t('create.exampleTitle')} />
@@ -91,22 +102,22 @@ export default function CreatePollPage({ onCreated }) {
           onBlur={()=>{if(!password)setErrors(current=>({...current,password:'validation.organizerPassword'}));}} />
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)} />{t('create.participate')}</label>
       </div></fieldset>
-      <fieldset disabled={locked} id="create-dates" tabIndex={-1}><legend>{t('create.dates')}</legend>
+      <ResizableSegment ref={resizeSegment} title={t('create.dates')} disabled={locked} id="create-dates" tabIndex={-1}>
         <div className="create-planner-dates">
-          <MonthCalendar renderDay={(day,number)=><button type="button" className={'calendar-day-button '+(form.selectedDates[day]?'is-selected':'')} aria-pressed={Boolean(form.selectedDates[day])} onClick={()=>toggleDate(day)}>{number}</button>} />
+          <MonthCalendar key={draft.revision} renderDay={(day,number)=><button type="button" className={'calendar-day-button '+(form.selectedDates[day]?'is-selected':'')} aria-pressed={Boolean(form.selectedDates[day])} onClick={()=>toggleDate(day)}>{number}</button>} />
           <div className="create-planner-selection">
             <p className="selected-dates-label">{Object.keys(form.selectedDates).length ? t('create.selectedCount',{count:Object.keys(form.selectedDates).length}) : t('validation.oneDate')}</p>
-            <DateTimeFields dates={form.selectedDates} onChange={dates=>change('selectedDates',dates)} enabled={form.timesEnabled} onEnabled={value=>change('timesEnabled',value)}
+            <DateTimeFields key={draft.revision} dates={form.selectedDates} onChange={dates=>change('selectedDates',dates)} enabled={form.timesEnabled} onEnabled={value=>change('timesEnabled',value)}
               defaultTime={form.defaultTime} onDefaultTime={value=>change('defaultTime',value)} disabled={locked} />
             {errors.selectedDates && <p className="error" role="alert">{t(errors.selectedDates)}</p>}
           </div>
         </div>
-      </fieldset>
+      </ResizableSegment>
       <ActionFeedback action={action} />
       <div className="edit-actions planner-page-actions create-actions">
         <p className="description retention-note">{t('tools.retention')}</p>
         <ClearDraftButton onConfirm={resetDraft} disabled={locked}/>
-        <button type="submit" disabled={locked}>{locked?t('common.creating'):t('common.create')}</button>
+        <button type="submit" disabled={locked}>{preparing||action.locked?t('common.creating'):t('common.create')}</button>
       </div>
     </form>}
   </div>;

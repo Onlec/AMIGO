@@ -1,5 +1,5 @@
 import {TEXT_LIMITS,plannerTextErrors,itemsTextError} from '../utils/textLimits.js';
-import React,{useState} from 'react';
+import React,{useRef,useState} from 'react';
 import {t} from '../i18n/index.js';
 import {usePlannerAction} from '../data/actions.js';
 import {hashPassword} from '../utils/password.js';
@@ -13,6 +13,7 @@ import useCreationDraft from '../data/useCreationDraft.js';
 import {readBringDraft,saveBringDraft,clearBringDraft} from '../data/bringDraft.js';
 import DraftRecovery from './DraftRecovery.jsx';
 import ClearDraftButton from './ClearDraftButton.jsx';
+import ResizableSegment from './ResizableSegment.jsx';
 
 const empty=()=>({title:'',description:'',organizerName:'',items:[]});
 export default function CreateBringPage({onCreated}){
@@ -20,8 +21,18 @@ export default function CreateBringPage({onCreated}){
   const {form,setForm}=draft;
   const [password,setPassword]=useState(''),[errors,setErrors]=useState({}),[preparing,setPreparing]=useState(false);
   function created(result,command){draft.complete();rememberVoterSession(command.id,result.session,'bring');onCreated(command.id,toolLink(command.id,'bring'),'bring');}
-  const action=usePlannerAction('create',created,'bring'),locked=preparing||action.locked;
-  function resetDraft(){if(locked)return;draft.reset();setPassword('');setErrors({});action.clearError();}
+  const resizeSegment=useRef(null);
+  const [resetting,setResetting]=useState(false);
+  const action=usePlannerAction('create',created,'bring'),locked=preparing||action.locked||resetting;
+  function resetDraft(){
+    if(locked)return;
+    draft.discardStored();
+    const commit=()=>{draft.reset();setPassword('');setErrors({});action.clearError();};
+    if(!resizeSegment.current){commit();return;}
+    setResetting(true);
+    const done=()=>{setResetting(false);requestAnimationFrame(()=>document.getElementById('create-title')?.focus());};
+    if(!resizeSegment.current.transitionContent(commit,()=>document.getElementById('create-title'),done))setResetting(false);
+  }
   const change=(key,value)=>{setForm(current=>({...current,[key]:value}));setErrors(current=>({...current,[key]:''}));action.clearError();};
   async function submit(event){
     event.preventDefault();if(locked)return;
@@ -45,7 +56,7 @@ export default function CreateBringPage({onCreated}){
   }
   return <main className="page planner-page choice-page bring-page">
     <div className="lab eyebrow">{t('bring.eyebrow')}</div><h1>{t('bring.createTitle')}</h1>
-    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form key={draft.revision} className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
+    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
       <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} error={errors.title} onChange={e=>change('title',e.target.value)}/>
         <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)}/>
@@ -54,11 +65,11 @@ export default function CreateBringPage({onCreated}){
         <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} error={errors.organizerName} onChange={e=>change('organizerName',e.target.value)}/>
         <PlannerField id="create-password" label={t('bring.password')} type="password" autoComplete="new-password" help="bring.passwordHelp" value={password} error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}}/>
       </div></fieldset>
-      <fieldset disabled={locked} id="bring-items" tabIndex={-1}><legend>{t('bring.itemsSection')}</legend>
-        <BringFields items={form.items} disabled={locked} invalid={Boolean(errors.items)} onChange={value=>change('items',value)}/>
+      <ResizableSegment ref={resizeSegment} title={t('bring.itemsSection')} disabled={locked} id="bring-items" tabIndex={-1}>
+        <BringFields key={draft.revision} items={form.items} disabled={locked} invalid={Boolean(errors.items)} onChange={value=>change('items',value)}/>
         {errors.items&&<p className="error" role="alert">{t(errors.items)}</p>}
-      </fieldset>
-      <ActionFeedback action={action}/><div className="edit-actions planner-page-actions create-actions"><p className="description retention-note">{t('tools.retention')}</p><ClearDraftButton onConfirm={resetDraft} disabled={locked}/><button disabled={locked} type="submit">{t(locked?'action.saving':'bring.create')}</button></div>
+      </ResizableSegment>
+      <ActionFeedback action={action}/><div className="edit-actions planner-page-actions create-actions"><p className="description retention-note">{t('tools.retention')}</p><ClearDraftButton onConfirm={resetDraft} disabled={locked}/><button disabled={locked} type="submit">{t(preparing||action.locked?'action.saving':'bring.create')}</button></div>
     </form>}
   </main>;
 }
