@@ -9,6 +9,9 @@ export default function PlannerField({ id, label, value, onChange, error, help, 
     <Input id={id} value={value} onChange={onChange} maxLength={limit} {...props} aria-invalid={Boolean(error) || undefined}
       aria-describedby={error || (focused && help) ? id + '-help' : undefined}
       onFocus={() => setFocused(true)} onBlur={event => { setFocused(false); props.onBlur?.(event); }} />
-    {(error || (focused && help)) && <span id={id + '-help'} className={'field-help' + (error ? ' error' : '')} role={error ? 'alert' : undefined}>{t(error || help)}</span>}
+    {(error || help) && <span className={'field-help' + (error ? ' error' : '')}>
+      {help&&<span className="field-help__measure" aria-hidden="true">{t(help)}</span>}
+      <span id={id + '-help'} className="field-help__message" data-visible={Boolean(error||focused)} aria-hidden={!error&&!focused} role={error ? 'alert' : undefined}>{t(error || help)}</span>
+    </span>}
   </label>;
 }

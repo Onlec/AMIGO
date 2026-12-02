@@ -1,5 +1,10 @@
 .planner-page .planner-field > .field-help { grid-row: 3; margin: 0; color: var(--muted); font: 400 12px/1.6 var(--font-body); text-transform: none; letter-spacing: normal; }
 .planner-page .planner-field > .field-help.error { color: var(--error); }
+.planner-page .planner-field > .field-help { display: grid; }
+.planner-page .field-help > :is(.field-help__measure,.field-help__message) { grid-area: 1 / 1; min-width: 0; }
+.planner-page .field-help__measure,
+.planner-page .field-help__message[data-visible='false'],
+.planner-page .field-help[data-visible='false'] { visibility: hidden; }
 .planner-page :is(.field-caption,.access-field-caption) { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .planner-page .character-count { flex: 0 0 auto; text-align: end; color: var(--muted); font: 400 11px/1.5 var(--font-body); letter-spacing: normal; text-transform: none; font-variant-numeric: tabular-nums; }
 .planner-page .character-count[data-visible='false'] { visibility: hidden; }

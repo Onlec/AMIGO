@@ -86,7 +86,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
             {signedIn?<button type="button" className="btn-secondary" disabled={saving||locked} onClick={reset}>{t('login.signOut')}</button>
               :<button type="submit" disabled={locked}>{locked?t('login.signingIn'):t('login.signIn')}</button>}
           </div></div>
-          {!signedIn&&help&&<p id="voter-password-help" className="field-help">{t('login.passwordHelp')}</p>}
+          {!signedIn&&<p id="voter-password-help" className="field-help" data-visible={help} aria-hidden={!help}>{t('login.passwordHelp')}</p>}
         </fieldset>
       </form>
       {!signedIn&&<ActionFeedback action={action} login />}
