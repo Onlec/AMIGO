@@ -9,6 +9,7 @@ export default {
   'items.edit': '{item} bewerken',
   'items.unnamed': 'Naamloos item',
   'items.addNote': 'Toelichting toevoegen',
+  'items.editNote': 'Toelichting bewerken',
   'items.finishEntry': 'Voeg het item toe of maak het invoerveld leeg voordat je verdergaat.',
   'items.finishEdit': 'Bewaar of annuleer deze itemwijziging voordat je verdergaat.',
   'group.list': 'Keuzes',

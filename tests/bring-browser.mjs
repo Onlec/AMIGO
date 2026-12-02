@@ -29,6 +29,11 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark'])for(const width of [320,390,719,720,899,900,1440]){
     await viewport(width);await evaluate(`(()=>{document.documentElement.dataset.theme='${theme}';const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`create overflow/${locale}/${theme}/${width}`);
+    const height=await evaluate("document.querySelector('.item-list-row').getBoundingClientRect().height");
+    await click('.item-list-row:first-child .item-edit');
+    assert.ok(Math.abs(await evaluate("document.querySelector('.item-list-row').getBoundingClientRect().height")-height)<1,'inline name/quantity editing keeps the row height');
+    assert.equal(await evaluate("(()=>{const row=document.querySelector('.item-list-row'),bounds=row.getBoundingClientRect();return [...row.querySelectorAll('input,button')].every(el=>el.getBoundingClientRect().right<=bounds.right&&el.getBoundingClientRect().left>=bounds.left);})()"),true,'inline controls fit the row at every breakpoint');
+    await click('.item-edit-cancel');
     assert.equal(await evaluate("[...document.querySelectorAll('.bring-fields input')].every(input=>input.getBoundingClientRect().right<=input.closest('fieldset').getBoundingClientRect().right)"),true,'fields stay inside segment');
     assert.equal(await evaluate("(()=>{const entry=document.querySelector('.item-builder__composer').getBoundingClientRect(),list=document.querySelector('.item-builder__list').getBoundingClientRect();return innerWidth>=720?list.left>entry.right+23&&Math.abs(list.top-entry.top)<1:list.top>=entry.bottom+23;})()"),true,'the list is beside the input on desktop and below it on mobile');
   }

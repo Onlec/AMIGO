@@ -22,7 +22,7 @@ export default function VoteGrid({ dates, votes, currentVoterId, finalDateId, ca
           <th>{t('common.name')}</th>
           {dateEntries.map(([dateId, info]) => (
             <th key={dateId} scope="col" className={dateId === finalDateId ? 'chosen-column' : undefined}>
-              {tool==='planner'?formatProposal(info.date, info.time):info.label}
+              {tool==='planner'?formatProposal(info.date, info.time):<span className="choice-column-heading" title={info.label} tabIndex={0}>{info.label}</span>}
               {dateId === finalDateId && <strong className="chosen-label">{t(tool==='planner'?'results.finalDate':'group.finalLabel')}</strong>}
             </th>
           ))}

@@ -4,7 +4,7 @@ import PlannerField from './PlannerField.jsx';
 import CharacterCount from './CharacterCount.jsx';
 import {TEXT_LIMITS,itemTextError} from '../utils/textLimits.js';
 
-const Icon=({name})=><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{name==='add'?<path d="M12 5v14M5 12h14"/>:name==='edit'?<><path d="m15 4 5 5M4 20l5-1L20 8a3.5 3.5 0 0 0-5-5L4 14z"/></>:<path d="m6 6 12 12M18 6 6 18"/>}</svg>;
+const Icon=({name})=><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{name==='add'?<path d="M12 5v14M5 12h14"/>:name==='edit'?<path d="m15 4 5 5M4 20l5-1L20 8a3.5 3.5 0 0 0-5-5L4 14z"/>:name==='confirm'?<path d="m5 12 4 4L19 6"/>:name==='note'?<path d="M4 6h16M4 12h16M4 18h10"/>:<path d="m6 6 12 12M18 6 6 18"/>}</svg>;
 
 export default function ItemListEditor({items,onChange,disabled=false,invalid=false,kind='choice'}){
   const bring=kind==='bring',prefix=bring?'bring':'group';
@@ -32,7 +32,7 @@ export default function ItemListEditor({items,onChange,disabled=false,invalid=fa
     onChange([...items,{id:crypto.randomUUID(),label:label.trim(),description:'',...(bring&&{quantity:Number(quantity)})}]);
     setLabel('');setQuantity(1);setError('');entryInput.current?.focus();
   }
-  function edit(item){setEditing(item.id);setDraft({...item});setNote(Boolean(item.description));setError('');}
+  function edit(item){setEditing(item.id);setDraft({...item});setNote(false);setError('');}
   function cancel(){
     const id=editing;
     setEditing(null);setDraft(null);setError('');
@@ -65,17 +65,22 @@ export default function ItemListEditor({items,onChange,disabled=false,invalid=fa
       {!items.length&&<p className="description item-list-empty">{t('items.empty')}</p>}
       <ol className="item-list" aria-label={t(bring?'bring.list':'group.list')}>
         {items.map((item,index)=><li className={'item-list-row'+(editing===item.id?' item-list-row--editing':'')} data-item-id={item.id} key={item.id}>
-          {editing===item.id?<div className="item-list-edit" onKeyDown={event=>enter(event,save)}>
+          <span className="item-list-number" aria-hidden="true">{String(index+1).padStart(2,'0')}</span>
+          {editing===item.id?<div className="item-list-edit" onKeyDown={event=>{if(event.key==='Escape'&&!event.nativeEvent.isComposing){event.preventDefault();event.stopPropagation();cancel();}else enter(event,save);}}>
             <div className={'item-edit-fields'+(bring?' item-edit-fields--quantity':'')}>
-              <label className="planner-field"><span className="field-caption">{t(bring?'bring.itemNumber':'group.optionNumber',{number:index+1})}<CharacterCount value={draft.label} limit={TEXT_LIMITS.item}/></span><input ref={editInput} autoFocus value={draft.label} maxLength={TEXT_LIMITS.item} disabled={disabled} onChange={event=>{setDraft({...draft,label:event.target.value});setError('');}}/></label>
-              {bring&&<PlannerField id={'bring-quantity-'+item.id} label={t('bring.quantity')} type="number" min="1" max="999" step="1" value={draft.quantity} disabled={disabled} onChange={event=>{setDraft({...draft,quantity:event.target.value});setError('');}}/>}
+              <div className="item-inline-name">
+                <label className="item-inline-field"><span className="sr-only">{t(bring?'bring.itemNumber':'group.optionNumber',{number:index+1})}</span><input ref={editInput} autoFocus value={draft.label} maxLength={TEXT_LIMITS.item} disabled={disabled} onChange={event=>{setDraft({...draft,label:event.target.value});setError('');}}/><CharacterCount value={draft.label} limit={TEXT_LIMITS.item}/></label>
+                <button type="button" className="text-button item-note" disabled={disabled} title={t(item.description?'items.editNote':'items.addNote')} aria-label={t(item.description?'items.editNote':'items.addNote')} aria-expanded={note} onClick={()=>setNote(value=>!value)}><Icon name="note"/></button>
+              </div>
+              {bring&&<label className="item-inline-field"><span className="sr-only">{t('bring.quantity')}</span><input id={'bring-quantity-'+item.id} type="number" min="1" max="999" step="1" value={draft.quantity} disabled={disabled} onChange={event=>{setDraft({...draft,quantity:event.target.value});setError('');}}/></label>}
             </div>
-            {note?<PlannerField id={'item-description-'+item.id} label={t('create.descriptionOptional')} multiline rows={2} limit={TEXT_LIMITS.note} value={draft.description} disabled={disabled} onChange={event=>{setDraft({...draft,description:event.target.value});setError('');}}/>
-              :<button type="button" className="text-button item-note" disabled={disabled} onClick={()=>setNote(true)}>{t('items.addNote')}</button>}
-            {error&&error!=='items.finishEntry'&&<p className="error item-builder__error" role="alert">{t(error)}</p>}
-            <div className="edit-actions"><button type="button" className="item-edit-save" disabled={disabled} onClick={save}>{t('common.save')}</button><button type="button" className="btn-secondary item-edit-cancel" disabled={disabled} onClick={cancel}>{t('common.cancel')}</button></div>
+            <div className="item-list-actions"><button type="button" className="btn-secondary item-icon-button item-edit-save" disabled={disabled} title={t('common.save')} aria-label={t('common.save')} onClick={save}><Icon name="confirm"/></button><button type="button" className="btn-secondary item-icon-button item-edit-cancel" disabled={disabled} title={t('common.cancel')} aria-label={t('common.cancel')} onClick={cancel}><Icon name="remove"/></button></div>
+            {(note||item.description||error)&&<div className="item-inline-extra">
+              {note?<PlannerField id={'item-description-'+item.id} label={t('create.descriptionOptional')} multiline rows={2} limit={TEXT_LIMITS.note} value={draft.description} disabled={disabled} onChange={event=>{setDraft({...draft,description:event.target.value});setError('');}}/>
+                :item.description&&<p className="description">{item.description}</p>}
+              {error&&error!=='items.finishEntry'&&<p className="error item-builder__error" role="alert">{t(error)}</p>}
+            </div>}
           </div>:<>
-            <span className="item-list-number" aria-hidden="true">{String(index+1).padStart(2,'0')}</span>
             <div className="item-list-content"><span className="item-list-label">{item.label||t('items.unnamed')}</span>{bring&&<span className="item-list-quantity">× {item.quantity}</span>}
               {item.description&&<p className="description">{item.description}</p>}
               {invalid&&(!item.label.trim()||(bring&&!validQuantity(item.quantity)))&&<p role="alert" className="error">{t(bring?'bring.itemInvalid':'group.optionRequired')}</p>}

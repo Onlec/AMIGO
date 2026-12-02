@@ -9,6 +9,7 @@ export default {
   'items.edit': 'Edit {item}',
   'items.unnamed': 'Unnamed item',
   'items.addNote': 'Add a note',
+  'items.editNote': 'Edit note',
   'items.finishEntry': 'Add the item or clear the input before continuing.',
   'items.finishEdit': 'Save or cancel this item edit before continuing.',
   'group.list': 'Choices',

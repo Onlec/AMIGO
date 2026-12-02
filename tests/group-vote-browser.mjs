@@ -192,10 +192,16 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   assert.equal(await evaluate("document.querySelectorAll('.item-list-row').length"),0,'typing alone does not submit a choice');
   await click('.item-add');
   assert.equal(await evaluate("document.activeElement===entryInput&&entryInput.value===''"),true,'adding clears the same input and restores focus');
-  await click('.item-list-row:first-child .item-edit');await click('.item-note');
+  const rowBefore=await evaluate("(()=>{const row=document.querySelector('.item-list-row'),actions=row.querySelector('.item-list-actions').getBoundingClientRect();return {height:row.getBoundingClientRect().height,right:actions.right,top:actions.top};})()");
+  await click('.item-list-row:first-child .item-edit');
+  assert.equal(await evaluate("document.querySelector('.item-list-number').textContent"),'01','editing preserves the list number');
+  assert.equal(await evaluate("document.querySelector('.item-edit-fields .field-caption')"),null,'editing does not add a visible field heading');
+  const rowEditing=await evaluate("(()=>{const row=document.querySelector('.item-list-row'),actions=row.querySelector('.item-list-actions').getBoundingClientRect();return {height:row.getBoundingClientRect().height,right:actions.right,top:actions.top};})()");
+  assert.ok(Object.keys(rowBefore).every(key=>Math.abs(rowBefore[key]-rowEditing[key])<1),'inline editing keeps the row and action buttons in place');
+  await click('.item-note');
   await input('.item-list-edit textarea','A terrace with room for everyone');await click('.item-edit-save');
   assert.equal(await evaluate("document.querySelector('.item-list-content .description').textContent"),'A terrace with room for everyone');
-  await click('.item-list-row:first-child .item-edit');assert.equal(await evaluate("document.querySelector('.item-list-edit textarea').value"),'A terrace with room for everyone');await click('.item-edit-cancel');
+  await click('.item-list-row:first-child .item-edit');await click('.item-note');assert.equal(await evaluate("document.querySelector('.item-list-edit textarea').value"),'A terrace with room for everyone');await click('.item-edit-cancel');
   await click('.item-list-row:first-child .item-edit');
   await input('.item-edit-fields input','Do not save this');
   await enter('.item-edit-cancel');
@@ -223,6 +229,23 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   assert.ok((await evaluate("localStorage.getItem('amigo-planner-live-v1:create-draft')")).includes('Keep my planner'));
   await click('.edit-actions a');await until(()=>evaluate("document.querySelector('.choice-cards button')?.disabled===false"));
   assert.equal(await evaluate("document.querySelector('.calendar')!==null"),false);
+  const savedLabel=poll.options[a].label;
+  poll.options[a].label='A restaurant with a very long name and a detailed explanation that should remain readable without making the whole table wider';
+  await evaluate("window.dispatchEvent(new Event('online'))");
+  await until(()=>evaluate("document.querySelector('.choice-column-heading')?.textContent.length>100"));
+  for(const width of [390,1440]){
+    await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
+    const heading=await evaluate("(()=>{const h=document.querySelector('.choice-column-heading');return {clipped:h.scrollWidth>h.clientWidth,width:h.getBoundingClientRect().width,title:h.title,text:h.textContent,ellipsis:getComputedStyle(h).textOverflow};})()");
+    assert.equal(heading.clipped,true,'long choice headers are visually truncated');
+    assert.equal(heading.ellipsis,'ellipsis');assert.ok(heading.width<180);
+    assert.equal(heading.title,heading.text,'hover retains the complete answer');
+    await evaluate("document.querySelector('.choice-column-heading').focus()");
+    assert.equal(await evaluate("getComputedStyle(document.activeElement).whiteSpace"),'normal','keyboard focus reveals the complete text');
+    await evaluate("document.activeElement.blur()");
+  }
+  poll.options[a].label=savedLabel;await evaluate("window.dispatchEvent(new Event('online'))");
+  await until(()=>evaluate("document.querySelector('.choice-column-heading')?.textContent==='Restaurant A'"));
+  await command('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await click('.choice-card:nth-child(1) button');await until(()=>JSON.parse(poll.votes[owner].votesJson)[a]==='yes');
   await until(()=>evaluate("document.querySelector('.voting-progress__remaining').textContent==='1 choice left'"));
   await click('.choice-card:nth-child(2) button');await until(()=>JSON.parse(poll.votes[owner].votesJson)[b]==='yes');
@@ -249,6 +272,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   assert.equal(editFields.titleHeight,48,'The title input keeps its normal height');
   assert.equal(await evaluate("document.querySelector('.voter-availability').dataset.open"),'false');
   await click('.organizer-panel .item-list-row:first-child .item-edit');
+  await click('.organizer-panel .item-note');
   assert.equal(await evaluate("document.querySelector('.organizer-panel .item-list-edit textarea').value"),'A terrace with room for everyone','existing descriptions remain editable');
   await input('.organizer-panel .item-edit-fields input','Restaurant C');
   const beforeUnfinished=backend.state.requests.length;await click('.organizer-panel button[type=submit]');

@@ -62,6 +62,7 @@ try{await withBrowser(async({command,evaluate,origin,errors})=>{
   assert.equal(await evaluate("document.querySelector('#edit-title').value"),title);
   assert.equal(await evaluate("document.querySelector('#edit-description').value.length"),1100);
   await click('.item-list-row:first-child .item-edit');
+  await click('.item-note');
   assert.equal(await evaluate("document.querySelector('.item-edit-fields input').value.length"),130);
   assert.equal(await evaluate("document.querySelector('.item-list-edit textarea').value.length"),550);
   await click('.item-edit-save');await click('.choice-edit-form > .edit-actions button');
