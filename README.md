@@ -1,6 +1,6 @@
 # AMIGO — Samen plannen
 
-AMIGO biedt zelfstandige evenementtools: **Datumplanner** en **Groepsstemming**. De rotary-index en het gewone overzicht op de homepage openen dezelfde twee tools. De index werkt met scrollen, slepen, pijltjestoetsen en Vorige/Volgende. Beide tools gebruiken Supabase voor bevestigde online acties en IndexedDB als lokale kopie. Een link, naam en wachtwoord volstaan; een eigen account of overkoepelend evenement is niet nodig.
+AMIGO biedt zelfstandige evenementtools: **Datumplanner**, **Groepsstemming** en **Wie brengt wat mee?**. De rotary-index en het gewone overzicht op de homepage openen dezelfde tools. De index werkt met scrollen, slepen, pijltjestoetsen en Vorige/Volgende. De tools gebruiken Supabase voor bevestigde online acties en IndexedDB als lokale kopie. Een link, naam en wachtwoord volstaan; een eigen account of overkoepelend evenement is niet nodig.
 
 ## Installeren
 
@@ -13,6 +13,20 @@ AMIGO biedt zelfstandige evenementtools: **Datumplanner** en **Groepsstemming**.
 Houd bij een upgrade hetzelfde webadres aan voor toegang tot de bestaande lokale Agenda, Notities en themakeuze.
 
 ## Gebruik en offline werken
+
+### Wie brengt wat mee?
+
+Voer vóór deployment **`supabase/migrations/202612020001_bring.sql`** uit, na de bestaande migraties tot en met `202611290002_removal_statistics.sql`. Dit voegt uitsluitend de nieuwe tool toe en neemt haar op in de bestaande opruimtaak. Bestaande planners, stemmingen en statistieken blijven behouden. Voer de historische reset niet opnieuw uit.
+
+- `?page=bring` maakt een lijst; `?bring=UUID` opent ze. De rotary behoudt zijn volgorde en animaties; kaart 05 opent nu deze tool.
+- De organisator vult titel, optionele beschrijving, naam, wachtwoord en minimaal één item in. Per item is er een naam, een optionele toelichting en een gevraagd aantal van 1–999. Een lokaal concept bevat geen wachtwoorden. Pas na serverbevestiging verschijnt het deelscherm, zonder automatisch kopiëren.
+- Dezelfde aanmeldflow en vier inklappende segmenten: gegevens, eigen bijdragen, gezamenlijk overzicht, beheer. Een deelnemer reserveert een aantal, past het aan of geeft het vrij. Ook de organisator kan deelnemen. Iedereen ziet de huidige verdeling en wat ontbreekt. De deelknop kopieert de uitnodiging of de actuele stand met namen.
+- De database vergrendelt de lijst tijdens een wijziging, zodat gelijktijdige deelnemers niet samen meer dan het gevraagde aantal reserveren. Verwachte itemrevisies en eigen aantallen blokkeren verouderde tabbladen. Er worden geen offline wijzigingen opgeslagen om later af te spelen; een onzekere opdracht kan expliciet worden gecontroleerd voordat je verdergaat.
+- Beheren klapt de eigen deelname dicht. De organisator kan items toevoegen, wijzigen of verwijderen, deelnemers met hun reservaties verwijderen en inschrijvingen sluiten of heropenen. Een kleinere hoeveelheid dan reeds gereserveerd wordt geweigerd. Na een bevestigde naam-/toelichtingswijziging of verwijdering vervallen alleen de reservaties voor de betrokken items; aantallen verhogen behoudt ze. Afmelden trekt ook de serverrechten in.
+- Eigen tabellen `amigo.bring_*`, kanaal `amigo-bring:UUID`, opslag `amigo-bring-v1` en RPC's `amigo_bring_read`, `amigo_bring_action`, `amigo_bring_action_status`, `amigo_bring_lock_organizer`. Tabellen en aanmeldbewijzen zijn niet rechtstreeks leesbaar voor bezoekers. Een gedeelde snapshot bevat namen en aantallen, zonder wachtwoordbewijzen.
+- De lijst verdwijnt na 90 dagen zonder inhoudelijke wijzigingen. Bekijken en opnieuw aanmelden verlengen de termijn niet. Bestaande stemstatistieken blijven beperkt tot de tools waarvoor ze zijn bedoeld; meebrenglijsten tellen daarin niet mee.
+
+Controle: `node tests/bring-browser.mjs --screenshots` test aanmaken, herstel na een verloren antwoord, aanmelden, reserveren, wijzigen, vrijgeven, beheer, delen en beide talen/thema's op zeven breedtes. `node tests/planner-sql-local.mjs` voert ook `supabase/tests/bring.sql` uit in tijdelijke PostgreSQL. Geen van deze controles wijzigt de live database.
 
 ### Evenementtools (huidige versie)
 

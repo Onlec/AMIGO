@@ -16,7 +16,7 @@ export default function SiteHeader({tool='planner'}) {
         </a>
         <nav aria-label={t('nav.main')}>
           {!PLANNER_ONLY && <a href="?">{t('nav.index')}</a>}
-          <a href={toolFor(tool).route}>{t(tool==='group-vote'?'group.new':'nav.newPoll')}</a>
+          <a href={toolFor(tool).route}>{t(tool==='bring'?'bring.new':tool==='group-vote'?'group.new':'nav.newPoll')}</a>
           <LanguageSelect />
           <ThemeToggle />
         </nav>

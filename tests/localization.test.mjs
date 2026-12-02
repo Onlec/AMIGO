@@ -8,11 +8,11 @@ import { formatDay, formatTime, getWeekdays, formatMonth } from '../src/utils/da
 import { HOME_TOOLS } from '../src/home/catalog.js';
 afterEach(() => setLocale(DEFAULT_LOCALE));
 
-test('homepage previews all 15 tools with translated labels and only two working routes', () => {
+test('homepage previews all 15 tools with translated labels and three working routes', () => {
   assert.equal(HOME_TOOLS.length, 15);
   assert.equal(new Set(HOME_TOOLS.map(tool => tool.id)).size, 15);
   assert.deepEqual(HOME_TOOLS.map(tool => tool.id), ['planner','group-vote','draw','quiz','bring','carpool','wishlist','rsvp','packing','stay','itinerary','fund','expenses','groceries','rota'], 'card numbering retains its fixed order without categories');
-  assert.deepEqual(HOME_TOOLS.filter(tool => tool.route).map(tool => tool.route), ['?page=planner', '?page=group-vote']);
+  assert.deepEqual(HOME_TOOLS.filter(tool => tool.route).map(tool => tool.route), ['?page=planner', '?page=group-vote', '?page=bring']);
   for (const locale of ['en-GB', 'nl-BE']) for (const tool of HOME_TOOLS) {
     assert.ok(t(tool.name, {}, locale).length > 0);
     assert.ok(t(tool.description, {}, locale).length > 0);

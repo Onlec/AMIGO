@@ -11,7 +11,7 @@ import CollapsibleSegment from './CollapsibleSegment.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
 
 const normalize=name=>name.trim().toLowerCase();
-export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar }) {
+export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false }) {
   const [name,setName]=useState(session?.name||'');
   const [password,setPassword]=useState('');
   const [help,setHelp]=useState(false);
@@ -30,7 +30,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const votingSignedIn=Boolean(session&&person);
   const signedIn=votingSignedIn||Boolean(session?.organizer);
   const availabilityOpen=active&&votingOpen&&votingSignedIn&&!readOnly;
-  const locked=preparing||action.locked;
+  const locked=preparing||action.locked||externallyBusy;
   const myVotes=parseVotes(person?.votesJson);
   const remaining=Object.keys(dates).filter(day=>!myVotes[day]||myVotes[day]==='none').length;
   useEffect(()=>()=>clearTimeout(timer.current),[]);
@@ -87,10 +87,10 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
       {!signedIn&&error&&<p role="alert" className="error">{translateMessage(error)}</p>}
     </CollapsibleSegment>
     <div ref={availability} className="voter-availability" data-open={availabilityOpen}>
-      <CollapsibleSegment title={t(tool==='planner'?'vote.section':'group.voteSection')} open={availabilityOpen}>
-        <div className="voter-ballot" role="region" aria-label={t(tool==='planner'?'vote.availability':'group.preferences')} tabIndex={-1} aria-busy={saving||connection==='checking'||undefined}>
+      <CollapsibleSegment title={t(sectionKey||(tool==='planner'?'vote.section':'group.voteSection'))} open={availabilityOpen}>
+        <div className="voter-ballot" role="region" aria-label={t(ballotLabelKey||(tool==='planner'?'vote.availability':'group.preferences'))} tabIndex={-1} aria-busy={saving||connection==='checking'||undefined}>
           <Ballot key={session?.voter||'guest'} dates={dates} myVotes={myVotes} onVote={castVote} feedback={feedback} remaining={remaining}
-            disabled={readOnly||connection!=='ready'||saving} />
+            {...ballotProps} disabled={readOnly||connection!=='ready'||saving||ballotProps.disabled} />
         </div>
         {feedback&&<span className="sr-only" role="status">{t(feedback.phase==='saving'?'action.saving':'vote.saved')}</span>}
         {signedIn&&(error?<p role="alert" className="error">{translateMessage(error)}</p>
