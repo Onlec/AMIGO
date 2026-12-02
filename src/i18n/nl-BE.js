@@ -1,4 +1,11 @@
 export default {
+  'anonymous.label': "Anonieme deelnemers",
+  'anonymous.help': "Namen in het overzicht worden vervangen door een willekeurige kleur en fruitsoort. Iedereen meldt zich aan met een eigen naam en wachtwoord.",
+  'anonymous.login': "Anoniem deelnemen: meld je aan met je eigen naam. Daarna zie je je toegewezen naam.",
+  'anonymous.identity': "Je toegewezen naam kun je niet aanpassen.",
+  'anonymous.reset': "Anonimiteit wijzigen wist alle antwoorden en reserveringen en heropent deze tool. Opties en aanmeldgegevens blijven behouden. Bevestig om door te gaan.",
+  'anonymous.confirmRequired': "Bevestig dat alle antwoorden en reserveringen gewist mogen worden.",
+  'anonymous.changed': "De instellingen voor deelname zijn gewijzigd. Vernieuw en controleer je antwoorden voordat je verdergaat.",
   'limits.counter': '{count} van {limit} tekens',
   'limits.title': 'Gebruik maximaal 120 tekens voor de titel.',
   'limits.name': 'Gebruik maximaal 60 tekens voor een naam.',

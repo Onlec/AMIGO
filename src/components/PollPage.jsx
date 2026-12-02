@@ -7,6 +7,7 @@ import { usePlannerAction, revokeOrganizer } from '../data/actions.js';
 import ActionFeedback from './ActionFeedback.jsx';
 import { follow, syncStatus, watchStatus } from '../data/sync.js';
 import { readVoterSession, rememberVoterSession } from '../data/voterSession.js';
+import {useAnonymousIdentity,displayedVoter} from '../data/anonymous.js';
 import VoterForm from './VoterForm.jsx';
 import VoteGrid from './VoteGrid.jsx';
 import OrganizerPanel from './OrganizerPanel.jsx';
@@ -60,7 +61,8 @@ export default function PollPage({ pollId, share, tool='planner' }) {
   const dates = poll?.[isChoice?'options':'dates'] || {};
   const votes = poll?.votes || {};
   const [session, setSession] = useState(() => readVoterSession(pollId, tool));
-  const voterId = votes[session?.voter] ? session.voter : null;
+  useAnonymousIdentity(pollId,tool,poll,session,next=>{rememberVoterSession(pollId,next,tool);setSession(next);});
+  const voterId = votes[displayedVoter(session)] ? displayedVoter(session) : null;
   const organizerVoterId = poll?.organizerVoter || null;
   const [mode, setMode] = useState('view');
   const [organizerSignedOut, setOrganizerSignedOut] = useState(false);
@@ -135,7 +137,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
   }, [pollId, organizerAuthorized, editing, tool]);
 
   useEffect(() => {
-    if (!session?.organizer || !poll) return;
+    if (!session?.organizer || !poll || poll.anonymous || (session.anonymityRevision||0)!==(poll.anonymityRevision||0)) return;
     const ownId = poll.organizerVoter;
     const credentials = session.participation;
     if (ownId && credentials?.voter === ownId && session.voter !== ownId) {
@@ -223,7 +225,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
       )}
 
       <VoterForm pollId={pollId} dates={dates} participants={votes} organizerName={poll.organizerName||''}
-        session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing} tool={tool} {...(isChoice&&{Ballot:ChoiceCards})} />
+        anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing} tool={tool} {...(isChoice&&{Ballot:ChoiceCards})} />
 
       <div className="form poll-results">
         <CollapsibleSegment title={t('results.section')} open={hasDates && Boolean(hasVoters || storageError || notices.length)}>

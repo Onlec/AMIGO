@@ -48,7 +48,7 @@ export async function submitVote(id,body,tool = 'planner') {
     await connect();
     // Read the current server state immediately before every online vote.
     const base = await read();
-    if (!base || base.status !== 'open' || !base.votes[body.voter]) throw failure('vote.refreshRequired');
+    if (!base || base.status !== 'open' || !base.votes[body.publicVoter||body.voter]||(base.anonymityRevision||0)!==(body.expectedAnonymityRevision||0)) throw failure('vote.refreshRequired');
     check();
     writeStarted = true;
     await rpc(toolFor(tool).rpc + '_submit_ballot',{p:id,operation:crypto.randomUUID(),body:{...body,submissionMode:'online'}},controller.signal);

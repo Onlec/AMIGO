@@ -1,4 +1,11 @@
 export default {
+  'anonymous.label': "Anonymous participants",
+  'anonymous.help': "Names in the overview are replaced by a random colour and fruit. Everyone signs in with their own name and password.",
+  'anonymous.login': "Anonymous participation: sign in with your own name. Your assigned name is shown afterwards.",
+  'anonymous.identity': "You cannot change your assigned name.",
+  'anonymous.reset': "Changing anonymity clears all answers and reservations and reopens this tool. Options and sign-in details are kept. Confirm to continue.",
+  'anonymous.confirmRequired': "Confirm that all answers and reservations may be cleared.",
+  'anonymous.changed': "The participation settings changed. Refresh and check your answers before continuing.",
   'limits.counter': '{count} of {limit} characters',
   'limits.title': 'Use at most 120 characters for the title.',
   'limits.name': 'Use at most 60 characters for a name.',

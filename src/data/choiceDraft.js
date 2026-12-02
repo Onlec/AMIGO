@@ -6,8 +6,8 @@ export function readChoiceDraft(){
   }catch{return null;}
 }
 export function saveChoiceDraft(value){
-  const {title='',description='',organizerName='',participating=true,options=[]}=value;
+  const {title='',description='',organizerName='',participating=true,anonymous=false,options=[]}=value;
   const safeOptions=options.map(({id,label='',description=''})=>({id,label,description}));
-  try{localStorage.setItem(key,JSON.stringify({title,description,organizerName,participating,options:safeOptions}));}catch{}
+  try{localStorage.setItem(key,JSON.stringify({title,description,organizerName,participating,anonymous,options:safeOptions}));}catch{}
 }
 export function clearChoiceDraft(){try{localStorage.removeItem(key);}catch{}}

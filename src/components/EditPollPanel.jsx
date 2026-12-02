@@ -6,6 +6,7 @@ import { normalizedDates, hasMissingTimes, affectedAnswers } from '../utils/plan
 import MonthCalendar from './MonthCalendar.jsx';
 import DateTimeFields from './DateTimeFields.jsx';
 import PlannerField from './PlannerField.jsx';
+import AnonymousChoice from './AnonymousChoice.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
 
 export default function EditPollPanel({ poll, initiallyParticipating=false, onSave, onCancel, action }) {
@@ -18,6 +19,8 @@ export default function EditPollPanel({ poll, initiallyParticipating=false, onSa
   const [participating,setParticipating]=useState(initiallyParticipating);
   const [confirm,setConfirm]=useState(false);
   const [error,setError]=useState('');
+  const [anonymous,setAnonymous]=useState(Boolean(poll.anonymous));
+  const anonymityChanged=anonymous!==Boolean(original.anonymous);
   const locked=action.locked;
   const datesLocked=poll.status==='closed';
   const nextDates=normalizedDates(dates,enabled);
@@ -25,7 +28,7 @@ export default function EditPollPanel({ poll, initiallyParticipating=false, onSa
   const added=Object.keys(dates).filter(day=>!original.dates[day]);
   const changed=Object.keys(dates).filter(day=>original.dates[day] && (original.dates[day].time || '')!==nextDates[day].time);
   const dateDirty=removed.length || added.length || changed.length || enabled!==(original.timesEnabled ?? Object.values(original.dates).some(info=>info.time)) || defaultTime!==(original.defaultTime || '');
-  const changes={added,removed};
+  const changes={added,removed,anonymous,expectedAnonymityRevision:original.anonymityRevision||0,confirmAnonymityReset:confirm};
   if (title.trim()!==original.title) changes.title=title.trim();
   if (description.trim()!==original.description) changes.description=description.trim();
   if (participating!==initiallyParticipating) changes.participating=participating;
@@ -50,7 +53,7 @@ export default function EditPollPanel({ poll, initiallyParticipating=false, onSa
     if(!Object.keys(dates).length)return setError('validation.oneDate');
     if(dateDirty && hasMissingTimes(dates,enabled))return setError('times.required');
     if(dateDirty && datesLocked)return setError('organizer.reopenForDates');
-    if((answers>0 || (initiallyParticipating&&!participating)) && !confirm){setConfirm(true);return;}
+    if((anonymityChanged || answers>0 || (initiallyParticipating&&!participating)) && !confirm){setConfirm(true);return;}
     await onSave(changes);
   }
   return <section className="organizer-panel"><h2>{t('organizer.edit')}</h2>
@@ -61,6 +64,7 @@ export default function EditPollPanel({ poll, initiallyParticipating=false, onSa
       <PlannerField id="edit-description" limit={TEXT_LIMITS.description} label={t('common.description')} multiline rows={3} value={description} disabled={locked} onChange={e=>setDescription(e.target.value)} />
       <label className="participation-choice"><input type="checkbox" checked={participating} disabled={locked} onChange={e=>{setParticipating(e.target.checked);setConfirm(false);}} />{t('create.participate')}</label>
       {datesLocked && <p className="description">{t('organizer.datesLocked')}</p>}
+      <AnonymousChoice checked={anonymous} disabled={locked} onChange={value=>{setAnonymous(value);setConfirm(false);}}/>
       </div>
       <div className="edit-poll-calendar" role="group" aria-label={t('organizer.possibleDates')}>
         <MonthCalendar disabled={locked||datesLocked} initialMonthFrom={Object.keys(original.dates).sort()[0]} renderDay={(day,number)=><button type="button" disabled={locked||datesLocked}
@@ -74,7 +78,7 @@ export default function EditPollPanel({ poll, initiallyParticipating=false, onSa
       {(removed.length>0 || answers>0 || (initiallyParticipating&&!participating)) && <p className="description">{t('edit.impact',{dates:removed.length,answers})}{initiallyParticipating&&!participating?' '+t('organizer.removeOwnVotes'):''}</p>}
       {error && <p className="error" role="alert">{t(error)}</p>}
       <ActionFeedback action={action} />
-      {confirm && <p className="description" role="status">{t('edit.confirmDestructive')}</p>}
+      {confirm && <p className="description" role="status">{t(anonymityChanged?'anonymous.reset':'edit.confirmDestructive')}</p>}
       <div className="edit-actions"><button type="submit" disabled={locked}>{locked?t('action.saving'):confirm?t('common.confirm'):t('common.save')}</button>
         <button type="button" className="btn-secondary" disabled={locked} onClick={confirm?()=>setConfirm(false):onCancel}>{confirm?t('common.back'):t('common.cancel')}</button></div>
     </form>

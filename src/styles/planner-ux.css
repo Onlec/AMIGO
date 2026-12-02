@@ -87,3 +87,5 @@
   .planner-page .choice-card__action { justify-items: start; }
 }
 @media (max-width: 360px) { .planner-page .time-bulk-row { grid-template-columns: minmax(0,1fr); } }
+.planner-page .anonymous-choice { min-width: 0; }
+.planner-page .anonymous-choice .field-help { margin: 6px 0 0; }

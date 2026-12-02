@@ -8,6 +8,7 @@ import {readVoterSession,rememberVoterSession} from '../data/voterSession.js';
 import {toolLink} from '../tools.js';
 import {orderedItems,claimedAmount,bringShareText} from '../utils/bring.js';
 import CollapsibleSegment from './CollapsibleSegment.jsx';
+import {useAnonymousIdentity,displayedVoter} from '../data/anonymous.js';
 import VoterForm from './VoterForm.jsx';
 import BringClaims from './BringClaims.jsx';
 import EditBringPanel from './EditBringPanel.jsx';
@@ -20,6 +21,7 @@ export default function BringPage({pollId,share}){
   const [editing,setEditing]=useState(false),[remove,setRemove]=useState(null);
   const segment=useRef(null),authorization=useRef(false);
   const poll=useMemo(()=>project(row),[row]);
+  useAnonymousIdentity(pollId,'bring',poll,session,next=>{rememberVoterSession(pollId,next,'bring');setSession(next);});
   const authorized=Boolean(session?.organizer&&poll?.organizer);authorization.current=authorized;
   useEffect(()=>{if(!authorized){setEditing(false);setRemove(null);}},[authorized]);
   function changeMode(next){
@@ -40,7 +42,7 @@ export default function BringPage({pollId,share}){
   }
   async function claim(item,quantity,expectedAmount){
     if(!session?.voter||editing||poll.status!=='open')return;
-    await action.run(pollId,'claim',{voter:session.voter,proof:session.proof,item:item.id,quantity,expectedAmount,expectedRevision:item.revision});
+    await action.run(pollId,'claim',{voter:session.voter,proof:session.proof,expectedAnonymityRevision:session.anonymityRevision||0,item:item.id,quantity,expectedAmount,expectedRevision:item.revision});
     await sync(pollId,'bring');
   }
   async function manage(kind,body,done){await action.run(pollId,kind,body,done);await sync(pollId,'bring');}
@@ -54,8 +56,8 @@ export default function BringPage({pollId,share}){
     <div className="lab eyebrow">{t('bring.eyebrow')}</div><div className="poll-heading"><h1>{poll.title}</h1><SharePollButton poll={poll} invitationLink={link} standingText={bringShareText(poll,link)}/></div>
     {poll.description&&<p className="description">{poll.description}</p>}
     {poll.status==='closed'&&<p className="description" role="status">{t('bring.closed')}</p>}
-    <VoterForm pollId={pollId} tool="bring" dates={poll.items} participants={poll.votes} organizerName={poll.organizerName} session={session} onSelect={select} votingOpen={poll.status==='open'} readOnly={editing} externallyBusy={action.locked}
-      sectionKey="bring.claimSection" ballotLabelKey="bring.claimHeading" Ballot={BringClaims} ballotProps={{claims:poll.claims,voter:session?.voter,onClaim:claim,disabled:action.locked||status?.key!=='sync.synced'||!navigator.onLine}}/>
+    <VoterForm pollId={pollId} tool="bring" dates={poll.items} participants={poll.votes} organizerName={poll.organizerName} anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={select} votingOpen={poll.status==='open'} readOnly={editing} externallyBusy={action.locked}
+      sectionKey="bring.claimSection" ballotLabelKey="bring.claimHeading" Ballot={BringClaims} ballotProps={{claims:poll.claims,voter:displayedVoter(session),onClaim:claim,disabled:action.locked||status?.key!=='sync.synced'||!navigator.onLine}}/>
     {!editing&&<ActionFeedback action={action}/>}
     <div className="form poll-results"><CollapsibleSegment title={t('results.section')} open={items.length>0}>
       <div className="bring-overview">{items.map(item=>{

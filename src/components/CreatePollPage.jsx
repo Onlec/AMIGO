@@ -13,9 +13,10 @@ import ActionFeedback from './ActionFeedback.jsx';
 import useCreationDraft from '../data/useCreationDraft.js';
 import DraftRecovery from './DraftRecovery.jsx';
 import ClearDraftButton from './ClearDraftButton.jsx';
+import AnonymousChoice from './AnonymousChoice.jsx';
 import ResizableSegment from './ResizableSegment.jsx';
 
-const empty = () => ({ title:'', description:'', organizerName:'', participating:true, selectedDates:{}, timesEnabled:false, defaultTime:'' });
+const empty = () => ({ title:'', description:'', organizerName:'',anonymous:false, participating:true, selectedDates:{}, timesEnabled:false, defaultTime:'' });
 export default function CreatePollPage({ onCreated }) {
   const draft=useCreationDraft({empty,read:readDraft,save:saveDraft,clear:clearDraft});
   const {form,setForm}=draft;
@@ -66,13 +67,13 @@ export default function CreatePollPage({ onCreated }) {
       const proof=await hashPassword(id,password);
       const credentials=form.participating ? await voterSession(id,crypto.randomUUID(),password) : null;
       await action.run(id,'createPoll',{
-        title:form.title.trim(),description:form.description.trim(),organizerName:form.organizerName.trim(),proof,
+        title:form.title.trim(),description:form.description.trim(),organizerName:form.organizerName.trim(),anonymous:form.anonymous,proof,
         dates:normalizedDates(form.selectedDates,form.timesEnabled),timesEnabled:form.timesEnabled,
         defaultTime:form.timesEnabled ? form.defaultTime : '',
         ...(credentials && {voter:credentials.voter,voterProof:credentials.proof}),
-      }, () => {
+      }, result => {
         draft.complete();
-        rememberVoterSession(id,{...(credentials || {voter:null}),name:form.organizerName.trim(),organizer:true});
+        rememberVoterSession(id,result.session);
         onCreated(id,new URL('?poll='+id,location.href).href);
       });
     } finally { setPreparing(false); }
@@ -101,6 +102,7 @@ export default function CreatePollPage({ onCreated }) {
           onChange={e=>{setPassword(e.target.value);if(e.target.value)setErrors(current=>({...current,password:''}));}}
           onBlur={()=>{if(!password)setErrors(current=>({...current,password:'validation.organizerPassword'}));}} />
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)} />{t('create.participate')}</label>
+        <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
       </div></fieldset>
       <ResizableSegment ref={resizeSegment} title={t('create.dates')} disabled={locked} id="create-dates" tabIndex={-1}>
         <div className="create-planner-dates">

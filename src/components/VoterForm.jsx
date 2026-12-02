@@ -3,6 +3,7 @@ import { t, message, translateMessage } from '../i18n/index.js';
 import { errorMessage } from '../i18n/errors.js';
 import { usePlannerAction } from '../data/actions.js';
 import { submitVote, votingStatus, watchVoting } from '../data/onlineVoting.js';
+import {participantSalt,displayedVoter} from '../data/anonymous.js';
 import { voterSession } from '../data/voterSession.js';
 import { hashPassword } from '../utils/password.js';
 import { parseVotes } from '../utils/votes.js';
@@ -13,7 +14,7 @@ import CharacterCount from './CharacterCount.jsx';
 import {TEXT_LIMITS,textLimitError} from '../utils/textLimits.js';
 
 const normalize=name=>name.trim().toLowerCase();
-export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false, organizerName='' }) {
+export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false, organizerName='', anonymous=false, anonymityRevision=0 }) {
   const [name,setName]=useState(session?.name||'');
   const [password,setPassword]=useState('');
   const [preparing,setPreparing]=useState(false);
@@ -30,8 +31,8 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const knownNames=[organizerName,...Object.values(participants).map(person=>person.name)];
   const existingName=knownNames.find(value=>normalize(value)===normalize(name));
   const nameInputLimit=Math.max(TEXT_LIMITS.name,...knownNames.map(value=>value.length));
-  const person=participants[session?.voter];
-  const votingSignedIn=Boolean(session&&person);
+  const person=participants[displayedVoter(session)];
+  const votingSignedIn=Boolean(session&&person&&(session.anonymityRevision||0)===anonymityRevision);
   const signedIn=votingSignedIn||Boolean(session?.organizer);
   const availabilityOpen=active&&votingOpen&&votingSignedIn&&!readOnly;
   const locked=preparing||action.locked||externallyBusy;
@@ -46,18 +47,21 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   async function signIn(event){
     event.preventDefault();if(locked)return;setError('');
     if(!name.trim()){setError(message('validation.nameRequired'));document.getElementById('voter-name')?.focus();return;}
-    if(!existingName&&textLimitError(name,'name')){setError(message('limits.name'));document.getElementById('voter-name')?.focus();return;}
+    // In anonymous mode only the server knows whether this is an existing name.
+    // It enforces new-name limits while allowing existing longer login names.
+    if(!anonymous&&!existingName&&textLimitError(name,'name')){setError(message('limits.name'));document.getElementById('voter-name')?.focus();return;}
     if(!password){setError(message('validation.passwordRequired'));document.getElementById('voter-password')?.focus();return;}
     setPreparing(true);
     try{
-      const credentials=await voterSession(pollId,id||crypto.randomUUID(),password);
+      const salt=anonymous?await participantSalt(pollId,tool,name.trim()):id||crypto.randomUUID();
+      const credentials=await voterSession(pollId,salt,password);
       const organizerProof=await hashPassword(pollId,password);
       await action.run(pollId,'signIn',{...credentials,name:name.trim(),organizerProof},result=>{
         const verified={...result.session,...(result.session?.voter&&{proof:result.session.proof||credentials.proof})};
         segment.current.transitionContent(()=>{onSelect(verified);setName(verified.name);setPassword('');},
           ()=>verified.voter&&votingOpen?availability.current?.querySelector('.voter-ballot'):document.querySelector('.voter-credentials button'));
       });
-    }finally{setPreparing(false);}
+    }catch(err){setError(errorMessage(err));}finally{setPreparing(false);}
   }
   async function castVote(day,value){
     if(!votingSignedIn||!votingOpen||readOnly||votePending.current)return;
@@ -65,7 +69,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     setError('');setFeedback(null);setSaving(true);votePending.current=true;clearTimeout(timer.current);
     timer.current=setTimeout(()=>setFeedback({day,phase:'saving'}),300);
     try{
-      await submitVote(pollId,{voter:session.voter,proof:session.proof,changes:{[day]:value},...(tool==='planner'?{expectedTimes:{[day]:dates[day].time||''}}:{expectedRevisions:{[day]:dates[day].revision}})},tool);
+      await submitVote(pollId,{voter:session.voter,publicVoter:displayedVoter(session),proof:session.proof,expectedAnonymityRevision:session.anonymityRevision||0,changes:{[day]:value},...(tool==='planner'?{expectedTimes:{[day]:dates[day].time||''}}:{expectedRevisions:{[day]:dates[day].revision}})},tool);
       clearTimeout(timer.current);setFeedback({day,phase:'saved'});
       timer.current=setTimeout(()=>setFeedback(null),2500);
     }catch(err){clearTimeout(timer.current);setFeedback(null);setError(errorMessage(err));}
@@ -77,7 +81,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
         <fieldset className="voter-credentials" disabled={locked}>
           <div className={'access-row'+(!signedIn?' access-row--login':'')}><div className="access-fields">
             {signedIn?<p>{t('login.signedIn')} <strong>{person?.name||session.name}</strong>{session.organizer?t('login.organizerSuffix'):''}.</p>:<>
-              <label><span className="access-field-caption">{t('common.name')}<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/></span><input id="voter-name" autoComplete="username" value={name} maxLength={nameInputLimit} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} /></label>
+              <label><span className="access-field-caption">{t('common.name')}{!anonymous&&<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/>}</span><input id="voter-name" autoComplete="username" value={name} maxLength={anonymous?undefined:nameInputLimit} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} /></label>
               <label><span className="access-field-caption">{t('common.password')}</span><input id="voter-password" type="password" autoComplete="current-password" value={password}
                 aria-describedby="voter-password-help" onChange={e=>{setPassword(e.target.value);setError('');action.clearError();}} /></label>
             </>}
@@ -85,9 +89,10 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
             {signedIn?<button type="button" className="btn-secondary" disabled={saving||locked} onClick={reset}>{t('login.signOut')}</button>
               :<button type="submit" disabled={locked}>{locked?t('login.signingIn'):t('login.signIn')}</button>}
           </div></div>
-          {!signedIn&&<p id="voter-password-help" className="field-help">{t('login.passwordHelp')}</p>}
+          {!signedIn&&<p id="voter-password-help" className="field-help">{t(anonymous?'anonymous.login':'login.passwordHelp')}</p>}
         </fieldset>
       </form>
+      {signedIn&&anonymous&&<p className="field-help">{t('anonymous.identity')}</p>}
       {!signedIn&&<ActionFeedback action={action} login />}
       {!signedIn&&error&&<p role="alert" className="error">{translateMessage(error)}</p>}
     </CollapsibleSegment>

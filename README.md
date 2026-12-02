@@ -26,6 +26,16 @@ De lijst- en datumsegmenten volgen gewone inhoudswijzigingen met dezelfde S-curv
 
 Voer vóór deployment `supabase/migrations/202612020002_text_limits.sql` uit, na `202612020001_bring.sql`. De drie evenementtools hanteren dezelfde limieten: titel 120, naam 60, keuze/item 120, toelichting per item 500 en algemene beschrijving 1.000 tekens. Wachtwoorden vallen niet onder deze wijziging.
 
+### Anonieme deelname
+
+Voer vóór deployment `supabase/migrations/202612020003_anonymous_participation.sql` uit, na `202612020002_text_limits.sql`. Dit voegt **Anonieme deelnemers** toe bij aanmaken en bewerken van de datumplanner, groepsstemming en meebrenglijst. Bestaande tools blijven standaard niet-anoniem; de migratie wist hun antwoorden niet.
+
+Deelnemers blijven aanmelden met hun eigen naam en wachtwoord. De server kent een vaste, willekeurige kleur-fruitnaam toe, bijvoorbeeld `Blue Orange`, die niet door de deelnemer aangepast kan worden. Overzichten, deelteksten en deelnemersbeheer gebruiken deze naam. Openbare deelnemerscodes staan los van de privésleutel die als wachtwoordsalt gebruikt wordt; een naam opzoeken onthult daardoor geen koppeling met een anonieme rij. Echte aanmeldnamen blijven in de afgeschermde database staan: dit is pseudonieme deelname binnen de groep, geen anonimiteit tegenover de databasebeheerder. Eerder gedeelde gegevens kunnen niet worden teruggehaald.
+
+Anonimiteit in- of uitschakelen vereist een bevestiging en wist in één transactie alle antwoorden of meebrengreserveringen. Datums, opties, items, deelnemers en wachtwoorden blijven behouden. Een gesloten tool heropent en een gekozen einddatum/keuze vervalt. Nieuwe openbare codes voorkomen koppeling aan oude rijen; open sessies halen hun nieuwe identiteit op. Oude stemverzoeken worden door een versiecontrole geweigerd. Gewoon titel of beschrijving bewerken verandert de toegewezen namen niet.
+
+Controleer deze flow met `tests/anonymous-browser.mjs` en `tests/planner-sql-local.mjs`. De browser gebruikt lokale HTTP-fixtures; de SQL-controle voert alle migraties en privacy-/resetcontroles uit op tijdelijke PostgreSQL. Er worden geen productiegegevens gewijzigd.
+
 De invoervelden begrenzen typen en plakken; formuliercontroles en databasetriggers blokkeren te lange nieuwe waarden ook buiten de interface. Een teller verschijnt vanaf 80%, met vooraf gereserveerde ruimte zodat velden niet verspringen. De browser en database tellen dezelfde UTF-16-eenheden als HTML `maxlength` (een teken buiten het basis-Unicodevlak, zoals veel emoji, telt als twee).
 
 Bestaande langere teksten worden niet herschreven of afgekapt. Ze kunnen ongewijzigd worden bewaard of ingekort, maar niet verder worden verlengd of op dezelfde te grote lengte vervangen. Bestaande langere deelnemers- en organisatornamen blijven bruikbaar om aan te melden; nieuwe namen mogen maximaal 60 tekens bevatten. `tests/text-limits-browser.mjs`, `tests/text-limits.test.mjs` en `supabase/tests/text-limits.sql` controleren deze grenzen en het behoud van bestaande gegevens.

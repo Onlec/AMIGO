@@ -13,9 +13,10 @@ import useCreationDraft from '../data/useCreationDraft.js';
 import {readBringDraft,saveBringDraft,clearBringDraft} from '../data/bringDraft.js';
 import DraftRecovery from './DraftRecovery.jsx';
 import ClearDraftButton from './ClearDraftButton.jsx';
+import AnonymousChoice from './AnonymousChoice.jsx';
 import ResizableSegment from './ResizableSegment.jsx';
 
-const empty=()=>({title:'',description:'',organizerName:'',items:[]});
+const empty=()=>({title:'',description:'',organizerName:'',anonymous:false,items:[]});
 export default function CreateBringPage({onCreated}){
   const draft=useCreationDraft({empty,read:readBringDraft,save:saveBringDraft,clear:clearBringDraft});
   const {form,setForm}=draft;
@@ -50,7 +51,7 @@ export default function CreateBringPage({onCreated}){
     setPreparing(true);
     try{
       const id=crypto.randomUUID(),proof=await hashPassword(id,password),credentials=await voterSession(id,crypto.randomUUID(),password);
-      await action.run(id,'createPoll',{title:form.title.trim(),description:form.description.trim(),organizerName:form.organizerName.trim(),proof,voter:credentials.voter,voterProof:credentials.proof,
+      await action.run(id,'createPoll',{title:form.title.trim(),description:form.description.trim(),organizerName:form.organizerName.trim(),anonymous:form.anonymous,proof,voter:credentials.voter,voterProof:credentials.proof,
         items:form.items.map(item=>({...item,label:item.label.trim(),description:item.description.trim(),quantity:Number(item.quantity)}))},result=>created(result,{id}));
     }finally{setPreparing(false);}
   }
@@ -64,6 +65,7 @@ export default function CreateBringPage({onCreated}){
       <fieldset className="create-planner-organizer" disabled={locked}><legend>{t('create.organizer')}</legend><div className="planner-fields">
         <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} error={errors.organizerName} onChange={e=>change('organizerName',e.target.value)}/>
         <PlannerField id="create-password" label={t('bring.password')} type="password" autoComplete="new-password" help="bring.passwordHelp" value={password} error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}}/>
+        <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
       </div></fieldset>
       <ResizableSegment ref={resizeSegment} title={t('bring.itemsSection')} disabled={locked} id="bring-items" tabIndex={-1}>
         <BringFields key={draft.revision} items={form.items} disabled={locked} invalid={Boolean(errors.items)} onChange={value=>change('items',value)}/>

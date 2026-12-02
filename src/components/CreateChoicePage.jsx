@@ -13,9 +13,10 @@ import ActionFeedback from './ActionFeedback.jsx';
 import useCreationDraft from '../data/useCreationDraft.js';
 import DraftRecovery from './DraftRecovery.jsx';
 import ClearDraftButton from './ClearDraftButton.jsx';
+import AnonymousChoice from './AnonymousChoice.jsx';
 import ResizableSegment from './ResizableSegment.jsx';
 
-const empty=()=>({title:'',description:'',organizerName:'',participating:true,options:[]});
+const empty=()=>({title:'',description:'',organizerName:'',anonymous:false,participating:true,options:[]});
 export default function CreateChoicePage({onCreated}){
   const draft=useCreationDraft({empty,read:readChoiceDraft,save:saveChoiceDraft,clear:clearChoiceDraft});
   const {form,setForm}=draft;
@@ -55,7 +56,7 @@ export default function CreateChoicePage({onCreated}){
     try{
       const id=crypto.randomUUID(),proof=await hashPassword(id,password);
       const credentials=form.participating?await voterSession(id,crypto.randomUUID(),password):null;
-      await action.run(id,'createPoll',{title:form.title.trim(),description:form.description.trim(),organizerName:form.organizerName.trim(),proof,
+      await action.run(id,'createPoll',{title:form.title.trim(),description:form.description.trim(),organizerName:form.organizerName.trim(),anonymous:form.anonymous,proof,
         options:form.options.map(option=>({...option,label:option.label.trim(),description:option.description.trim()})),
         ...(credentials&&{voter:credentials.voter,voterProof:credentials.proof})},result=>created(result,{id}));
     }finally{setPreparing(false);}
@@ -71,6 +72,7 @@ export default function CreateChoicePage({onCreated}){
         <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName} />
         <PlannerField id="create-password" label={t('group.password')} type="password" autoComplete="new-password" value={password} help="group.passwordHelp" error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}} />
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)}/>{t('create.participate')}</label>
+        <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
       </div></fieldset>
       <ResizableSegment ref={resizeSegment} title={t('group.optionsSection')} disabled={locked} id="choice-options" tabIndex={-1}>
         <ChoiceFields key={draft.revision} options={form.options} onChange={value=>change('options',value)} disabled={locked} invalid={errors.options==='group.optionRequired'}/>

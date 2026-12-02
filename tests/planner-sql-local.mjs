@@ -99,6 +99,9 @@ try {
   try { await database.exec(await readFile('supabase/tests/text-limits.sql','utf8')); }
   catch(error) { throw new Error('Text limit SQL regression failed',{cause:error}); }
   console.log('PASS: text boundaries across all three tools, Unicode, new participant names, preserved existing long text and atomic rejection.');
+  try { await database.exec(await readFile('supabase/tests/anonymous.sql','utf8')); }
+  catch(error) { throw new Error('Anonymous participation SQL regression failed',{cause:error}); }
+  console.log('PASS: all tools protect real names and credential salts, preserve login, clear answers atomically, reject stale writes, and recover anonymous receipts.');
   await database.exec(`
     select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
     select public.amigo_apply('aaaaaaaa-1111-4111-8111-111111111111',gen_random_uuid(),'createPoll',

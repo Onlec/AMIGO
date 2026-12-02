@@ -1,9 +1,11 @@
 // HTTP contract fixture. Real permissions/transactions are checked in PostgreSQL tests.
+import {anonymityFixture} from './anonymity.mjs';
 import { createServer } from 'node:http';
 export async function createPlannerBackend(tool='planner') {
   const choice=tool==='group-vote';
   const user='aaaaaaaa-1111-4111-8111-111111111111';
   const state={polls:new Map(),receipts:new Map(),requests:[],votes:[],holdKind:null,releases:[],loseOnce:null,roles:new Map(),credentials:new Map()};
+  const anonymity=anonymityFixture(state);
   const server=createServer(async(req,res)=>{
     res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Content-Type','application/json');
     if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
@@ -16,15 +18,17 @@ export async function createPlannerBackend(tool='planner') {
     }
     let raw='';for await(const chunk of req)raw+=chunk;const input=raw?JSON.parse(raw):{};
     const {p,operation,kind,body={}}=input;
-    const snapshot=()=>{const poll=state.polls.get(p);return poll?{...structuredClone(poll),organizer:state.roles.get(p)||false}:null;};
+    const generic=anonymity.rpc(path,input);if(generic){send(generic.data);return;}
+    const snapshot=()=>{const poll=state.polls.get(p);return anonymity.snapshot(p,poll?{...structuredClone(poll),organizer:state.roles.get(p)||false}:null);};
     if(path.endsWith('/amigo_read')){send(snapshot());return;}
     if(path.endsWith('/amigo_lock_organizer')){state.roles.set(p,false);send(null);return;}
     if(path.endsWith('/amigo_action_status')){
-      const receipt=state.receipts.get(p+operation);send(receipt?{accepted:true,poll:snapshot(),session:receipt.session}: {accepted:false});return;
+      const receipt=state.receipts.get(p+operation);send(receipt?{accepted:true,poll:snapshot(),session:anonymity.identity(p,receipt.session)}: {accepted:false});return;
     }
     if(path.endsWith('/amigo_action')){
       const receipt=state.receipts.get(p+operation);
-      if(receipt){send({accepted:true,poll:snapshot(),session:receipt.session});return;}
+      if(receipt){send({accepted:true,poll:snapshot(),session:anonymity.identity(p,receipt.session)});return;}
+      try{anonymity.before(input);}catch(error){fail(error.message);return;}
       state.requests.push(input);
       if(state.holdKind===kind)await new Promise(resolve=>state.releases.push(resolve));
       let identity=null;
@@ -75,11 +79,13 @@ export async function createPlannerBackend(tool='planner') {
       }else if(kind==='close'){poll.status='closed';poll.finalDateId=body.day;if(choice)poll.finalOptionId=body.option;
       }else if(kind==='reopen'){poll.status='open';poll.finalDateId=null;if(choice)poll.finalOptionId=null;
       }else if(kind==='removeVoter'){delete poll.votes[body.voter];}
+      anonymity.after(input);
       state.receipts.set(p+operation,{session:identity});
       if(state.loseOnce===kind){state.loseOnce=null;fail('Accepted but response lost',503);return;}
-      send({accepted:true,poll:snapshot(),session:identity});return;
+      send({accepted:true,poll:snapshot(),session:anonymity.identity(p,identity)});return;
     }
     if(path.endsWith('/amigo_submit_ballot')){
+      try{anonymity.before({...input,kind:'ballot'});}catch(error){fail(error.message);return;}
       const poll=state.polls.get(p);
       if(!poll||poll.status!=='open'){fail('De prikker is gesloten of verwijderd.');return;}
       state.votes.push(input);const person=poll.votes[body.voter];

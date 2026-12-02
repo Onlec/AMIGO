@@ -1,8 +1,10 @@
 // HTTP contract fixture; PostgreSQL tests enforce the actual transaction/permission rules.
+import {anonymityFixture} from './anonymity.mjs';
 import {createServer} from 'node:http';
 export async function createBringBackend(){
   const user='aaaaaaaa-1111-4111-8111-111111111111';
   const state={polls:new Map(),credentials:new Map(),roles:new Map(),receipts:new Map(),requests:[],loseOnce:null};
+  const anonymity=anonymityFixture(state);
   const server=createServer(async(req,res)=>{
     res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Content-Type','application/json');
     if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
@@ -15,14 +17,16 @@ export async function createBringBackend(){
     }
     let raw='';for await(const chunk of req)raw+=chunk;
     const input=raw?JSON.parse(raw):{}, {p,operation,kind,body={}}=input;
-    const snapshot=()=>{const poll=state.polls.get(p);return poll?{...structuredClone(poll),organizer:state.roles.get(p)||false}:null;};
-    const receipt=()=>{const found=state.receipts.get(p+operation);return found?{accepted:true,poll:snapshot(),session:found.session?{...found.session,organizer:state.roles.get(p)||false}:null}:{accepted:false};};
+    const generic=anonymity.rpc(path,input);if(generic){send(generic.data);return;}
+    const snapshot=()=>{const poll=state.polls.get(p);return anonymity.snapshot(p,poll?{...structuredClone(poll),organizer:state.roles.get(p)||false}:null);};
+    const receipt=()=>{const found=state.receipts.get(p+operation);return found?{accepted:true,poll:snapshot(),session:anonymity.identity(p,found.session?{...found.session,organizer:state.roles.get(p)||false}:null)}:{accepted:false};};
     if(path.endsWith('/amigo_bring_read')){send(snapshot());return;}
     if(path.endsWith('/amigo_bring_lock_organizer')){state.roles.set(p,false);send(null);return;}
     if(path.endsWith('/amigo_bring_action_status')){send(receipt());return;}
     if(!path.endsWith('/amigo_bring_action')){fail('Unknown fixture endpoint',404);return;}
     if(state.receipts.has(p+operation)){send(receipt());return;}
-    state.requests.push(input);
+    try{anonymity.before(input);}catch(error){fail(error.message);return;}
+      state.requests.push(input);
     let identity=null;
     const poll=state.polls.get(p),credentials=state.credentials.get(p);
     if(kind==='createPoll'){
@@ -57,7 +61,8 @@ export async function createBringBackend(){
       else if(kind==='removeVoter'){delete poll.votes[body.voter];delete poll.claims[body.voter];}
       else {fail('Onbekende wijziging.');return;}
     }
-    state.receipts.set(p+operation,{session:identity});
+    anonymity.after(input);
+      state.receipts.set(p+operation,{session:identity});
     if(state.loseOnce===kind){state.loseOnce=null;fail('Accepted but response lost',503);return;}
     send(receipt());
   });

@@ -30,7 +30,7 @@ end $$;
 
 do $$ begin
   assert not has_schema_privilege('authenticated','amigo','usage');
-  assert has_function_privilege('authenticated','public.amigo_sign_in(uuid,uuid,jsonb)','execute');
+  assert not has_function_privilege('authenticated','public.amigo_sign_in(uuid,uuid,jsonb)','execute');
   assert not has_function_privilege('anon','public.amigo_sign_in(uuid,uuid,jsonb)','execute');
   assert not has_function_privilege('authenticated','amigo.delete_inactive_polls()','execute');
   assert not has_function_privilege('anon','amigo.delete_inactive_polls()','execute');
