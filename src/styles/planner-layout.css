@@ -57,7 +57,7 @@
 .home-page .home-index-body { display: grid; grid-template-columns: minmax(0, 1fr); }
 .home-page .home-selection-dock { grid-column: 1; grid-row: 2; }
 .home-page .home-index-panel .ctl { display: grid; grid-template-columns: minmax(44px, 1fr) minmax(128px, 1.3fr) minmax(44px, 1fr); border-top-width: 1px; }
-.home-page .home-index-panel .ctl button { height: calc(var(--home-control-row-height) - 1px); min-height: 0; }
+.home-page .home-index-panel .ctl button { height: var(--home-control-row-height); min-height: 0; }
 .home-page .home-index-panel .ctl #open,
 .home-page .home-index-panel .ctl #nx { border-left: 1px solid var(--ink); }
 .home-page .home-start-mobile { display: none; }

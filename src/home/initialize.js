@@ -8,7 +8,7 @@ var RM=matchMedia('(prefers-reduced-motion:reduce)').matches,$=function(s){retur
 function getTools(){return HOME_TOOLS.map(tool=>[translate(tool.name),translate(tool.description),null,tool.id,tool.route]);}
 var T=getTools();
 var n=T.length,SL=[0,1,2,1],CX=180,H=190,W=160,CH=103,D=61,WN=W*1.135,TH=7,TL=4.7;
-var sv=$('#sv'),pos=0,vel=0,tw=null,drag=null,run=false,cur=-1,selectionTarget=null;
+var sv=$('#sv'),pos=0,vel=0,tw=null,drag=null,run=false,cur=-1,selectionTarget=null,listClickSelection=null;
 function wrap(x){return((x+n/2)%n+n)%n-n/2}
 function idx(){return((Math.round(pos)%n)+n)%n}
 function f(x){return Math.round(x*10)/10}
@@ -100,7 +100,7 @@ function render(){
    met een kritisch gedempte veer. De snelheid blijft behouden, dus er is nooit een stilstand vlak voor het eindpunt. */
 var tg=pos,last=0,wt=null,OM=12;
 function kick(){if(!run){run=true;last=performance.now();schedule(loop)}}
-function goTo(v,target=null){selectionTarget=target;tg=v;kick()}
+function goTo(v,target=null){listClickSelection=null;selectionTarget=target;tg=v;kick()}
 function goIdx(i,fromList=false){var r=Math.round(tg);goTo(r+wrap(i-r),fromList?i:null);if(fromList)render()}
 function loop(t){
   var dt=Math.min(.033,(t-last)/1000);last=t;
@@ -111,12 +111,13 @@ function loop(t){
 var acc=0,at=null;
 /* Eén klik van het scrollwiel = precies één kaart. Een trackpad (kleine deltas) telt op tot een kaart. */
 sv.addEventListener('wheel',function(e){e.preventDefault();
+  listClickSelection=null;
   selectionTarget=null;
   var dy=e.deltaY,r=Math.round(tg);
   if(e.deltaMode===1||Math.abs(dy)>=50){acc=0;if(dy)goTo(r+(dy>0?1:-1));return}
   acc+=dy;clearTimeout(at);at=setTimeout(function(){acc=0},250);
   var k=Math.trunc(acc/60);if(k){k=Math.max(-2,Math.min(2,k));acc-=k*60;goTo(r+k)}},{passive:false});
-sv.addEventListener('pointerdown',function(e){if(e.button>0)return;selectionTarget=null;clearTimeout(wt);vel=0;tg=pos;drag={y:e.clientY,p:pos,moved:false,id:e.pointerId,t:performance.now(),v:0};kick()});
+sv.addEventListener('pointerdown',function(e){if(e.button>0)return;listClickSelection=null;selectionTarget=null;clearTimeout(wt);vel=0;tg=pos;drag={y:e.clientY,p:pos,moved:false,id:e.pointerId,t:performance.now(),v:0};kick()});
 sv.addEventListener('pointermove',function(e){if(!drag)return;var dy=e.clientY-drag.y;
   if(Math.abs(dy)>5&&!drag.moved){drag.moved=true;try{sv.setPointerCapture(drag.id)}catch(x){}}
   var np=drag.p+dy/52,now=performance.now(),dtm=(now-drag.t)/1000;
@@ -158,9 +159,9 @@ function fitDirectoryRows(){
   directoryBody.classList.add('home-directory__body--measure');
   const naturalHeight=Math.max(...rows.map(row=>row.getBoundingClientRect().height));
   directoryBody.classList.remove('home-directory__body--measure');
-  // The left column includes one control row. Solve its height together with
-  // the list rows so both columns align without an observer feedback loop.
-  const space=$('.frame').getBoundingClientRect().height-$('.home-chosen').getBoundingClientRect().height;
+  // Match each control button to a complete list row, including its separator.
+  // Include the control bar's top border when fitting whole rows on the right.
+  const space=$('.frame').getBoundingClientRect().height-$('.home-chosen').getBoundingClientRect().height+1;
   const count=Math.max(1,Math.floor(space/naturalHeight));
   const rowHeight=space>0?space/count:naturalHeight;
   directoryBody.style.setProperty('--home-list-row-height',rowHeight+'px');
@@ -178,7 +179,9 @@ function renderGrid(){
     });
   $('#grid').innerHTML=g;updateSelection();fitDirectoryRows();
   for(const button of root.querySelectorAll('button[data-tool-index]'))button.onclick=function(){
-    goIdx(+button.dataset.toolIndex,true);
+    const selected=+button.dataset.toolIndex;
+    if(listClickSelection===selected&&cur===selected){openTool(selected);return;}
+    goIdx(selected,true);listClickSelection=selected;
   };
 }
 renderGrid();

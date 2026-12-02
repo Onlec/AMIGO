@@ -75,6 +75,25 @@ await withBrowser(async ({command, evaluate, origin, errors}) => {
   assert.equal(await evaluate("document.querySelectorAll('#rd').length"),1);
   await evaluate("document.querySelector('#sv').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))");
   await until(()=>evaluate("document.querySelector('.choice-fields')!==null"));
+  for(const width of [390,768,1440]){
+    await viewport(width);await home();
+    await evaluate("document.querySelector('[data-tool-index=\"0\"]').click()");
+    assert.equal(await evaluate('location.search'),'','first click on the default selected tool only confirms selection');
+    await evaluate("document.querySelector('[data-tool-index=\"1\"]').click();document.querySelector('[data-tool-index=\"0\"]').click()");
+    assert.equal(await evaluate('location.search'),'','returning to another tool requires a new selection click');
+    await evaluate("document.querySelector('#nx').click();document.querySelector('#pv').click();document.querySelector('[data-tool-index=\"0\"]').click()");
+    assert.equal(await evaluate('location.search'),'','rotary navigation resets the list shortcut');
+    await pause(750);
+    await evaluate("document.querySelector('[data-tool-index=\"0\"]').click()");
+    await until(()=>evaluate("location.search==='?page=planner'&&document.querySelector('.calendar')!==null"));
+    await home();
+    const point=await evaluate("(async()=>{const row=document.querySelector('[data-tool-index=\"1\"]');row.scrollIntoView({block:'center',behavior:'instant'});await new Promise(requestAnimationFrame);const bounds=row.getBoundingClientRect();return {x:bounds.left+bounds.width/2,y:bounds.top+bounds.height/2};})()");
+    for(const clickCount of [1,2]){
+      await command('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount,...point});
+      await command('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount,...point});
+    }
+    await until(()=>evaluate("location.search==='?page=group-vote'&&document.querySelector('.choice-fields')!==null"));
+  }
   assert.deepEqual(errors,[]);
-  console.log('PASS: fixed selection summary, all 15 tools remain in order with selection marking, preserved focus, bounded mobile sticky group and explicit Open.');
+  console.log('PASS: fixed summary and sticky group, stable 15-tool list, explicit Open, first-click selection, delayed second-click opening and native double-click on mobile/tablet/desktop.');
 });
