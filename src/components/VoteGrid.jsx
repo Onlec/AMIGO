@@ -10,7 +10,7 @@ function sortDateEntries(dates) {
 // Alleen-lezen overzicht van wie wat stemde. Het aanpassen van je eigen stem
 // gebeurt via <VoteCalendar>; `canManage` (enkel waar voor de ontgrendelde
 // organisator in de bewerkmodus) voegt een kolom toe om deelnemers te verwijderen.
-export default function VoteGrid({ dates, votes, currentVoterId, finalDateId, canManage, onRemoveVoter, tool='planner' }) {
+export default function VoteGrid({ dates, votes, currentVoterId, finalDateId, canManage, onRemoveVoter, tool='planner',votingMode='standard' }) {
   const [removing,setRemoving]=useState(null);
   const dateEntries = tool==='planner'?sortDateEntries(dates):Object.entries(dates).sort((a,b)=>a[1].position-b[1].position);
   const voterEntries = Object.entries(votes);
@@ -41,7 +41,8 @@ export default function VoteGrid({ dates, votes, currentVoterId, finalDateId, ca
               </td>
               {dateEntries.map(([dateId]) => {
                 const value = myVotes[dateId] || 'none';
-                const label = value === 'none' ? t('vote.unanswered') : voteLabel(value);
+                const selection=tool==='group-vote'&&['multiple','single'].includes(votingMode);
+                const label = selection?t(value==='yes'?'group.selected':'group.notSelected'):value === 'none' ? t('vote.unanswered') : voteLabel(value);
                 return <td key={dateId} className={dateId === finalDateId ? 'chosen-column' : undefined}>
                   <span role="img" aria-label={label} title={label}>{VOTE_ICONS[value]}</span>
                 </td>;

@@ -14,7 +14,7 @@ import CharacterCount from './CharacterCount.jsx';
 import {TEXT_LIMITS,textLimitError} from '../utils/textLimits.js';
 
 const normalize=name=>name.trim().toLowerCase();
-export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false, organizerName='', anonymous=false, anonymityRevision=0 }) {
+export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false, organizerName='', anonymous=false, anonymityRevision=0, votingRevision=0 }) {
   const [name,setName]=useState(session?.name||'');
   const [password,setPassword]=useState('');
   const [preparing,setPreparing]=useState(false);
@@ -63,16 +63,18 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
       });
     }catch(err){setError(errorMessage(err));}finally{setPreparing(false);}
   }
-  async function castVote(day,value){
+  async function castVote(day,value,ballot){
     if(!votingSignedIn||!votingOpen||readOnly||votePending.current)return;
     if(connection!=='ready')return setError(message('vote.connectionRequired'));
     setError('');setFeedback(null);setSaving(true);votePending.current=true;clearTimeout(timer.current);
     timer.current=setTimeout(()=>setFeedback({day,phase:'saving'}),300);
     try{
-      await submitVote(pollId,{voter:session.voter,publicVoter:displayedVoter(session),proof:session.proof,expectedAnonymityRevision:session.anonymityRevision||0,changes:{[day]:value},...(tool==='planner'?{expectedTimes:{[day]:dates[day].time||''}}:{expectedRevisions:{[day]:dates[day].revision}})},tool);
+      const changes=ballot||{[day]:value};
+      await submitVote(pollId,{voter:session.voter,publicVoter:displayedVoter(session),proof:session.proof,expectedAnonymityRevision:session.anonymityRevision||0,changes,...(tool==='planner'?{expectedTimes:{[day]:dates[day].time||''}}:{expectedVotingRevision:votingRevision,expectedRevisions:Object.fromEntries(Object.keys(changes).map(id=>[id,dates[id]?.revision]))})},tool);
       clearTimeout(timer.current);setFeedback({day,phase:'saved'});
       timer.current=setTimeout(()=>setFeedback(null),2500);
-    }catch(err){clearTimeout(timer.current);setFeedback(null);setError(errorMessage(err));}
+      return true;
+    }catch(err){clearTimeout(timer.current);setFeedback(null);setError(errorMessage(err));return false;}
     finally{votePending.current=false;setSaving(false);}
   }
   return <div className="form">
@@ -99,7 +101,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     <div ref={availability} className="voter-availability" data-open={availabilityOpen}>
       <CollapsibleSegment title={t(sectionKey||(tool==='planner'?'vote.section':'group.voteSection'))} open={availabilityOpen}>
         <div className="voter-ballot" role="region" aria-label={t(ballotLabelKey||(tool==='planner'?'vote.availability':'group.preferences'))} tabIndex={-1} aria-busy={saving||connection==='checking'||undefined}>
-          <Ballot key={session?.voter||'guest'} dates={dates} myVotes={myVotes} onVote={castVote} feedback={feedback} remaining={remaining}
+          <Ballot key={(session?.voter||'guest')+(tool==='group-vote'?':'+votingRevision+':'+anonymityRevision+':'+JSON.stringify(Object.entries(dates).map(([id,option])=>[id,option.revision])):'')} dates={dates} myVotes={myVotes} onVote={castVote} feedback={feedback} remaining={remaining}
             {...ballotProps} disabled={readOnly||connection!=='ready'||saving||ballotProps.disabled} />
         </div>
         {feedback&&<span className="sr-only" role="status">{t(feedback.phase==='saving'?'action.saving':'vote.saved')}</span>}

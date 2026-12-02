@@ -102,6 +102,12 @@ try {
   try { await database.exec(await readFile('supabase/tests/anonymous.sql','utf8')); }
   catch(error) { throw new Error('Anonymous participation SQL regression failed',{cause:error}); }
   console.log('PASS: all tools protect real names and credential salts, preserve login, clear answers atomically, reject stale writes, and recover anonymous receipts.');
+  try { await database.exec(await readFile('supabase/tests/group-voting-modes.sql','utf8')); }
+  catch(error) { throw new Error('Group voting modes SQL regression failed',{cause:error}); }
+  console.log('PASS: voting formats enforce multiple/single selections, atomic resets, private identities, stale-request rejection, rollback, reopening and idempotent recovery.');
+  try { await database.exec(await readFile('supabase/tests/required-group-answers.sql','utf8')); }
+  catch(error) { throw new Error('Required group answers SQL regression failed',{cause:error}); }
+  console.log('PASS: yes/no and mandatory rating ballots reject partial/blank answers, save atomically, invalidate incomplete option edits and preserve complete ballots.');
   await database.exec(`
     select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
     select public.amigo_apply('aaaaaaaa-1111-4111-8111-111111111111',gen_random_uuid(),'createPoll',

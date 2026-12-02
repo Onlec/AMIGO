@@ -6,7 +6,7 @@ await withBrowser(async({command,evaluate,origin,errors})=>{
   const navigate=path=>command('Page.navigate',{url:origin+path});
   const input=(selector,value)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   const check=async(field,help,segment)=>{
-    await until(()=>evaluate(`(()=>{const root=document.querySelector('${segment}'),body=root.querySelector('.collapsible-segment__body'),content=root.querySelector('.collapsible-segment__content');return !body||Math.abs(body.getBoundingClientRect().height-content.getBoundingClientRect().height)<.5;})()`));
+    await until(()=>evaluate(`(()=>{const root=document.querySelector('${segment}'),body=root.querySelector('.collapsible-segment__body'),content=root.querySelector('.collapsible-segment__content');return [...document.querySelectorAll('.collapsible-segment__body')].every(node=>!node.getAnimations().some(animation=>['running','pending'].includes(animation.playState)))&&(!body||Math.abs(body.getBoundingClientRect().height-content.getBoundingClientRect().height)<.5);})()`));
     const result=await evaluate(`(async()=>{
       const field=document.querySelector('${field}'),help=document.querySelector('${help}'),root=document.querySelector('${segment}');
       const measure=()=>[root.getBoundingClientRect().height,field.getBoundingClientRect().top,field.getBoundingClientRect().height];

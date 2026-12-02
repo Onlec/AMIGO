@@ -58,15 +58,15 @@ export default function CreateBringPage({onCreated}){
   return <main className="page planner-page choice-page bring-page">
     <div className="lab eyebrow">{t('bring.eyebrow')}</div><h1>{t('bring.createTitle')}</h1>
     {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
-      <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
+      <ResizableSegment className="create-planner-settings" disabled={locked} title={t('create.settings')}><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} error={errors.title} onChange={e=>change('title',e.target.value)}/>
         <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)}/>
-      </div></fieldset>
-      <fieldset className="create-planner-organizer" disabled={locked}><legend>{t('create.organizer')}</legend><div className="planner-fields">
+      </div></ResizableSegment>
+      <ResizableSegment className="create-planner-organizer" disabled={locked} title={t('create.organizer')}><div className="planner-fields">
         <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} error={errors.organizerName} onChange={e=>change('organizerName',e.target.value)}/>
         <PlannerField id="create-password" label={t('bring.password')} type="password" autoComplete="new-password" help="bring.passwordHelp" value={password} error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}}/>
         <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
-      </div></fieldset>
+      </div></ResizableSegment>
       <ResizableSegment ref={resizeSegment} title={t('bring.itemsSection')} disabled={locked} id="bring-items" tabIndex={-1}>
         <BringFields key={draft.revision} items={form.items} disabled={locked} invalid={Boolean(errors.items)} onChange={value=>change('items',value)}/>
         {errors.items&&<p className="error" role="alert">{t(errors.items)}</p>}

@@ -9,6 +9,7 @@ import {validChoices} from '../utils/choices.js';
 import {toolLink} from '../tools.js';
 import PlannerField from './PlannerField.jsx';
 import ChoiceFields from './ChoiceFields.jsx';
+import ChoiceModeField from './ChoiceModeField.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
 import useCreationDraft from '../data/useCreationDraft.js';
 import DraftRecovery from './DraftRecovery.jsx';
@@ -16,7 +17,7 @@ import ClearDraftButton from './ClearDraftButton.jsx';
 import AnonymousChoice from './AnonymousChoice.jsx';
 import ResizableSegment from './ResizableSegment.jsx';
 
-const empty=()=>({title:'',description:'',organizerName:'',anonymous:false,participating:true,options:[]});
+const empty=()=>({title:'',description:'',organizerName:'',anonymous:false,participating:true,votingMode:'standard',requireAll:false,options:[]});
 export default function CreateChoicePage({onCreated}){
   const draft=useCreationDraft({empty,read:readChoiceDraft,save:saveChoiceDraft,clear:clearChoiceDraft});
   const {form,setForm}=draft;
@@ -56,7 +57,7 @@ export default function CreateChoicePage({onCreated}){
     try{
       const id=crypto.randomUUID(),proof=await hashPassword(id,password);
       const credentials=form.participating?await voterSession(id,crypto.randomUUID(),password):null;
-      await action.run(id,'createPoll',{title:form.title.trim(),description:form.description.trim(),organizerName:form.organizerName.trim(),anonymous:form.anonymous,proof,
+      await action.run(id,'createPoll',{title:form.title.trim(),description:form.description.trim(),organizerName:form.organizerName.trim(),anonymous:form.anonymous,votingMode:form.votingMode,requireAll:form.requireAll,proof,
         options:form.options.map(option=>({...option,label:option.label.trim(),description:option.description.trim()})),
         ...(credentials&&{voter:credentials.voter,voterProof:credentials.proof})},result=>created(result,{id}));
     }finally{setPreparing(false);}
@@ -64,17 +65,18 @@ export default function CreateChoicePage({onCreated}){
   return <main className="page planner-page choice-page">
     <div className="lab eyebrow">{t('group.eyebrow')}</div><h1>{t('group.createTitle')}</h1>
     {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
-      <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
+      <ResizableSegment className="create-planner-settings" disabled={locked} title={t('create.settings')}><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title} />
         <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
-      </div></fieldset>
-      <fieldset className="create-planner-organizer" disabled={locked}><legend>{t('create.organizer')}</legend><div className="planner-fields">
+      </div></ResizableSegment>
+      <ResizableSegment className="create-planner-organizer" disabled={locked} title={t('create.organizer')}><div className="planner-fields">
         <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName} />
         <PlannerField id="create-password" label={t('group.password')} type="password" autoComplete="new-password" value={password} help="group.passwordHelp" error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}} />
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)}/>{t('create.participate')}</label>
         <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
-      </div></fieldset>
+      </div></ResizableSegment>
       <ResizableSegment ref={resizeSegment} title={t('group.optionsSection')} disabled={locked} id="choice-options" tabIndex={-1}>
+        <ChoiceModeField value={form.votingMode} requireAll={form.requireAll} onRequireAll={value=>change('requireAll',value)} onChange={value=>{change('votingMode',value);if(!['standard','yes-no'].includes(value))change('requireAll',false);}} disabled={locked}/>
         <ChoiceFields key={draft.revision} options={form.options} onChange={value=>change('options',value)} disabled={locked} invalid={errors.options==='group.optionRequired'}/>
         {errors.options&&errors.options!=='group.optionRequired'&&<p className="error" role="alert">{t(errors.options)}</p>}
       </ResizableSegment>

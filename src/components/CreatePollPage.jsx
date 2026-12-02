@@ -90,12 +90,12 @@ export default function CreatePollPage({ onCreated }) {
   return <div className="page planner-page">
     <div className="lab eyebrow">{t('create.eyebrow')}</div><h1>{t('create.heading')}</h1>
     {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
-      <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
+      <ResizableSegment className="create-planner-settings" disabled={locked} title={t('create.settings')}><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title}
           onBlur={()=>{if(!form.title.trim())setErrors(current=>({...current,title:'validation.titleRequired'}));}} placeholder={t('create.exampleTitle')} />
         <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
-      </div></fieldset>
-      <fieldset className="create-planner-organizer" disabled={locked}><legend>{t('create.organizer')}</legend><div className="planner-fields">
+      </div></ResizableSegment>
+      <ResizableSegment className="create-planner-organizer" disabled={locked} title={t('create.organizer')}><div className="planner-fields">
         <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName}
           onBlur={()=>{if(!form.organizerName.trim())setErrors(current=>({...current,organizerName:'validation.organizerRequired'}));}} />
         <PlannerField id="create-password" label={t('login.plannerPassword')} type="password" autoComplete="new-password" value={password} help="login.organizerHelp" error={errors.password}
@@ -103,7 +103,7 @@ export default function CreatePollPage({ onCreated }) {
           onBlur={()=>{if(!password)setErrors(current=>({...current,password:'validation.organizerPassword'}));}} />
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)} />{t('create.participate')}</label>
         <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
-      </div></fieldset>
+      </div></ResizableSegment>
       <ResizableSegment ref={resizeSegment} title={t('create.dates')} disabled={locked} id="create-dates" tabIndex={-1}>
         <div className="create-planner-dates">
           <MonthCalendar key={draft.revision} renderDay={(day,number)=><button type="button" className={'calendar-day-button '+(form.selectedDates[day]?'is-selected':'')} aria-pressed={Boolean(form.selectedDates[day])} onClick={()=>toggleDate(day)}>{number}</button>} />

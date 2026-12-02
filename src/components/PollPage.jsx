@@ -225,12 +225,12 @@ export default function PollPage({ pollId, share, tool='planner' }) {
       )}
 
       <VoterForm pollId={pollId} dates={dates} participants={votes} organizerName={poll.organizerName||''}
-        anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing} tool={tool} {...(isChoice&&{Ballot:ChoiceCards})} />
+        anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing} tool={tool} {...(isChoice&&{Ballot:ChoiceCards,ballotProps:{votingMode:poll.votingMode||'standard',requireAll:Boolean(poll.requireAll)},votingRevision:poll.votingRevision||0})} />
 
       <div className="form poll-results">
         <CollapsibleSegment title={t('results.section')} open={hasDates && Boolean(hasVoters || storageError || notices.length)}>
           <div className="vote-grid-scroll" role="region" aria-label={t('results.heading')} tabIndex={0}>
-            <VoteGrid tool={tool}
+            <VoteGrid tool={tool} votingMode={poll.votingMode||'standard'}
               dates={dates}
               votes={votes}
               finalDateId={poll[finalKey]}
@@ -254,7 +254,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
             onCancel={() => changeMode('view')} />
         )}
         {mode === 'final' && (
-          <FinalPicker action={action} dates={dates} votes={votes} finalDateId={poll[finalKey]} onConfirm={confirmFinalDate}
+          <FinalPicker votingMode={poll.votingMode||'standard'} action={action} dates={dates} votes={votes} finalDateId={poll[finalKey]} onConfirm={confirmFinalDate}
             onCancel={() => changeMode('view')} />
         )}
       </OrganizerUnlock>

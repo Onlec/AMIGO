@@ -22,6 +22,22 @@ Een onvoltooide aanmaak wordt per tool lokaal bewaard, zonder wachtwoord. Bij te
 
 De lijst- en datumsegmenten volgen gewone inhoudswijzigingen met dezelfde S-curve voor de hoogte, zonder dicht te klappen. Bij bevestigd **Alles wissen** sluit het segment eerst, wisselt de inhoud en opent het opnieuw. De wisactie is meteen opgeslagen, ook als je tijdens de animatie weg navigeert. `node tests/segment-resize-browser.mjs` controleert beide bewegingen en de voorkeur voor verminderde animatie.
 
+### Stemvormen voor groepsstemmingen
+
+Voer voor **Ja / Nee** en **Alle opties beantwoorden verplicht** ook `supabase/migrations/202612020005_required_group_answers.sql` uit, na migratie `202612020004_group_voting_modes.sql`. Deze migratie bewaart bestaande steminstellingen en antwoorden; verplicht beantwoorden staat standaard uit.
+
+De verplichting is beschikbaar voor **Ja / Misschien / Nee** en **Ja / Nee**. Deelnemers kiezen hun antwoorden één voor één; zolang niet alles ingevuld is, blijft dat uitsluitend in het geheugen van de geopende pagina. De volledige stem wordt automatisch in één transactie opgeslagen zodra iedere optie beantwoord is. Een eerder ingevuld antwoord kan dan niet blanco gemaakt worden. Bij een mislukte opslag blijven de ingevulde antwoorden zichtbaar en kan de deelnemer expliciet opnieuw opslaan. Er is geen offline wachtrij of automatische herhaling van de stem.
+
+De verplichting wijzigen gebruikt dezelfde bevestiging en reset als een stemvormwijziging. Als een organisator opties toevoegt of wijzigt en daardoor een verplichte stem onvolledig wordt, vervalt die volledige stem; een overgebleven deel telt nooit mee. Alleen een optie verwijderen behoudt de overige antwoorden wanneer deze samen nog een volledige stem vormen. `tests/required-group-answers-browser.mjs` en `supabase/tests/required-group-answers.sql` controleren deze regels en het opnieuw opslaan.
+
+Voer vóór deployment `supabase/migrations/202612020004_group_voting_modes.sql` uit, na `202612020003_anonymous_participation.sql`. Bij aanmaken en bewerken kiest de organisator **Ja / Misschien / Nee**, **Meerdere keuzes** of **Eén keuze** uit een keuzelijst. Bestaande groepsstemmingen houden hun huidige stemvorm en antwoorden.
+
+Bij meerdere keuzes werken de opties als losse vinkvakjes. Bij één keuze vervangt een nieuwe selectie de vorige binnen dezelfde databasetransactie; de deelnemer kan de selectie ook wissen. Alles wordt direct online opgeslagen. Overzicht, aantallen bij het kiezen van de eindkeuze en deeltekst volgen de ingestelde stemvorm. Anonieme deelname blijft voor alle stemvormen bruikbaar.
+
+Een stemvorm wijzigen vereist een expliciete bevestiging, wist alle antwoorden en heropent de stemming. Keuzes, deelnemers, wachtwoorden en toegewezen anonieme namen blijven behouden. Een gekozen eindkeuze vervalt. Gewoon titel of beschrijving aanpassen behoudt de stemmen. Een versiecontrole weigert stem- en beheeropdrachten uit een verouderde stemvorm; een opnieuw opgevraagde opdrachtbevestiging wist geen latere stemmen.
+
+`tests/group-voting-modes-browser.mjs` controleert de bediening en responsive opmaak. `tests/planner-sql-local.mjs` voert ook `supabase/tests/group-voting-modes.sql` uit voor rechten, enkelvoudige/meervoudige keuzes, atomiciteit, heropenen, retries en oude verzoeken. Deze controles gebruiken geen productiegegevens.
+
 ### Tekenlimieten
 
 Voer vóór deployment `supabase/migrations/202612020002_text_limits.sql` uit, na `202612020001_bring.sql`. De drie evenementtools hanteren dezelfde limieten: titel 120, naam 60, keuze/item 120, toelichting per item 500 en algemene beschrijving 1.000 tekens. Wachtwoorden vallen niet onder deze wijziging.

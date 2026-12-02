@@ -23,6 +23,16 @@ await withBrowser(async({command,evaluate,origin,errors})=>{
     assert.ok(result.frames.every(frame=>frame.height>0&&frame.phase==='idle'&&frame.open==='true'&&frame.frame==='true'&&!frame.disabled),'ordinary resizing never closes or disables the segment');
     assert.ok(Math.abs(result.after-result.target)<1,'the segment settles on its content height: '+JSON.stringify({before:result.before,after:result.after,target:result.target}));
   }
+  // Creation details also resize smoothly, including the paired description on desktop.
+  for(const tool of ['planner','group-vote','bring'])for(const width of [390,1440]){
+    await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
+    await command('Page.navigate',{url:origin+'?page='+tool});
+    await until(()=>evaluate("document.querySelector('.create-planner-organizer .anonymous-choice input')!==null"));
+    await settled('.create-planner-organizer');
+    resize(await sample('.create-planner-organizer',"document.querySelector('.create-planner-organizer .anonymous-choice input').click()"),true);
+    if(width>=720)assert.equal(await evaluate("(()=>{const a=document.querySelector('.create-planner-settings').getBoundingClientRect(),b=document.querySelector('.create-planner-organizer').getBoundingClientRect(),description=document.querySelector('#create-description').getBoundingClientRect(),last=document.querySelector('.create-planner-organizer .planner-fields').lastElementChild.getBoundingClientRect();return Math.abs(a.bottom-b.bottom)<1&&Math.abs(description.bottom-last.bottom)<1;})()"),true,'paired frames and description stay aligned');
+    resize(await sample('.create-planner-organizer',"document.querySelector('.create-planner-organizer .anonymous-choice input').click()"),false);
+  }
   for(const tool of ['group-vote','bring'])for(const width of [390,1440]){
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
     await command('Page.navigate',{url:origin+'?page='+tool});
