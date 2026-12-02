@@ -24,7 +24,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await evaluate("document.querySelector('#create-password').focus()");
   assert.ok(await text('#create-password-help'));
   await evaluate('document.activeElement.blur()');
-  await until(()=>evaluate("getComputedStyle(document.querySelector('#create-password-help')).visibility==='hidden'"));
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('#create-password-help')).visibility"),'visible');
   await click('.calendar-cell[data-day] button');
   const day=await evaluate("document.querySelector('.calendar-cell .is-selected').closest('[data-day]').dataset.day");
   const second=await evaluate(`Array.from(document.querySelectorAll('.calendar-cell[data-day]')).map(node=>node.dataset.day).find(day=>day!==${JSON.stringify(day)})`);

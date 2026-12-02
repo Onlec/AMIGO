@@ -17,7 +17,7 @@ await withBrowser(async({command,evaluate,origin,errors})=>{
       field.blur();await nextFrame();await nextFrame();
       return {before,focused,after:measure(),hidden,visible,hiddenAfter:getComputedStyle(help).visibility,description};
     })()`);
-    assert.equal(result.hidden,'hidden');assert.equal(result.visible,'visible');assert.equal(result.hiddenAfter,'hidden');
+    assert.equal(result.hidden,'visible');assert.equal(result.visible,'visible');assert.equal(result.hiddenAfter,'visible');
     assert.equal(result.description,help.slice(1));
     assert.ok(result.before.every((value,index)=>Math.abs(value-result.focused[index])<1&&Math.abs(value-result.after[index])<1),'focus/blur preserves segment and field geometry');
   };
@@ -28,6 +28,7 @@ await withBrowser(async({command,evaluate,origin,errors})=>{
       await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
       await evaluate(`(async()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';await document.fonts.ready;})()`);
       await check('#create-password','#create-password-help','.create-planner-organizer');
+      if(width>=720)assert.equal(await evaluate("(()=>{const description=document.querySelector('#create-description').getBoundingClientRect(),last=document.querySelector('.create-planner-organizer .planner-fields').lastElementChild.getBoundingClientRect();return Math.abs(description.bottom-last.bottom)<1;})()"),true,`description aligns with the last organiser element/${tool}/${width}/${locale}/${theme}`);
     }
     const id=crypto.randomUUID(),option=crypto.randomUUID();
     await evaluate(`(async()=>{
@@ -44,5 +45,5 @@ await withBrowser(async({command,evaluate,origin,errors})=>{
     }
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: password help stays focus-only without moving organiser/login segments across three tools, both languages/themes and mobile/tablet/desktop.');
+  console.log('PASS: password help stays visible without moving organiser/login segments across three tools, both languages/themes and mobile/tablet/desktop.');
 });

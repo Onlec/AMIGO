@@ -16,14 +16,13 @@ const normalize=name=>name.trim().toLowerCase();
 export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false, organizerName='' }) {
   const [name,setName]=useState(session?.name||'');
   const [password,setPassword]=useState('');
-  const [help,setHelp]=useState(false);
   const [preparing,setPreparing]=useState(false);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState('');
   const [feedback,setFeedback]=useState(null);
   const segment=useRef(null),availability=useRef(null),votePending=useRef(false),timer=useRef(null);
   const action=usePlannerAction('login:'+pollId, result=>{
-    segment.current.transitionContent(()=>{onSelect(result.session);setName(result.session.name);setPassword('');setHelp(false);},
+    segment.current.transitionContent(()=>{onSelect(result.session);setName(result.session.name);setPassword('');},
       ()=>availability.current?.querySelector('.voter-ballot'));
   }, tool);
   const connection=useSyncExternalStore(useCallback(listener=>watchVoting(pollId,listener),[pollId]),useCallback(()=>votingStatus(pollId),[pollId]));
@@ -55,7 +54,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
       const organizerProof=await hashPassword(pollId,password);
       await action.run(pollId,'signIn',{...credentials,name:name.trim(),organizerProof},result=>{
         const verified={...result.session,...(result.session?.voter&&{proof:result.session.proof||credentials.proof})};
-        segment.current.transitionContent(()=>{onSelect(verified);setName(verified.name);setPassword('');setHelp(false);},
+        segment.current.transitionContent(()=>{onSelect(verified);setName(verified.name);setPassword('');},
           ()=>verified.voter&&votingOpen?availability.current?.querySelector('.voter-ballot'):document.querySelector('.voter-credentials button'));
       });
     }finally{setPreparing(false);}
@@ -80,13 +79,13 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
             {signedIn?<p>{t('login.signedIn')} <strong>{person?.name||session.name}</strong>{session.organizer?t('login.organizerSuffix'):''}.</p>:<>
               <label><span className="access-field-caption">{t('common.name')}<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/></span><input id="voter-name" autoComplete="username" value={name} maxLength={nameInputLimit} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} /></label>
               <label><span className="access-field-caption">{t('common.password')}</span><input id="voter-password" type="password" autoComplete="current-password" value={password}
-                aria-describedby={help?'voter-password-help':undefined} onFocus={()=>setHelp(true)} onBlur={()=>setHelp(false)} onChange={e=>{setPassword(e.target.value);setError('');action.clearError();}} /></label>
+                aria-describedby="voter-password-help" onChange={e=>{setPassword(e.target.value);setError('');action.clearError();}} /></label>
             </>}
           </div><div className="edit-actions access-actions">
             {signedIn?<button type="button" className="btn-secondary" disabled={saving||locked} onClick={reset}>{t('login.signOut')}</button>
               :<button type="submit" disabled={locked}>{locked?t('login.signingIn'):t('login.signIn')}</button>}
           </div></div>
-          {!signedIn&&<p id="voter-password-help" className="field-help" data-visible={help} aria-hidden={!help}>{t('login.passwordHelp')}</p>}
+          {!signedIn&&<p id="voter-password-help" className="field-help">{t('login.passwordHelp')}</p>}
         </fieldset>
       </form>
       {!signedIn&&<ActionFeedback action={action} login />}
