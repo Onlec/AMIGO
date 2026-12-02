@@ -31,11 +31,10 @@ await withBrowser(async ({command, evaluate, origin, errors}) => {
   })()`);
   assert.equal(trace[0].top, 0, 'button click does not immediately jump the list');
   assert.ok(trace.every(sample=>sample.joined),'tabs and cards share a continuous silhouette throughout the animation');
-  assert.ok(trace.filter(sample => sample.selected==='0').every(sample => sample.top===0), 'list waits for the selected card to change');
-  assert.equal(trace.find(sample => sample.top>0)?.selected, '14', 'selection changes before list movement starts');
-  assert.ok(new Set(trace.map(sample => sample.top)).size>3, 'list scrolls through intermediate positions');
+  assert.equal(trace.at(-1).selected,'14');
+  assert.ok(trace.every(sample => sample.top===0),'pinned selection changes without moving the remaining list');
   const visible = () => evaluate(`(() => {
-    const bounds=document.querySelector('.home-directory__body').getBoundingClientRect();
+    const bounds=document.querySelector('.home-chosen').getBoundingClientRect();
     const row=document.querySelector('[data-tool-index][aria-current=true], [data-tool-index][aria-pressed=true]').getBoundingClientRect();
     return row.top>=bounds.top-1 && row.bottom<=bounds.bottom+1;
   })()`);
@@ -53,5 +52,5 @@ await withBrowser(async ({command, evaluate, origin, errors}) => {
   // The compositor may commit its pending frame before the instant cancellation.
   assert.ok(stopped.positions.every(top => top===stopped.positions[0]), 'wheel input cancels any in-flight list scroll: '+JSON.stringify(stopped));
   assert.deepEqual(errors, []);
-  console.log('PASS: animated Previous/Next update selection before smoothly revealing it; rotary wheel input stops list following.');
+  console.log('PASS: rotary animation and hidden rear tab preserved; selection stays pinned while the remaining list stays stationary.');
 });

@@ -68,7 +68,7 @@ try {
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await command('Emulation.setLocaleOverride', {locale:'nl-BE'});
   await command('Page.navigate', { url: origin });
-  await until(() => evaluate("document.querySelectorAll('#grid [data-tool-index]').length === 15"));
+  await until(() => evaluate("document.querySelectorAll('[data-tool-index]').length === 15"));
   assert.equal(await evaluate('document.documentElement.lang'), 'en-GB');
   assert.equal(await evaluate("document.querySelector('.language-select').value"), 'en-GB');
   assert.equal(await evaluate("document.querySelectorAll('.language-select option').length"), 2);

@@ -8,7 +8,7 @@ var RM=matchMedia('(prefers-reduced-motion:reduce)').matches,$=function(s){retur
 function getTools(){return HOME_TOOLS.map(tool=>[translate(tool.name),translate(tool.description),null,tool.id,tool.route]);}
 var T=getTools();
 var n=T.length,SL=[0,1,2,1],CX=180,H=190,W=160,CH=103,D=61,WN=W*1.135,TH=7,TL=4.7;
-var sv=$('#sv'),pos=0,vel=0,tw=null,drag=null,run=false,cur=-1,selectionTarget=null,listDetailsEngaged=false;
+var sv=$('#sv'),pos=0,vel=0,tw=null,drag=null,run=false,cur=-1,selectionTarget=null;
 function wrap(x){return((x+n/2)%n+n)%n-n/2}
 function idx(){return((Math.round(pos)%n)+n)%n}
 function f(x){return Math.round(x*10)/10}
@@ -94,21 +94,14 @@ function render(){
   if(r!==cur){cur=r;$('#rn').textContent=String(r+1).padStart(2,'0')+' / '+n;$('#rd').textContent=T[r][1];
     $('#open').disabled=!T[r][4];
     $('#open').setAttribute('aria-label',translate('home.startTool',{tool:T[r][0]}));
-    $('#selected-tool-name').textContent=T[r][0];
     updateSelection();
     $('#live').textContent=translate('home.cardPosition',{name:T[r][0],position:r+1,total:n});}}
 /* Eén veermodel voor alle beweging: scrollen, slepen, toetsen en knoppen lopen allemaal naar een doel (tg)
    met een kritisch gedempte veer. De snelheid blijft behouden, dus er is nooit een stilstand vlak voor het eindpunt. */
-var tg=pos,last=0,wt=null,OM=12,followList=false;
+var tg=pos,last=0,wt=null,OM=12;
 function kick(){if(!run){run=true;last=performance.now();schedule(loop)}}
-function stopListFollow(){
-  if(!followList)return;
-  followList=false;
-  const list=$('.home-directory__body');
-  list.scrollTo({top:list.scrollTop,behavior:'instant'});
-}
-function goTo(v,fromButton=false,target=null){if(!fromButton)stopListFollow();followList=fromButton;selectionTarget=target;tg=v;kick()}
-function goIdx(i,fromList=false){var r=Math.round(tg);if(fromList)listDetailsEngaged=true;goTo(r+wrap(i-r),false,fromList?i:null);if(fromList){render();updateSelection()}}
+function goTo(v,target=null){selectionTarget=target;tg=v;kick()}
+function goIdx(i,fromList=false){var r=Math.round(tg);goTo(r+wrap(i-r),fromList?i:null);if(fromList)render()}
 function loop(t){
   var dt=Math.min(.033,(t-last)/1000);last=t;
   if(RM){pos=tg;vel=0}
@@ -119,12 +112,11 @@ var acc=0,at=null;
 /* Eén klik van het scrollwiel = precies één kaart. Een trackpad (kleine deltas) telt op tot een kaart. */
 sv.addEventListener('wheel',function(e){e.preventDefault();
   selectionTarget=null;
-  stopListFollow();
   var dy=e.deltaY,r=Math.round(tg);
   if(e.deltaMode===1||Math.abs(dy)>=50){acc=0;if(dy)goTo(r+(dy>0?1:-1));return}
   acc+=dy;clearTimeout(at);at=setTimeout(function(){acc=0},250);
   var k=Math.trunc(acc/60);if(k){k=Math.max(-2,Math.min(2,k));acc-=k*60;goTo(r+k)}},{passive:false});
-sv.addEventListener('pointerdown',function(e){if(e.button>0)return;selectionTarget=null;stopListFollow();clearTimeout(wt);vel=0;tg=pos;drag={y:e.clientY,p:pos,moved:false,id:e.pointerId,t:performance.now(),v:0};kick()});
+sv.addEventListener('pointerdown',function(e){if(e.button>0)return;selectionTarget=null;clearTimeout(wt);vel=0;tg=pos;drag={y:e.clientY,p:pos,moved:false,id:e.pointerId,t:performance.now(),v:0};kick()});
 sv.addEventListener('pointermove',function(e){if(!drag)return;var dy=e.clientY-drag.y;
   if(Math.abs(dy)>5&&!drag.moved){drag.moved=true;try{sv.setPointerCapture(drag.id)}catch(x){}}
   var np=drag.p+dy/52,now=performance.now(),dtm=(now-drag.t)/1000;
@@ -138,46 +130,41 @@ sv.addEventListener('keydown',function(e){var r=Math.round(tg);
   else if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();goTo(r+1)}
   else if(e.key==='Home'){e.preventDefault();goIdx(0)}else if(e.key==='End'){e.preventDefault();goIdx(n-1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();openTool(cur)}});
 function stepButton(direction){
-  stopListFollow();
-  const controls=$('.ctl');
-  if(!desktopIndex.matches&&controls.getBoundingClientRect().top<=(parseFloat(getComputedStyle(controls).top)||0)+1)listDetailsEngaged=true;
   const target=Math.round(tg)+direction;
-  goTo(target,true,(target%n+n)%n);render();
-}
-function revealSelectedTool(){
-  const list=$('.home-directory__body'),tool=root.querySelector('[data-tool-index="'+cur+'"]');
-  if(!desktopIndex.matches){if(listDetailsEngaged)tool.parentElement.scrollIntoView({block:'nearest',behavior:RM?'instant':'smooth'});return;}
-  const bounds=list.getBoundingClientRect(),row=tool.parentElement.getBoundingClientRect();
-  let top=list.scrollTop;
-  if(row.top<bounds.top)top+=row.top-bounds.top;
-  else if(row.bottom>bounds.bottom)top+=row.bottom-bounds.bottom;
-  if(top!==list.scrollTop)list.scrollTo({top,behavior:RM?'instant':'smooth'});
+  goTo(target,(target%n+n)%n);render();
 }
 $('#pv').onclick=function(){stepButton(-1)};$('#nx').onclick=function(){stepButton(1)};
 
 /* Direct selection and the rotary use the same selected tool. */
 function updateSelection(){
   const selected=cur<0?idx():cur;
-  for(const button of root.querySelectorAll('[data-tool-index]')){
-    const active=+button.dataset.toolIndex===selected,expanded=active&&listDetailsEngaged&&!desktopIndex.matches;
-    const detail=button.parentElement.querySelector('.home-tool-details');
-    button.setAttribute('aria-pressed',String(active));
-    button.setAttribute('aria-expanded',String(expanded));
-    button.setAttribute('aria-controls',desktopIndex.matches?'sv rd':detail.id);
-    button.parentElement.dataset.open=String(expanded);
-    detail.setAttribute('aria-hidden',String(!expanded));detail.inert=!expanded;
+  const tool=root.querySelector('[data-tool-index="'+selected+'"]');
+  const entry=tool.parentElement,previous=chosenSlot.firstElementChild;
+  const focused=document.activeElement,scrollTop=directoryBody.scrollTop;
+  if(previous&&previous!==entry){
+    previous.querySelector('.home-tool-option__name').removeAttribute('id');
+    const index=+previous.querySelector('[data-tool-index]').dataset.toolIndex;
+    const next=[...$('#grid').children].find(row=>+row.querySelector('[data-tool-index]').dataset.toolIndex>index);
+    $('#grid').insertBefore(previous,next||null);
   }
-  $('#open').setAttribute('aria-describedby',desktopIndex.matches||!listDetailsEngaged?'rd':'tool-details-'+T[selected][3]);
-  if(followList)revealSelectedTool();
+  if(entry.parentElement!==chosenSlot)chosenSlot.append(entry);
+  tool.querySelector('.home-tool-option__name').id='selected-tool-name';
+  for(const button of root.querySelectorAll('[data-tool-index]')){
+    const active=+button.dataset.toolIndex===selected;
+    button.setAttribute('aria-pressed',String(active));
+    button.setAttribute('aria-controls','sv rd');
+  }
+  fitDirectoryRows();directoryBody.scrollTop=scrollTop;
+  if(focused!==document.activeElement&&root.contains(focused))focused.focus({preventScroll:true});
 }
 const desktopIndex=matchMedia('(min-width:900px)');
 const directoryBody=$('.home-directory__body');
-directoryBody.addEventListener('wheel',stopListFollow,{passive:true});
+const chosenSlot=$('.home-chosen-slot');
 function fitDirectoryRows(){
   const scrollTop=directoryBody.scrollTop;
   directoryBody.style.removeProperty('--home-list-row-height');
   if(!desktopIndex.matches)return;
-  const rows=[...root.querySelectorAll('.home-tool-entry')];
+  const rows=[...directoryBody.querySelectorAll('.home-tool-entry')];
   if(!rows.length)return;
   directoryBody.classList.add('home-directory__body--measure');
   const naturalHeight=Math.max(...rows.map(row=>row.getBoundingClientRect().height));
@@ -189,14 +176,14 @@ function fitDirectoryRows(){
 }
 const directorySize=new ResizeObserver(fitDirectoryRows);
 directorySize.observe(directoryBody);
-function changeIndexLayout(){updateSelection();fitDirectoryRows();}
+function changeIndexLayout(){updateSelection();}
 desktopIndex.addEventListener('change',changeIndexLayout);
 function renderGrid(){
   var g='';
     T.forEach(function(t,i){
-      g+='<div class="home-tool-entry" role="listitem"><button type="button" class="home-tool-option" data-tool-index="'+i+'"><span class="home-tool-option__number" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><span class="home-tool-option__name">'+esc(t[0])+'</span><span class="home-tool-option__keywords">'+esc(translate('home.keywords.'+t[3]))+'</span></button><div class="home-tool-details" id="tool-details-'+t[3]+'" aria-hidden="true" inert><div><p>'+esc(t[1])+'</p></div></div></div>';
+      g+='<div class="home-tool-entry" role="listitem"><button type="button" class="home-tool-option" data-tool-index="'+i+'"><span class="home-tool-option__number" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><span class="home-tool-option__name">'+esc(t[0])+'</span><span class="home-tool-option__keywords">'+esc(translate('home.keywords.'+t[3]))+'</span></button></div>';
     });
-  $('#grid').innerHTML=g;updateSelection();fitDirectoryRows();
+  chosenSlot.replaceChildren();$('#grid').innerHTML=g;updateSelection();
   for(const button of root.querySelectorAll('button[data-tool-index]'))button.onclick=function(){
     goIdx(+button.dataset.toolIndex,true);
   };
