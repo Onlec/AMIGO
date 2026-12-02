@@ -48,7 +48,7 @@ export default function App() {
 
   return (
     <>
-      <SiteHeader tool={route.tool} />
+      <SiteHeader />
       {route.name === 'bring' && <CreateBringPage onCreated={showShare} />}
       {route.name === 'bring-list' && <BringPage key={route.pollId} pollId={route.pollId} share={route.share} />}
       {route.name === 'poll' && <PollPage key={route.tool+route.pollId} tool={route.tool} pollId={route.pollId} share={route.share} />}

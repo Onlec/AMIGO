@@ -99,6 +99,7 @@ try {
       await until(() => evaluate("document.querySelector('.organizer-panel') !== null"));
     }
     if (scenario === 'create') {
+      await evaluate("document.querySelector('.resume-draft')?.click()");
       await evaluate("document.querySelectorAll('.calendar-day-button')[0].click()");
       await evaluate("document.querySelectorAll('.calendar-day-button')[1].click()");
     }

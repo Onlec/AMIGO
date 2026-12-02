@@ -33,7 +33,7 @@ try{await withBrowser(async({command,evaluate,origin,errors})=>{
     assert.equal(await evaluate("document.querySelector('#create-name').value.length"),60,'native typing respects the name limit');
     await input('#create-title','x'.repeat(121));
     const before=backend.state.requests.length;
-    await click('.create-actions button');
+    await click('.create-actions button[type=submit]');
     assert.equal(backend.state.requests.length,before,'programmatic oversized input is rejected before sending');
     assert.equal(await evaluate("document.querySelector('#create-title').getAttribute('aria-invalid')"),'true');
     if(tool!=='planner'){

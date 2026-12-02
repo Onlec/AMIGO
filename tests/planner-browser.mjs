@@ -30,7 +30,9 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   const second=await evaluate(`Array.from(document.querySelectorAll('.calendar-cell[data-day]')).map(node=>node.dataset.day).find(day=>day!==${JSON.stringify(day)})`);
   assert.equal(await evaluate("document.querySelectorAll('.date-time-fields input[type=time]').length"),0);
   await click('.date-time-fields input[type=checkbox]');await input('.time-bulk-row input','18:00');await click('.time-bulk-row button');
-  await pause(400);await command('Page.reload');await until(()=>evaluate("document.querySelector('#create-title')?.value === 'Samen eten'"));
+  await pause(400);await command('Page.reload');await until(()=>evaluate("document.querySelector('.resume-draft')!==null"));
+  assert.equal(await evaluate("document.querySelector('#create-title')"),null,'draft content waits for an explicit choice');
+  await click('.resume-draft');await until(()=>evaluate("document.querySelector('#create-title')?.value === 'Samen eten'"));
   assert.equal(await evaluate("document.querySelector('#create-password').value"),'','Passwords never enter the draft');
   assert.equal(await evaluate("document.querySelector('.date-row input[type=time]').value"),'18:00');
   assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('amigo-planner-live-v1:create-draft'))).includes('organizer\"')"),false);
@@ -202,6 +204,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await click('button[type=submit]');await until(()=>evaluate("document.querySelector('.action-feedback')!==null"));
   assert.equal(await evaluate("new URLSearchParams(location.search).has('poll')"),false,'A lost creation response does not claim success');
   await command('Page.reload');await until(()=>evaluate("document.querySelector('.action-feedback')!==null"));
+  assert.equal(await evaluate("document.querySelector('.clear-draft').disabled"),true,'uncertain creation cannot be discarded before checking its receipt');
+  await click('.resume-draft');
   assert.equal(await evaluate("document.querySelector('#create-password').value"),'');
   await clickText('.action-feedback button','Opnieuw controleren');
   await until(()=>evaluate("new URLSearchParams(location.search).get('screen')==='share'"));

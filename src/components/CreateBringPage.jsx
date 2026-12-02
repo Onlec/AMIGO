@@ -1,26 +1,27 @@
 import {TEXT_LIMITS,plannerTextErrors,itemsTextError} from '../utils/textLimits.js';
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useState} from 'react';
 import {t} from '../i18n/index.js';
 import {usePlannerAction} from '../data/actions.js';
 import {hashPassword} from '../utils/password.js';
 import {voterSession,rememberVoterSession} from '../data/voterSession.js';
-import {toolFor,toolLink} from '../tools.js';
+import {toolLink} from '../tools.js';
 import {validBringItems} from '../utils/bring.js';
 import PlannerField from './PlannerField.jsx';
 import BringFields from './BringFields.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
+import useCreationDraft from '../data/useCreationDraft.js';
+import {readBringDraft,saveBringDraft,clearBringDraft} from '../data/bringDraft.js';
+import DraftRecovery from './DraftRecovery.jsx';
+import ClearDraftButton from './ClearDraftButton.jsx';
 
-const draftKey=toolFor('bring').namespace+':draft';
 const empty=()=>({title:'',description:'',organizerName:'',items:[]});
-function readDraft(){try{const draft=JSON.parse(localStorage.getItem(draftKey));return draft&&Array.isArray(draft.items)?{...draft,items:draft.items.filter(item=>item.label.trim()||item.description.trim()||Number(item.quantity)!==1)}:null;}catch{return null;}}
 export default function CreateBringPage({onCreated}){
-  const [form,setForm]=useState(()=>readDraft()||empty()),[password,setPassword]=useState(''),[errors,setErrors]=useState({}),[preparing,setPreparing]=useState(false);
-  const [restored,setRestored]=useState(()=>Boolean(readDraft()));
-  const saved=useRef(false);
-  function created(result,command){saved.current=true;try{localStorage.removeItem(draftKey);}catch{}rememberVoterSession(command.id,result.session,'bring');onCreated(command.id,toolLink(command.id,'bring'),'bring');}
+  const draft=useCreationDraft({empty,read:readBringDraft,save:saveBringDraft,clear:clearBringDraft});
+  const {form,setForm}=draft;
+  const [password,setPassword]=useState(''),[errors,setErrors]=useState({}),[preparing,setPreparing]=useState(false);
+  function created(result,command){draft.complete();rememberVoterSession(command.id,result.session,'bring');onCreated(command.id,toolLink(command.id,'bring'),'bring');}
   const action=usePlannerAction('create',created,'bring'),locked=preparing||action.locked;
-  useEffect(()=>{const persist=()=>{if(!saved.current)try{localStorage.setItem(draftKey,JSON.stringify(form));}catch{}};const timer=setTimeout(persist,250);window.addEventListener('pagehide',persist);return()=>{clearTimeout(timer);window.removeEventListener('pagehide',persist);};},[form]);
-  useEffect(()=>{if(restored){const timer=setTimeout(()=>setRestored(false),2500);return()=>clearTimeout(timer);}},[restored]);
+  function resetDraft(){if(locked)return;draft.reset();setPassword('');setErrors({});action.clearError();}
   const change=(key,value)=>{setForm(current=>({...current,[key]:value}));setErrors(current=>({...current,[key]:''}));action.clearError();};
   async function submit(event){
     event.preventDefault();if(locked)return;
@@ -44,8 +45,7 @@ export default function CreateBringPage({onCreated}){
   }
   return <main className="page planner-page choice-page bring-page">
     <div className="lab eyebrow">{t('bring.eyebrow')}</div><h1>{t('bring.createTitle')}</h1>
-    {restored&&<p role="status" className="draft-notice">{t('draft.restored')} <button type="button" className="text-button" disabled={locked} onClick={()=>{localStorage.removeItem(draftKey);setForm(empty());setPassword('');setErrors({});setRestored(false);}}>{t('draft.clear')}</button></p>}
-    <form className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
+    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form key={draft.revision} className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
       <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} error={errors.title} onChange={e=>change('title',e.target.value)}/>
         <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)}/>
@@ -58,7 +58,7 @@ export default function CreateBringPage({onCreated}){
         <BringFields items={form.items} disabled={locked} invalid={Boolean(errors.items)} onChange={value=>change('items',value)}/>
         {errors.items&&<p className="error" role="alert">{t(errors.items)}</p>}
       </fieldset>
-      <ActionFeedback action={action}/><div className="edit-actions planner-page-actions create-actions"><p className="description retention-note">{t('tools.retention')}</p><button disabled={locked} type="submit">{t(locked?'action.saving':'bring.create')}</button></div>
-    </form>
+      <ActionFeedback action={action}/><div className="edit-actions planner-page-actions create-actions"><p className="description retention-note">{t('tools.retention')}</p><ClearDraftButton onConfirm={resetDraft} disabled={locked}/><button disabled={locked} type="submit">{t(locked?'action.saving':'bring.create')}</button></div>
+    </form>}
   </main>;
 }

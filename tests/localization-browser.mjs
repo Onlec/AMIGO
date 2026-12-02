@@ -107,6 +107,8 @@ try {
   assert.equal(await evaluate("document.querySelector('.planner-page input').value"),'Onvoltooide prikker');
   assert.equal(await evaluate("localStorage.getItem('amigo-locale')"),'nl-BE');
   await evaluate('location.reload()');
+  await until(() => evaluate("document.querySelector('.resume-draft')!==null"));
+  await evaluate("document.querySelector('.resume-draft').click()");
   await until(() => evaluate("document.querySelector('.planner-page input')?.value === 'Onvoltooide prikker' && document.querySelector('.language-select')?.value === 'nl-BE'"));
   assert.equal(await evaluate("document.querySelector('.language-select').value"),'nl-BE');
   await evaluate(`(async () => {

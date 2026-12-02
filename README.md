@@ -14,6 +14,12 @@ Houd bij een upgrade hetzelfde webadres aan voor toegang tot de bestaande lokale
 
 ## Gebruik en offline werken
 
+### Concept hervatten of wissen
+
+Een onvoltooide aanmaak wordt per tool lokaal bewaard, zonder wachtwoord. Bij terugkeer verschijnt eerst **Verdergaan met concept** of **Opnieuw beginnen**; het formulier wordt pas na die keuze ingevuld. Deze keuze verdwijnt niet automatisch. Naast de aanmaakknop staat **Alles wissen**, met dezelfde bevestiging als bij opnieuw beginnen. Bevestigen wist het volledige aanmaakformulier, inclusief wachtwoord, datums/tijden, keuzes/items en nog niet toegevoegde iteminvoer. Annuleren bewaart alles. Andere concepten, aanmeldingen en bestaande planners met hun antwoorden blijven behouden. Zolang een aanmaakopdracht nog een onzekere uitkomst heeft, is wissen geblokkeerd en blijft de bestaande controle van de serverbevestiging beschikbaar.
+
+`node tests/draft-recovery-browser.mjs` controleert hervatten, opnieuw beginnen, bevestigen/annuleren, mobiele bevestiging, volledige reset, conceptisolatie en het voorkomen dat uitgestelde autosave gewiste invoer terugzet.
+
 ### Tekenlimieten
 
 Voer vóór deployment `supabase/migrations/202612020002_text_limits.sql` uit, na `202612020001_bring.sql`. De drie evenementtools hanteren dezelfde limieten: titel 120, naam 60, keuze/item 120, toelichting per item 500 en algemene beschrijving 1.000 tekens. Wachtwoorden vallen niet onder deze wijziging.

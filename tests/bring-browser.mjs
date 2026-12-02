@@ -17,7 +17,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await click('#open');await until(()=>evaluate("document.querySelector('#bring-items')!==null"));
   assert.equal(await evaluate("document.querySelectorAll('.item-list-row').length"),0);
   assert.equal(await evaluate("document.querySelectorAll('.item-composer input:not([type=number])').length"),1);
-  await click('.create-actions button');assert.equal(backend.state.requests.length,0);assert.equal(await evaluate("document.activeElement.id"),'create-title');
+  await click('.create-actions button[type=submit]');assert.equal(backend.state.requests.length,0);assert.equal(await evaluate("document.activeElement.id"),'create-title');
   await input('#create-title','Picnic in the park');await input('#create-description','Bring something to share.');await input('#create-name','Mark');await input('#create-password','secret');
   await evaluate("window.entryInput=document.querySelector('.item-composer input');entryInput.focus()");
   await input('.item-composer input',' ');
@@ -41,7 +41,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await pause(300);
   assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('amigo-bring-v1:draft'))).includes('secret')"),false,'password never in draft');
   await screenshot('bring-create-desktop');
-  backend.state.loseOnce='createPoll';await click('.create-actions button');
+  backend.state.loseOnce='createPoll';await click('.create-actions button[type=submit]');
   await until(()=>evaluate("document.querySelector('.action-feedback button')!==null"));
   assert.equal(await evaluate('location.search'),'?page=bring','no share route before confirmation');
   await textClick('.action-feedback button','Check again');

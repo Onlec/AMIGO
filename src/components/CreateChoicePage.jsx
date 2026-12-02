@@ -1,5 +1,5 @@
 import {TEXT_LIMITS,plannerTextErrors,itemsTextError} from '../utils/textLimits.js';
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useState} from 'react';
 import {t} from '../i18n/index.js';
 import {usePlannerAction} from '../data/actions.js';
 import {hashPassword} from '../utils/password.js';
@@ -10,26 +10,20 @@ import {toolLink} from '../tools.js';
 import PlannerField from './PlannerField.jsx';
 import ChoiceFields from './ChoiceFields.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
+import useCreationDraft from '../data/useCreationDraft.js';
+import DraftRecovery from './DraftRecovery.jsx';
+import ClearDraftButton from './ClearDraftButton.jsx';
 
 const empty=()=>({title:'',description:'',organizerName:'',participating:true,options:[]});
 export default function CreateChoicePage({onCreated}){
-  const [form,setForm]=useState(()=>readChoiceDraft()||empty());
+  const draft=useCreationDraft({empty,read:readChoiceDraft,save:saveChoiceDraft,clear:clearChoiceDraft});
+  const {form,setForm}=draft;
   const [password,setPassword]=useState(''),[errors,setErrors]=useState({}),[preparing,setPreparing]=useState(false);
-  const [restored,setRestored]=useState(()=>{
-    const draft=readChoiceDraft();
-    return Boolean(draft&&(draft.title||draft.description||draft.organizerName||draft.options?.some(option=>option.label||option.description)));
-  });
-  const saved=useRef(false);
-  function created(result,command){saved.current=true;clearChoiceDraft();rememberVoterSession(command.id,result.session,'group-vote');onCreated(command.id,toolLink(command.id,'group-vote'),'group-vote');}
+  function created(result,command){draft.complete();rememberVoterSession(command.id,result.session,'group-vote');onCreated(command.id,toolLink(command.id,'group-vote'),'group-vote');}
   const action=usePlannerAction('create',created,'group-vote');
   const locked=preparing||action.locked;
   function change(key,value){setForm(current=>({...current,[key]:value}));setErrors(current=>({...current,[key]:''}));action.clearError();}
-  useEffect(()=>{
-    const persist=()=>{if(!saved.current)saveChoiceDraft(form);};
-    const timer=setTimeout(persist,250);window.addEventListener('pagehide',persist);
-    return()=>{clearTimeout(timer);window.removeEventListener('pagehide',persist);};
-  },[form]);
-  useEffect(()=>{if(restored){const timer=setTimeout(()=>setRestored(false),2500);return()=>clearTimeout(timer);}},[restored]);
+  function resetDraft(){if(locked)return;draft.reset();setPassword('');setErrors({});action.clearError();}
   async function submit(event){
     event.preventDefault();if(locked)return;
     const next=plannerTextErrors(form);
@@ -57,8 +51,7 @@ export default function CreateChoicePage({onCreated}){
   }
   return <main className="page planner-page choice-page">
     <div className="lab eyebrow">{t('group.eyebrow')}</div><h1>{t('group.createTitle')}</h1>
-    {restored&&<p role="status" className="draft-notice">{t('draft.restored')} <button type="button" className="text-button" disabled={locked} onClick={()=>{clearChoiceDraft();setForm(empty());setPassword('');setErrors({});setRestored(false);}}>{t('draft.clear')}</button></p>}
-    <form className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
+    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form key={draft.revision} className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
       <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title} />
         <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
@@ -75,8 +68,9 @@ export default function CreateChoicePage({onCreated}){
       <ActionFeedback action={action}/>
       <div className="edit-actions planner-page-actions create-actions">
         <p className="description retention-note">{t('tools.retention')}</p>
+        <ClearDraftButton onConfirm={resetDraft} disabled={locked}/>
         <button disabled={locked} type="submit">{t(locked?'action.saving':'group.create')}</button>
       </div>
-    </form>
+    </form>}
   </main>;
 }

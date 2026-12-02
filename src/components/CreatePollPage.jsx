@@ -1,5 +1,5 @@
 import {TEXT_LIMITS,plannerTextErrors} from '../utils/textLimits.js';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { t } from '../i18n/index.js';
 import { usePlannerAction } from '../data/actions.js';
 import { readDraft, saveDraft, clearDraft } from '../data/draft.js';
@@ -10,17 +10,19 @@ import MonthCalendar from './MonthCalendar.jsx';
 import PlannerField from './PlannerField.jsx';
 import DateTimeFields from './DateTimeFields.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
+import useCreationDraft from '../data/useCreationDraft.js';
+import DraftRecovery from './DraftRecovery.jsx';
+import ClearDraftButton from './ClearDraftButton.jsx';
 
 const empty = () => ({ title:'', description:'', organizerName:'', participating:true, selectedDates:{}, timesEnabled:false, defaultTime:'' });
 export default function CreatePollPage({ onCreated }) {
-  const [form, setForm] = useState(() => ({ ...empty(), ...readDraft() }));
+  const draft=useCreationDraft({empty,read:readDraft,save:saveDraft,clear:clearDraft});
+  const {form,setForm}=draft;
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [preparing, setPreparing] = useState(false);
-  const [restored, setRestored] = useState(() => Boolean(readDraft()?.title || readDraft()?.organizerName || Object.keys(readDraft()?.selectedDates || {}).length));
-  const saved = useRef(false);
   const action = usePlannerAction('create', (result,command) => {
-    saved.current=true;clearDraft();rememberVoterSession(command.id,result.session);
+    draft.complete();rememberVoterSession(command.id,result.session);
     onCreated(command.id,new URL('?poll='+command.id,location.href).href);
   });
   const locked = preparing || action.locked;
@@ -36,14 +38,6 @@ export default function CreatePollPage({ onCreated }) {
       return next;
     }); action.clearError();
   };
-  useEffect(() => {
-    if (saved.current) return;
-    const timer = setTimeout(() => saveDraft(form), 250);
-    const persist = () => { if (!saved.current) saveDraft(form); };
-    window.addEventListener('pagehide', persist);
-    return () => { clearTimeout(timer); window.removeEventListener('pagehide', persist); };
-  }, [form]);
-  useEffect(() => { if (restored) { const timer=setTimeout(() => setRestored(false),2500); return () => clearTimeout(timer); } },[restored]);
   function toggleDate(day) {
     const dates = { ...form.selectedDates };
     if (dates[day]) delete dates[day]; else dates[day] = { time: form.timesEnabled ? form.defaultTime : '' };
@@ -74,17 +68,16 @@ export default function CreatePollPage({ onCreated }) {
         defaultTime:form.timesEnabled ? form.defaultTime : '',
         ...(credentials && {voter:credentials.voter,voterProof:credentials.proof}),
       }, () => {
-        saved.current=true; clearDraft();
+        draft.complete();
         rememberVoterSession(id,{...(credentials || {voter:null}),name:form.organizerName.trim(),organizer:true});
         onCreated(id,new URL('?poll='+id,location.href).href);
       });
     } finally { setPreparing(false); }
   }
-  function resetDraft() { clearDraft(); setForm(empty());setPassword('');setErrors({});setRestored(false); }
+  function resetDraft() { if(locked)return;draft.reset();setPassword('');setErrors({});action.clearError(); }
   return <div className="page planner-page">
     <div className="lab eyebrow">{t('create.eyebrow')}</div><h1>{t('create.heading')}</h1>
-    {restored && <p role="status" className="draft-notice">{t('draft.restored')} <button type="button" className="text-button" onClick={resetDraft}>{t('draft.clear')}</button></p>}
-    <form onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
+    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form key={draft.revision} onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
       <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title}
           onBlur={()=>{if(!form.title.trim())setErrors(current=>({...current,title:'validation.titleRequired'}));}} placeholder={t('create.exampleTitle')} />
@@ -112,8 +105,9 @@ export default function CreatePollPage({ onCreated }) {
       <ActionFeedback action={action} />
       <div className="edit-actions planner-page-actions create-actions">
         <p className="description retention-note">{t('tools.retention')}</p>
+        <ClearDraftButton onConfirm={resetDraft} disabled={locked}/>
         <button type="submit" disabled={locked}>{locked?t('common.creating'):t('common.create')}</button>
       </div>
-    </form>
+    </form>}
   </div>;
 }

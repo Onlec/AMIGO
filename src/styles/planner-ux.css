@@ -15,7 +15,13 @@
 .planner-page .time-bulk-row input { width: 100%; margin: 0; }
 .planner-page .text-button { width: auto; min-height: 0; border: 0; padding: 0; background: transparent; color: var(--ink); text-decoration: underline; font: inherit; }
 .planner-page .action-feedback p { margin: 0 0 12px; }
-.planner-page .draft-notice { font-size: 13px; color: var(--muted); }
+.planner-page .draft-recovery { margin-top: 24px; padding: var(--planner-inset); border: 1px solid var(--ink); }
+.planner-page .draft-recovery h2 { font-size: 18px; text-transform: none; letter-spacing: normal; }
+.planner-page .draft-recovery__title { overflow-wrap: anywhere; }
+.planner-page .draft-confirm { width: min(440px,calc(100vw - 32px)); padding: 24px; border: 1px solid var(--ink); background: var(--bg); color: var(--ink); }
+.planner-page .draft-confirm::backdrop { background: rgb(0 0 0 / .5); }
+.planner-page .draft-confirm h2 { margin: 0 0 12px; padding: 0; border: 0; font-size: 18px; text-transform: none; letter-spacing: normal; }
+.planner-page .draft-confirm p { margin: 0 0 20px; font-size: 14px; }
 .planner-page .voting-progress { margin-inline-start: auto; font-size: 12px; display: flex; align-items: center; gap: 12px; }
 .planner-page .voting-progress__remaining { min-inline-size: 14ch; text-align: end; white-space: nowrap; }
 .planner-page .voting-save-status { display: inline-block; flex: 0 0 8ch; width: 8ch; text-align: end; white-space: nowrap; color: var(--muted); }

@@ -19,8 +19,6 @@ export default function HomePage() {
             AMIGO
           </a>
           <nav aria-label={t('nav.main')}>
-            <a href="#home">{t('nav.index')}</a>
-            <a href="#alle-tools">{t('nav.allTools')}</a>
             <LanguageSelect />
             <ThemeToggle />
           </nav>
