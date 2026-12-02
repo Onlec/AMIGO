@@ -1,4 +1,10 @@
 export default {
+  'limits.counter': '{count} van {limit} tekens',
+  'limits.title': 'Gebruik maximaal 120 tekens voor de titel.',
+  'limits.name': 'Gebruik maximaal 60 tekens voor een naam.',
+  'limits.item': 'Gebruik maximaal 120 tekens voor een item of keuze.',
+  'limits.note': 'Gebruik maximaal 500 tekens voor een toelichting bij een item.',
+  'limits.description': 'Gebruik maximaal 1.000 tekens voor de beschrijving.',
   'items.empty': 'Toegevoegde items verschijnen hier.',
   'items.edit': '{item} bewerken',
   'items.unnamed': 'Naamloos item',

@@ -14,6 +14,14 @@ Houd bij een upgrade hetzelfde webadres aan voor toegang tot de bestaande lokale
 
 ## Gebruik en offline werken
 
+### Tekenlimieten
+
+Voer vóór deployment `supabase/migrations/202612020002_text_limits.sql` uit, na `202612020001_bring.sql`. De drie evenementtools hanteren dezelfde limieten: titel 120, naam 60, keuze/item 120, toelichting per item 500 en algemene beschrijving 1.000 tekens. Wachtwoorden vallen niet onder deze wijziging.
+
+De invoervelden begrenzen typen en plakken; formuliercontroles en databasetriggers blokkeren te lange nieuwe waarden ook buiten de interface. Een teller verschijnt vanaf 80%, met vooraf gereserveerde ruimte zodat velden niet verspringen. De browser en database tellen dezelfde UTF-16-eenheden als HTML `maxlength` (een teken buiten het basis-Unicodevlak, zoals veel emoji, telt als twee).
+
+Bestaande langere teksten worden niet herschreven of afgekapt. Ze kunnen ongewijzigd worden bewaard of ingekort, maar niet verder worden verlengd of op dezelfde te grote lengte vervangen. Bestaande langere deelnemers- en organisatornamen blijven bruikbaar om aan te melden; nieuwe namen mogen maximaal 60 tekens bevatten. `tests/text-limits-browser.mjs`, `tests/text-limits.test.mjs` en `supabase/tests/text-limits.sql` controleren deze grenzen en het behoud van bestaande gegevens.
+
 ### Wie brengt wat mee?
 
 Voer vóór deployment **`supabase/migrations/202612020001_bring.sql`** uit, na de bestaande migraties tot en met `202611290002_removal_statistics.sql`. Dit voegt uitsluitend de nieuwe tool toe en neemt haar op in de bestaande opruimtaak. Bestaande planners, stemmingen en statistieken blijven behouden. Voer de historische reset niet opnieuw uit.

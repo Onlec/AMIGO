@@ -1,3 +1,4 @@
+import {TEXT_LIMITS,plannerTextErrors} from '../utils/textLimits.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n/index.js';
 import { usePlannerAction } from '../data/actions.js';
@@ -51,7 +52,7 @@ export default function CreatePollPage({ onCreated }) {
   async function submit(event) {
     event.preventDefault();
     if (locked) return;
-    const invalid = {};
+    const invalid = plannerTextErrors(form);
     if (!form.title.trim()) invalid.title='validation.titleRequired';
     if (!form.organizerName.trim()) invalid.organizerName='validation.organizerRequired';
     if (!password) invalid.password='validation.organizerPassword';
@@ -59,7 +60,7 @@ export default function CreatePollPage({ onCreated }) {
     else if (hasMissingTimes(form.selectedDates, form.timesEnabled)) invalid.selectedDates='times.required';
     setErrors(invalid);
     if (Object.keys(invalid).length) {
-      document.getElementById({title:'create-title',organizerName:'create-name',password:'create-password',selectedDates:'create-dates'}[Object.keys(invalid)[0]])?.focus();
+      document.getElementById({title:'create-title',description:'create-description',organizerName:'create-name',password:'create-password',selectedDates:'create-dates'}[Object.keys(invalid)[0]])?.focus();
       return;
     }
     setPreparing(true);
@@ -85,12 +86,12 @@ export default function CreatePollPage({ onCreated }) {
     {restored && <p role="status" className="draft-notice">{t('draft.restored')} <button type="button" className="text-button" onClick={resetDraft}>{t('draft.clear')}</button></p>}
     <form onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
       <fieldset className="create-planner-settings" disabled={locked}><legend>{t('create.settings')}</legend><div className="planner-fields">
-        <PlannerField id="create-title" label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title}
+        <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title}
           onBlur={()=>{if(!form.title.trim())setErrors(current=>({...current,title:'validation.titleRequired'}));}} placeholder={t('create.exampleTitle')} />
-        <PlannerField id="create-description" label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
+        <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
       </div></fieldset>
       <fieldset className="create-planner-organizer" disabled={locked}><legend>{t('create.organizer')}</legend><div className="planner-fields">
-        <PlannerField id="create-name" label={t('create.organizerName')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName}
+        <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName}
           onBlur={()=>{if(!form.organizerName.trim())setErrors(current=>({...current,organizerName:'validation.organizerRequired'}));}} />
         <PlannerField id="create-password" label={t('login.plannerPassword')} type="password" autoComplete="new-password" value={password} help="login.organizerHelp" error={errors.password}
           onChange={e=>{setPassword(e.target.value);if(e.target.value)setErrors(current=>({...current,password:''}));}}

@@ -1,3 +1,4 @@
+import {TEXT_LIMITS,textLimitError,itemsTextError} from '../utils/textLimits.js';
 import React,{useState} from 'react';
 import {t} from '../i18n/index.js';
 import {orderedChoices,validChoices,affectedChoiceAnswers} from '../utils/choices.js';
@@ -15,6 +16,8 @@ export default function EditChoicePanel({poll,initiallyParticipating,onSave,onCa
   async function submit(event){
     event.preventDefault();if(locked)return;
     if(!title.trim()){setError('validation.titleRequired');document.getElementById('edit-title')?.focus();return;}
+    const lengthError=textLimitError(title,'title',original.title)||textLimitError(description,'description',original.description)||itemsTextError(options,original.options);
+    if(lengthError){setError(lengthError);return;}
     if(!validChoices(options)){setError(options.length<2?'group.twoOptions':'group.optionRequired');return;}
     if((answers>0||(initiallyParticipating&&!participating))&&!confirm){setConfirm(true);return;}
     await onSave({title:title.trim(),description:description.trim(),...(optionsChanged&&{options:options.map(option=>({id:option.id,label:option.label.trim(),description:option.description.trim()}))}),
@@ -23,8 +26,8 @@ export default function EditChoicePanel({poll,initiallyParticipating,onSave,onCa
   return <section className="organizer-panel"><h2>{t('group.edit')}</h2>
     <form className="form choice-edit-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
       <div className="choice-edit-details">
-      <PlannerField id="edit-title" label={t('common.title')} value={title} disabled={locked} onChange={e=>{setTitle(e.target.value);setError('');setConfirm(false);}}/>
-      <PlannerField id="edit-description" label={t('common.description')} multiline rows={3} value={description} disabled={locked} onChange={e=>{setDescription(e.target.value);setConfirm(false);}}/>
+      <PlannerField id="edit-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={title} disabled={locked} onChange={e=>{setTitle(e.target.value);setError('');setConfirm(false);}}/>
+      <PlannerField id="edit-description" limit={TEXT_LIMITS.description} label={t('common.description')} multiline rows={3} value={description} disabled={locked} onChange={e=>{setDescription(e.target.value);setConfirm(false);}}/>
       <label className="participation-choice"><input type="checkbox" checked={participating} disabled={locked} onChange={e=>{setParticipating(e.target.checked);setConfirm(false);}}/>{t('create.participate')}</label>
       </div>
       {poll.status==='closed'&&<p className="description">{t('group.reopenFirst')}</p>}

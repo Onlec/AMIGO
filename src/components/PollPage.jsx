@@ -222,7 +222,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
         </div>
       )}
 
-      <VoterForm pollId={pollId} dates={dates} participants={votes}
+      <VoterForm pollId={pollId} dates={dates} participants={votes} organizerName={poll.organizerName||''}
         session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing} tool={tool} {...(isChoice&&{Ballot:ChoiceCards})} />
 
       <div className="form poll-results">

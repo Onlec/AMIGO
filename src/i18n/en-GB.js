@@ -1,4 +1,10 @@
 export default {
+  'limits.counter': '{count} of {limit} characters',
+  'limits.title': 'Use at most 120 characters for the title.',
+  'limits.name': 'Use at most 60 characters for a name.',
+  'limits.item': 'Use at most 120 characters for an item or choice.',
+  'limits.note': 'Use at most 500 characters for an item note.',
+  'limits.description': 'Use at most 1,000 characters for the description.',
   'items.empty': 'Added items appear here.',
   'items.edit': 'Edit {item}',
   'items.unnamed': 'Unnamed item',

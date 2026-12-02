@@ -1,3 +1,4 @@
+import {TEXT_LIMITS,textLimitError} from '../utils/textLimits.js';
 import React, { useState } from 'react';
 import { t } from '../i18n/index.js';
 import { formatDay } from '../utils/dates.js';
@@ -44,6 +45,8 @@ export default function EditPollPanel({ poll, initiallyParticipating=false, onSa
     event.preventDefault();
     if(locked)return;
     if(!title.trim()){setError('validation.titleRequired');document.getElementById('edit-title')?.focus();return;}
+    const lengthError=textLimitError(title,'title',original.title)||textLimitError(description,'description',original.description);
+    if(lengthError){setError(lengthError);return;}
     if(!Object.keys(dates).length)return setError('validation.oneDate');
     if(dateDirty && hasMissingTimes(dates,enabled))return setError('times.required');
     if(dateDirty && datesLocked)return setError('organizer.reopenForDates');
@@ -54,8 +57,8 @@ export default function EditPollPanel({ poll, initiallyParticipating=false, onSa
     <form className="form" onSubmit={submit} noValidate aria-busy={locked || undefined}>
       <div className="edit-poll-layout">
       <div className="edit-poll-details planner-fields">
-      <PlannerField id="edit-title" label={t('common.title')} value={title} disabled={locked} onChange={e=>{setTitle(e.target.value);if(e.target.value.trim())setError(current=>current==='validation.titleRequired'?'':current);}} />
-      <PlannerField id="edit-description" label={t('common.description')} multiline rows={3} value={description} disabled={locked} onChange={e=>setDescription(e.target.value)} />
+      <PlannerField id="edit-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={title} disabled={locked} onChange={e=>{setTitle(e.target.value);if(e.target.value.trim())setError(current=>current==='validation.titleRequired'?'':current);}} />
+      <PlannerField id="edit-description" limit={TEXT_LIMITS.description} label={t('common.description')} multiline rows={3} value={description} disabled={locked} onChange={e=>setDescription(e.target.value)} />
       <label className="participation-choice"><input type="checkbox" checked={participating} disabled={locked} onChange={e=>{setParticipating(e.target.checked);setConfirm(false);}} />{t('create.participate')}</label>
       {datesLocked && <p className="description">{t('organizer.datesLocked')}</p>}
       </div>

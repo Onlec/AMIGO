@@ -9,9 +9,11 @@ import { parseVotes } from '../utils/votes.js';
 import VoteCalendar from './VoteCalendar.jsx';
 import CollapsibleSegment from './CollapsibleSegment.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
+import CharacterCount from './CharacterCount.jsx';
+import {TEXT_LIMITS,textLimitError} from '../utils/textLimits.js';
 
 const normalize=name=>name.trim().toLowerCase();
-export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false }) {
+export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false, organizerName='' }) {
   const [name,setName]=useState(session?.name||'');
   const [password,setPassword]=useState('');
   const [help,setHelp]=useState(false);
@@ -26,6 +28,9 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   }, tool);
   const connection=useSyncExternalStore(useCallback(listener=>watchVoting(pollId,listener),[pollId]),useCallback(()=>votingStatus(pollId),[pollId]));
   const [id]=Object.entries(participants).find(([,person])=>normalize(person.name)===normalize(name))||[];
+  const knownNames=[organizerName,...Object.values(participants).map(person=>person.name)];
+  const existingName=knownNames.find(value=>normalize(value)===normalize(name));
+  const nameInputLimit=Math.max(TEXT_LIMITS.name,...knownNames.map(value=>value.length));
   const person=participants[session?.voter];
   const votingSignedIn=Boolean(session&&person);
   const signedIn=votingSignedIn||Boolean(session?.organizer);
@@ -42,6 +47,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   async function signIn(event){
     event.preventDefault();if(locked)return;setError('');
     if(!name.trim()){setError(message('validation.nameRequired'));document.getElementById('voter-name')?.focus();return;}
+    if(!existingName&&textLimitError(name,'name')){setError(message('limits.name'));document.getElementById('voter-name')?.focus();return;}
     if(!password){setError(message('validation.passwordRequired'));document.getElementById('voter-password')?.focus();return;}
     setPreparing(true);
     try{
@@ -72,7 +78,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
         <fieldset className="voter-credentials" disabled={locked}>
           <div className={'access-row'+(!signedIn?' access-row--login':'')}><div className="access-fields">
             {signedIn?<p>{t('login.signedIn')} <strong>{person?.name||session.name}</strong>{session.organizer?t('login.organizerSuffix'):''}.</p>:<>
-              <label><span className="access-field-caption">{t('common.name')}</span><input id="voter-name" autoComplete="username" value={name} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} /></label>
+              <label><span className="access-field-caption">{t('common.name')}<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/></span><input id="voter-name" autoComplete="username" value={name} maxLength={nameInputLimit} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} /></label>
               <label><span className="access-field-caption">{t('common.password')}</span><input id="voter-password" type="password" autoComplete="current-password" value={password}
                 aria-describedby={help?'voter-password-help':undefined} onFocus={()=>setHelp(true)} onBlur={()=>setHelp(false)} onChange={e=>{setPassword(e.target.value);setError('');action.clearError();}} /></label>
             </>}

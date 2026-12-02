@@ -54,7 +54,7 @@ export default function BringPage({pollId,share}){
     <div className="lab eyebrow">{t('bring.eyebrow')}</div><div className="poll-heading"><h1>{poll.title}</h1><SharePollButton poll={poll} invitationLink={link} standingText={bringShareText(poll,link)}/></div>
     {poll.description&&<p className="description">{poll.description}</p>}
     {poll.status==='closed'&&<p className="description" role="status">{t('bring.closed')}</p>}
-    <VoterForm pollId={pollId} tool="bring" dates={poll.items} participants={poll.votes} session={session} onSelect={select} votingOpen={poll.status==='open'} readOnly={editing} externallyBusy={action.locked}
+    <VoterForm pollId={pollId} tool="bring" dates={poll.items} participants={poll.votes} organizerName={poll.organizerName} session={session} onSelect={select} votingOpen={poll.status==='open'} readOnly={editing} externallyBusy={action.locked}
       sectionKey="bring.claimSection" ballotLabelKey="bring.claimHeading" Ballot={BringClaims} ballotProps={{claims:poll.claims,voter:session?.voter,onClaim:claim,disabled:action.locked||status?.key!=='sync.synced'||!navigator.onLine}}/>
     {!editing&&<ActionFeedback action={action}/>}
     <div className="form poll-results"><CollapsibleSegment title={t('results.section')} open={items.length>0}>
