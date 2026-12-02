@@ -72,7 +72,10 @@ export default function HomePage() {
                         </button>
                       </div>
                       <section className="home-chosen" aria-labelledby="selected-tool-name">
-                        <div className="home-chosen-slot" role="list" aria-label={t('home.selected')} />
+                        <div className="home-chosen-title">
+                          <span id="selected-tool-number" aria-hidden="true" />
+                          <h2 id="selected-tool-name" />
+                        </div>
                         <div className="home-chosen-description">
                           <p id="rd" />
                           <div className="home-chosen-description__measure" aria-hidden="true">

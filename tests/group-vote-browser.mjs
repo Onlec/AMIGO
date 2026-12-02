@@ -13,7 +13,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   const clickText=(selector,text)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(el=>el.textContent===${JSON.stringify(text)}).click()`);
   const homeEdges=new Map();
   await navigate('');await until(()=>evaluate("document.querySelectorAll('[data-tool-index]').length===15"));
-  assert.equal(await evaluate("document.querySelectorAll('#grid [data-tool-index]').length"),14);
+  assert.equal(await evaluate("document.querySelectorAll('#grid [data-tool-index]').length"),15);
   assert.equal(await evaluate("document.querySelectorAll('#grid h3, .home-tool-group').length"),0);
   assert.equal(await evaluate("document.querySelector('#alle-tools').tagName"),'NAV');
   assert.equal(await evaluate("document.querySelector('.home-directory summary')"),null);
@@ -27,7 +27,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});await pause(50);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`home/${locale}/${theme}/${width}`);
-    assert.equal(await evaluate("(()=>{const row=document.querySelector('.home-chosen-slot [data-tool-index]'),style=getComputedStyle(document.querySelector('.home-chosen'));return style.backgroundColor!==getComputedStyle(document.querySelector('.home-index-panel > .bar')).backgroundColor&&style.boxShadow!=='none'&&getComputedStyle(row.querySelector('.home-tool-option__name')).fontWeight==='700'&&getComputedStyle(row.querySelector('.home-tool-option__keywords')).display==='none';})()"),true,`pinned selection uses a subtle surface, accent and bold name/${locale}/${theme}/${width}`);
+    assert.equal(await evaluate("(()=>{const row=document.querySelector('#grid [aria-pressed=true]'),style=getComputedStyle(row);return style.backgroundColor!==getComputedStyle(document.querySelector('.home-index-panel > .bar')).backgroundColor&&style.boxShadow!=='none'&&getComputedStyle(row.querySelector('.home-tool-option__name')).fontWeight==='700';})()"),true,`list selection uses a subtle surface, accent and bold name/${locale}/${theme}/${width}`);
+    assert.equal(await evaluate("(()=>{const height=document.querySelector('#grid [data-tool-index]').getBoundingClientRect().height;return [...document.querySelectorAll('.ctl button')].every(button=>Math.abs(button.getBoundingClientRect().height-height)<1);})()"),true,`control buttons match list item height/${locale}/${theme}/${width}`);
     if(width>=900)assert.equal(await evaluate("(()=>{const list=document.querySelector('.home-directory__body');return getComputedStyle(list).scrollbarWidth==='none'&&list.scrollHeight>list.clientHeight;})()"),true,'desktop directory remains scrollable without a visible scrollbar');
     if(width>=900){
       const edges=await evaluate(`(async()=>{
@@ -140,7 +141,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   assert.ok(railCounts.every(count=>count>=6),'both side rails retain their moving marks over repeated forward and backward rotations: '+railCounts.join(','));
   assert.equal(await evaluate("document.querySelector('.home-directory__body').scrollTop"),manualListScroll,'wrapping from 01 to 15 and back never scrolls the tool list');
   await click('#pv');await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Rota'"));
-  const activeListRowVisible=()=>evaluate("(()=>{const list=document.querySelector('.home-chosen').getBoundingClientRect(),row=document.querySelector('[data-tool-index][aria-pressed=true]').getBoundingClientRect();return row.top>=list.top-1&&row.bottom<=list.bottom+1;})()");
+  const activeListRowVisible=()=>evaluate("(()=>{const panel=document.querySelector('.home-chosen').getBoundingClientRect(),name=document.querySelector('#selected-tool-name').getBoundingClientRect();return name.top>=panel.top-1&&name.bottom<=panel.bottom+1;})()");
   assert.equal(await activeListRowVisible(),true,'Previous reveals the selected tool at the end of the list');
   await click('#nx');await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Date planner'"));
   assert.equal(await activeListRowVisible(),true,'Next reveals the selected tool at the start of the list');

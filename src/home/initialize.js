@@ -138,52 +138,45 @@ $('#pv').onclick=function(){stepButton(-1)};$('#nx').onclick=function(){stepButt
 /* Direct selection and the rotary use the same selected tool. */
 function updateSelection(){
   const selected=cur<0?idx():cur;
-  const tool=root.querySelector('[data-tool-index="'+selected+'"]');
-  const entry=tool.parentElement,previous=chosenSlot.firstElementChild;
-  const focused=document.activeElement,scrollTop=directoryBody.scrollTop;
-  if(previous&&previous!==entry){
-    previous.querySelector('.home-tool-option__name').removeAttribute('id');
-    const index=+previous.querySelector('[data-tool-index]').dataset.toolIndex;
-    const next=[...$('#grid').children].find(row=>+row.querySelector('[data-tool-index]').dataset.toolIndex>index);
-    $('#grid').insertBefore(previous,next||null);
-  }
-  if(entry.parentElement!==chosenSlot)chosenSlot.append(entry);
-  tool.querySelector('.home-tool-option__name').id='selected-tool-name';
+  $('#selected-tool-number').textContent=String(selected+1).padStart(2,'0');
+  $('#selected-tool-name').textContent=T[selected][0];
   for(const button of root.querySelectorAll('[data-tool-index]')){
     const active=+button.dataset.toolIndex===selected;
     button.setAttribute('aria-pressed',String(active));
     button.setAttribute('aria-controls','sv rd');
   }
-  fitDirectoryRows();directoryBody.scrollTop=scrollTop;
-  if(focused!==document.activeElement&&root.contains(focused))focused.focus({preventScroll:true});
 }
 const desktopIndex=matchMedia('(min-width:900px)');
 const directoryBody=$('.home-directory__body');
-const chosenSlot=$('.home-chosen-slot');
+const indexPanel=$('.home-index-panel');
 function fitDirectoryRows(){
   const scrollTop=directoryBody.scrollTop;
   directoryBody.style.removeProperty('--home-list-row-height');
-  if(!desktopIndex.matches)return;
+  if(!desktopIndex.matches){indexPanel.style.removeProperty('--home-control-row-height');return;}
   const rows=[...directoryBody.querySelectorAll('.home-tool-entry')];
   if(!rows.length)return;
   directoryBody.classList.add('home-directory__body--measure');
   const naturalHeight=Math.max(...rows.map(row=>row.getBoundingClientRect().height));
   directoryBody.classList.remove('home-directory__body--measure');
-  const height=directoryBody.getBoundingClientRect().height;
-  const count=Math.max(1,Math.floor(height/naturalHeight));
-  directoryBody.style.setProperty('--home-list-row-height',height/count+'px');
+  // The left column includes one control row. Solve its height together with
+  // the list rows so both columns align without an observer feedback loop.
+  const space=$('.frame').getBoundingClientRect().height-$('.home-chosen').getBoundingClientRect().height;
+  const count=Math.max(1,Math.floor(space/naturalHeight));
+  const rowHeight=space>0?space/count:naturalHeight;
+  directoryBody.style.setProperty('--home-list-row-height',rowHeight+'px');
+  indexPanel.style.setProperty('--home-control-row-height',rowHeight+'px');
   directoryBody.scrollTop=scrollTop;
 }
 const directorySize=new ResizeObserver(fitDirectoryRows);
 directorySize.observe(directoryBody);
-function changeIndexLayout(){updateSelection();}
+function changeIndexLayout(){updateSelection();fitDirectoryRows();}
 desktopIndex.addEventListener('change',changeIndexLayout);
 function renderGrid(){
   var g='';
     T.forEach(function(t,i){
       g+='<div class="home-tool-entry" role="listitem"><button type="button" class="home-tool-option" data-tool-index="'+i+'"><span class="home-tool-option__number" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><span class="home-tool-option__name">'+esc(t[0])+'</span><span class="home-tool-option__keywords">'+esc(translate('home.keywords.'+t[3]))+'</span></button></div>';
     });
-  chosenSlot.replaceChildren();$('#grid').innerHTML=g;updateSelection();
+  $('#grid').innerHTML=g;updateSelection();fitDirectoryRows();
   for(const button of root.querySelectorAll('button[data-tool-index]'))button.onclick=function(){
     goIdx(+button.dataset.toolIndex,true);
   };

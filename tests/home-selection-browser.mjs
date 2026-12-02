@@ -14,7 +14,7 @@ await withBrowser(async ({command, evaluate, origin, errors}) => {
   };
   for(const width of [390,768]){
     await viewport(width);await home();
-    assert.equal(await evaluate("document.querySelectorAll('#grid [data-tool-index]').length"),14);
+    assert.equal(await evaluate("document.querySelectorAll('#grid [data-tool-index]').length"),15);
     assert.equal(await evaluate("document.querySelectorAll('.home-tool-details, .frame #rd').length"),0);
     await evaluate("document.querySelector('#nx').click()");await pause(800);
     assert.equal(await evaluate('scrollY'),0,'rotary browsing does not pull the page toward the list');
@@ -35,7 +35,8 @@ await withBrowser(async ({command, evaluate, origin, errors}) => {
         chosenTop:document.querySelector('.home-chosen').getBoundingClientRect().top,
         controlsBottom:document.querySelector('.ctl').getBoundingClientRect().bottom,
         chosenBottom:document.querySelector('.home-chosen').getBoundingClientRect().bottom,
-        pinned:tool.closest('.home-chosen-slot')!==null,
+        staysInList:tool.closest('#grid')!==null,
+        marked:tool.getAttribute('aria-pressed')==='true'&&getComputedStyle(tool).boxShadow!=='none',
         focused:document.activeElement===tool,
         disabled:document.querySelector('#open').disabled,
         overflow:document.documentElement.scrollWidth>innerWidth};
@@ -43,20 +44,21 @@ await withBrowser(async ({command, evaluate, origin, errors}) => {
     assert.equal(result.sameUrl,true,'selection does not open a tool');
     assert.equal(result.selected,en['home.tools.groceries.name']);
     assert.equal(result.description,en['home.tools.groceries.description']);
-    assert.equal(result.count,15,'selected tool is moved, not duplicated');
-    assert.deepEqual(result.remaining,Array.from({length:15},(_,index)=>index).filter(index=>index!==13),'other tools retain their order');
+    assert.equal(result.count,15,'all tools stay in the list');
+    assert.deepEqual(result.remaining,Array.from({length:15},(_,index)=>index),'complete list retains its order');
     assert.ok(result.after>result.before-150,'selection never jumps back to the rotary');
     assert.ok(Math.abs(result.dockTop)<1,'controls and selection stick together at viewport top');
     assert.ok(Math.abs(result.chosenTop-result.controlsBottom)<1&&result.chosenBottom<700,'description stays directly under the controls');
-    assert.equal(result.pinned,true);
-    assert.equal(result.focused,true,'focus is preserved when a selected row moves');
+    assert.equal(result.staysInList,true);
+    assert.equal(result.marked,true,'selected row is visibly marked in the list');
+    assert.equal(result.focused,true,'selection preserves focus');
     assert.equal(result.disabled,true);
     assert.equal(result.overflow,false);
     await evaluate("document.querySelector('#nx').click()");
-    await until(()=>evaluate("document.querySelector('.home-chosen-slot [data-tool-index]').dataset.toolIndex==='14'"));
+    await until(()=>evaluate("document.querySelector('#grid [aria-pressed=true]').dataset.toolIndex==='14'"));
     assert.equal(await evaluate("document.querySelector('#rd').textContent"),en['home.tools.rota.description']);
     await evaluate("scrollBy({top:40,behavior:'instant'})");await pause(100);
-    assert.equal(await evaluate("document.querySelector('.home-chosen-slot [data-tool-index]').dataset.toolIndex"),'14','page scrolling never selects another tool');
+    assert.equal(await evaluate("document.querySelector('#grid [aria-pressed=true]').dataset.toolIndex"),'14','page scrolling never selects another tool');
     await viewport(width,200);
     await evaluate("scrollTo({top:document.querySelector('.home-principles').getBoundingClientRect().top+scrollY,behavior:'instant'})");await pause(100);
     assert.ok(await evaluate("document.querySelector('.home-selection-dock').getBoundingClientRect().bottom<=1"),'entire sticky selection stops at the end of the chooser');
@@ -74,5 +76,5 @@ await withBrowser(async ({command, evaluate, origin, errors}) => {
   await evaluate("document.querySelector('#sv').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))");
   await until(()=>evaluate("document.querySelector('.choice-fields')!==null"));
   assert.deepEqual(errors,[]);
-  console.log('PASS: one pinned selection and description, no duplicates, stable remaining order, preserved focus, bounded mobile sticky group and explicit Open.');
+  console.log('PASS: fixed selection summary, all 15 tools remain in order with selection marking, preserved focus, bounded mobile sticky group and explicit Open.');
 });

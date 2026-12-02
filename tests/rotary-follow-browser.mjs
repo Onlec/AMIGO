@@ -35,7 +35,7 @@ await withBrowser(async ({command, evaluate, origin, errors}) => {
   assert.ok(trace.every(sample => sample.top===0),'pinned selection changes without moving the remaining list');
   const visible = () => evaluate(`(() => {
     const bounds=document.querySelector('.home-chosen').getBoundingClientRect();
-    const row=document.querySelector('[data-tool-index][aria-current=true], [data-tool-index][aria-pressed=true]').getBoundingClientRect();
+    const row=document.querySelector('#selected-tool-name').getBoundingClientRect();
     return row.top>=bounds.top-1 && row.bottom<=bounds.bottom+1;
   })()`);
   await until(visible);
