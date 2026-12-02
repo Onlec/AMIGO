@@ -3,6 +3,7 @@
 .planner-page .bring-card { display: grid; gap: 16px; align-content: start; min-width: 0; padding: .85rem; border: 1px solid var(--border); background: var(--surface); }
 .planner-page .bring-card strong { overflow-wrap: anywhere; }
 .planner-page .bring-card .description { font-size: 13px; margin-block: 8px 0; white-space: pre-wrap; }
+.planner-page .bring-card__summary .description { margin-top: 0; }
 .planner-page .bring-mine { margin-block: 8px 0; font-size: 13px; font-weight: 700; }
 .planner-page .bring-claim-actions { display: grid; justify-items: end; gap: 8px; }
 .planner-page .bring-claim-actions form { display: flex; align-items: end; gap: 12px; width: 100%; justify-content: end; }
@@ -22,5 +23,12 @@
 .planner-page .bring-member { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; }
 .planner-page .bring-member > span { min-width: 0; overflow-wrap: anywhere; }
 .planner-page .bring-remove-confirm { margin-top: 16px; }
-@media(min-width:900px) { .planner-page .bring-overview { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; } .planner-page .bring-overview__item:nth-child(2) { border-top: 0; padding-top: 0; } }
+@media(min-width:720px) {
+  .planner-page .bring-fields .choice-editor__fields { grid-template-columns: minmax(0,1fr) 90px minmax(0,1fr); }
+  .planner-page .bring-item-details { display: contents; }
+  .planner-page .bring-card { grid-template-columns: minmax(0,1fr) minmax(150px,.8fr) auto; align-items: center; }
+  .planner-page .bring-claim-actions form { width: auto; }
+  .planner-page .bring-claim-actions button[type='submit'] { width: 128px; padding-inline: 8px; }
+}
+@media(max-width:719px) { .planner-page .bring-card { row-gap: 8px; } }
 @media(max-width:389px) { .planner-page .bring-item-details { grid-template-columns: minmax(0,1fr); } .planner-page .bring-claim-actions form { gap: 8px; } }

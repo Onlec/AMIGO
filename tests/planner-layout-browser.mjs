@@ -132,27 +132,22 @@ try {
       const organizer=createForm.querySelector('.create-planner-organizer').getBoundingClientRect();
       const calendar=createForm.querySelector('.calendar').getBoundingClientRect();
       const selection=createForm.querySelector('.create-planner-selection').getBoundingClientRect();
+      if(organizer.top<settings.bottom+23)errors.push('stacked segments');
+      near(settings.left,organizer.left,'segment left edges');
+      near(settings.right,organizer.right,'segment right edges');
       if(innerWidth>=720){
         const settingsContent=createForm.querySelector('.create-planner-settings .planner-fields').getBoundingClientRect();
-        const organizerContent=createForm.querySelector('.create-planner-organizer .planner-fields').getBoundingClientRect();
         near(calendar.left,settingsContent.left,'calendar/settings left');
-        near(calendar.right,settingsContent.right,'calendar/settings right');
-        near(selection.left,organizerContent.left,'selection/organizer left');
-        near(selection.right,organizerContent.right,'selection/organizer right');
-        near(settings.top,organizer.top,'side-by-side segment tops');
-        near(settings.bottom,organizer.bottom,'side-by-side segment bottoms');
-        if(organizer.left<settings.right+23)errors.push('side-by-side segment gap');
+        near(selection.right,settingsContent.right,'selection/settings right');
         near(calendar.top,selection.top,'calendar/selection top');
         if(selection.left<calendar.right+23)errors.push('calendar/selection gap');
       }else{
-        if(organizer.top<settings.bottom+23)errors.push('stacked segments');
         if(selection.top<calendar.bottom+23)errors.push('stacked date selection');
       }
     }
     near(page.getBoundingClientRect().width,Math.min(document.getElementById('root').clientWidth,1120),'shared page width');
-    for(const field of page.querySelectorAll('.planner-field,.planner-fields,.date-time-fields,.calendar')){
-      if(field.closest('.share-link-segment'))continue;
-      if(field.getBoundingClientRect().width>640.5)errors.push('compact field/calendar width');
+    for(const field of page.querySelectorAll('.calendar')){
+      if(field.getBoundingClientRect().width>640.5)errors.push('compact calendar width');
     }
     if(innerWidth>=720){
       for(const choices of page.querySelectorAll('.date-choices')){
@@ -167,7 +162,10 @@ try {
       if(editor){
         const calendar=editor.querySelector('.calendar').getBoundingClientRect();
         const details=editor.querySelector('.edit-poll-details').getBoundingClientRect();
-        if(details.left<calendar.right+23)errors.push('edit calendar/details columns');
+        const times=editor.querySelector('.edit-poll-times').getBoundingClientRect();
+        if(calendar.top<details.bottom+23)errors.push('edit details above calendar');
+        if(times.left<calendar.right+23)errors.push('edit calendar/selection columns');
+        near(times.top,calendar.top,'edit calendar/selection top');
       }
     }else{
       for(const choices of page.querySelectorAll('.date-choices')){

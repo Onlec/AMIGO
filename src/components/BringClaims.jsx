@@ -8,6 +8,8 @@ function Item({item,claims,voter,disabled,onClaim}){
   return <article className="date-card bring-card" data-item={item.id}>
     <div className="choice-card__content"><strong>{item.label}</strong>
       {item.description&&<p className="description">{item.description}</p>}
+    </div>
+    <div className="bring-card__summary">
       <p className="description bring-card__status">{t('bring.coverage',{claimed:used,quantity:item.quantity})} · {t(available>0?'bring.remaining':'bring.full',{count:available})}</p>
       {mine>0&&<p className="bring-mine">{t('bring.yours',{count:mine})}</p>}
     </div>

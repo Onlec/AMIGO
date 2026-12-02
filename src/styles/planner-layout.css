@@ -315,9 +315,11 @@
 .planner-page .choice-edit-details { display: grid; gap: 16px; min-width: 0; align-items: start; }
 .planner-page .share-link-segment :is(.planner-fields,.planner-field) { max-width: none; }
 @media (min-width: 720px) {
-  .planner-page .create-planner-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .planner-page .create-planner-form { display: grid; grid-template-columns: minmax(0,1fr); }
   .planner-page .create-planner-form > * { grid-column: 1 / -1; }
-  .planner-page .create-planner-form > :is(.create-planner-settings,.create-planner-organizer) { grid-column: auto; }
+  .planner-page .create-planner-form :is(.planner-fields,.planner-field) { max-width: none; }
+  .planner-page .create-planner-organizer .planner-fields { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+  .planner-page .create-planner-organizer .participation-choice { grid-column: 1 / -1; }
   .planner-page .create-planner-dates { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: calc(var(--planner-section-gap) + 2 * var(--planner-content-inset)); }
   .planner-page .date-choices__calendar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; align-items: start; }
   .planner-page .date-choices__calendar > .date-choices__cards { display: block; }
@@ -325,20 +327,30 @@
   .planner-page .date-choices__calendar .date-cards { grid-template-columns: minmax(0,1fr); }
   .planner-page .date-cards--compact > li { padding: 6px 8px; gap: 4px 8px; }
   .planner-page .date-cards--compact > li > strong { font-size: 13px; }
-  .planner-page .choice-cards { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+  .planner-page .choice-cards { grid-template-columns: minmax(0,1fr); align-items: start; }
   .planner-page .date-cards > li:only-child { grid-column: 1 / -1; }
-  .planner-page .edit-poll-layout { grid-template-areas: 'calendar details' 'calendar timeControls' 'timeRows timeRows'; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: auto 1fr auto; column-gap: 24px; align-items: start; }
-  .planner-page .edit-poll-times, .planner-page .edit-poll-times > .date-time-fields { display: contents; }
-  .planner-page .edit-poll-times .date-time-controls { grid-area: timeControls; }
-  .planner-page .edit-poll-times .date-time-rows { grid-area: timeRows; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 24px; }
+  .planner-page .edit-poll-layout { grid-template-areas: 'details details' 'calendar times'; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; align-items: start; }
+  .planner-page .edit-poll-times .date-time-fields { max-width: none; }
   .planner-page .edit-poll-details { max-width: none; }
+  .planner-page .edit-poll-details .planner-field { max-width: none; }
   .planner-page.choice-page .choice-fields,
-  .planner-page .choice-edit-form .choice-fields { max-width: none; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
-  .planner-page.choice-page .choice-fields { column-gap: calc(var(--planner-section-gap) + 2 * var(--planner-content-inset)); }
+  .planner-page .choice-edit-form .choice-fields { max-width: none; grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .planner-page .choice-editor__fields { grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; }
+  .planner-page .choice-editor .planner-field { max-width: none; }
   .planner-page .choice-fields > .edit-actions { grid-column: 1 / -1; }
-  .planner-page .choice-edit-details { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .planner-page .choice-edit-details { grid-template-columns: minmax(0,1fr); }
   .planner-page .choice-edit-details > .participation-choice { grid-column: 1 / -1; }
   .planner-page .choice-edit-details .planner-field { max-width: none; }
+}
+
+/* One reading order for tool forms; labels use the spare desktop width. */
+@media (min-width: 900px) {
+  .planner-page :is(.create-planner-settings .planner-field,.choice-edit-details .planner-field,.edit-poll-details .planner-field) {
+    grid-template-columns: 176px minmax(0,1fr); grid-template-rows: auto; align-items: start;
+  }
+  .planner-page :is(.create-planner-settings,.choice-edit-details,.edit-poll-details) .planner-field > * { grid-column: 2; grid-row: 1; }
+  .planner-page :is(.create-planner-settings,.choice-edit-details,.edit-poll-details) .planner-field > .field-caption { grid-column: 1; padding-top: 12px; }
+  .planner-page :is(.create-planner-settings,.choice-edit-details,.edit-poll-details) .planner-field > .field-help { grid-column: 2; grid-row: 2; }
 }
 
 /* Compact vote contents follow the calendar width, including narrow desktop columns. */

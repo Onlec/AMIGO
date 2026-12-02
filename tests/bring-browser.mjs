@@ -23,6 +23,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     await viewport(width);await evaluate(`(()=>{document.documentElement.dataset.theme='${theme}';const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`create overflow/${locale}/${theme}/${width}`);
     assert.equal(await evaluate("[...document.querySelectorAll('.bring-fields input')].every(input=>input.getBoundingClientRect().right<=input.closest('fieldset').getBoundingClientRect().right)"),true,'fields stay inside segment');
+    assert.equal(await evaluate("(()=>{const rows=[...document.querySelectorAll('.choice-editor')].map(row=>row.getBoundingClientRect());return rows[1].top>rows[0].bottom&&Math.abs(rows[0].width-rows[1].width)<1;})()"),true,'items use full-width stacked rows');
   }
   await evaluate("document.querySelector('.language-select').value='en-GB';document.querySelector('.language-select').dispatchEvent(new Event('change',{bubbles:true}));");
   await pause(300);
@@ -46,6 +47,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     await viewport(width);await evaluate(`(()=>{document.documentElement.dataset.theme='${theme}';const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`list overflow/${locale}/${theme}/${width}`);
     assert.equal(await evaluate("[...document.querySelectorAll('.bring-card button,.bring-card input')].every(el=>el.getBoundingClientRect().right<=el.closest('.bring-card').getBoundingClientRect().right)"),true,'claim controls stay inside cards');
+    assert.equal(await evaluate("(()=>{const cards=[...document.querySelectorAll('.bring-card')].map(card=>card.getBoundingClientRect());return cards[1].top>cards[0].bottom&&Math.abs(cards[0].left-cards[1].left)<1;})()"),true,'claim cards stay in a single reading order');
   }
   await evaluate("document.querySelector('.language-select').value='en-GB';document.querySelector('.language-select').dispatchEvent(new Event('change',{bubbles:true}));");
   await viewport(1440);await screenshot('bring-desktop');await viewport(390);await screenshot('bring-mobile');

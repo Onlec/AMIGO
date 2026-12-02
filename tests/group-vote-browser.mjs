@@ -165,13 +165,12 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
       const segment=document.querySelector('#choice-options');
       const inset=parseFloat(getComputedStyle(segment).paddingLeft)+parseFloat(getComputedStyle(segment).borderLeftWidth);
       const first=document.querySelector('.create-planner-settings .planner-fields').getBoundingClientRect();
-      const second=document.querySelector('.create-planner-organizer .planner-fields').getBoundingClientRect();
       return {full:Math.abs(list.getBoundingClientRect().right-segment.getBoundingClientRect().right+inset)<1,
-        paired:Math.abs(rows[0].top-rows[1].top)<1&&Math.abs(rows[0].left-first.left)<1&&Math.abs(rows[0].right-first.right)<1&&Math.abs(rows[1].left-second.left)<1&&Math.abs(rows[1].right-second.right)<1,
+        aligned:rows.every(row=>Math.abs(row.left-first.left)<1&&Math.abs(row.right-first.right)<1),
         stacked:rows[1].top>rows[0].bottom};
     })()`);
     assert.equal(choices.full,true,`choice fields fill the segment/${width}`);
-    assert.equal(width>=720?choices.paired:choices.stacked,true,`choice fields align with the upper segments/${width}`);
+    assert.equal(choices.stacked&&choices.aligned,true,`choice rows stack and align with the upper segments/${width}`);
   }
   if(process.argv.includes('--screenshots')){
     await screenshot('group-vote-create-desktop');
@@ -208,13 +207,13 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   const editFields=await evaluate(`(()=>{
     const title=document.querySelector('#edit-title'),description=document.querySelector('#edit-description');
     return {titleTop:title.getBoundingClientRect().top,descriptionTop:description.getBoundingClientRect().top,
-      titleCaption:title.parentElement.querySelector('.field-caption').getBoundingClientRect().top,
-      descriptionCaption:description.parentElement.querySelector('.field-caption').getBoundingClientRect().top,
+      titleLeft:title.getBoundingClientRect().left,descriptionLeft:description.getBoundingClientRect().left,
+      titleRight:title.getBoundingClientRect().right,descriptionRight:description.getBoundingClientRect().right,
       titleHeight:title.getBoundingClientRect().height};
   })()`);
-  assert.ok(Math.abs(editFields.titleTop-editFields.descriptionTop)<1,'Title and description inputs align at the top');
-  assert.ok(Math.abs(editFields.titleCaption-editFields.descriptionCaption)<1,'Title and description labels align');
-  assert.equal(editFields.titleHeight,48,'The title input keeps its normal height beside a taller textarea');
+  assert.ok(editFields.descriptionTop>editFields.titleTop+editFields.titleHeight,'Title and description follow one reading order');
+  assert.ok(Math.abs(editFields.titleLeft-editFields.descriptionLeft)<1&&Math.abs(editFields.titleRight-editFields.descriptionRight)<1,'Title and description share their input rails');
+  assert.equal(editFields.titleHeight,48,'The title input keeps its normal height');
   assert.equal(await evaluate("document.querySelector('.voter-availability').dataset.open"),'false');
   await input('.organizer-panel .choice-editor:nth-child(1) input','Restaurant C');
   const before=backend.state.requests.length;await click('.organizer-panel button[type=submit]');assert.equal(backend.state.requests.length,before);
