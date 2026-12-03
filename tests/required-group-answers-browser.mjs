@@ -25,7 +25,7 @@ try{await withBrowser(async({command,evaluate,origin,errors})=>{
     await select('#choice-voting-mode',mode);assert.equal(await evaluate("document.querySelector('.choice-require-all input').checked"),false);
     if(required)await click('.choice-require-all input');
     await input('#create-title','All answers');await input('#create-name','Mark');await input('#create-password','secret');
-    if(required)await click('.create-planner-organizer .anonymous-choice input');
+    if(required)await click('.create-planner-settings .anonymous-choice input');
     for(const label of ['Beach','Forest']){await input('.item-composer input',label);await click('.item-add');}
     await click('.create-actions button[type=submit]');await until(()=>evaluate("document.querySelector('.share-link-segment')!==null"));
     const id=[...backend.state.polls.keys()].at(-1),poll=backend.state.polls.get(id),owner=poll.organizerVoter,[a,b]=Object.keys(poll.options);

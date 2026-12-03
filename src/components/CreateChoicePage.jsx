@@ -68,12 +68,12 @@ export default function CreateChoicePage({onCreated}){
       <ResizableSegment className="create-planner-settings" disabled={locked} title={t('create.settings')}><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title} />
         <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
+        <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
       </div></ResizableSegment>
       <ResizableSegment className="create-planner-organizer" disabled={locked} title={t('create.organizer')}><div className="planner-fields">
         <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName} />
         <PlannerField id="create-password" label={t('group.password')} type="password" autoComplete="new-password" value={password} help="group.passwordHelp" error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}} />
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)}/>{t('create.participate')}</label>
-        <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
       </div></ResizableSegment>
       <ResizableSegment ref={resizeSegment} title={t('group.optionsSection')} disabled={locked} id="choice-options" tabIndex={-1}>
         <ChoiceModeField value={form.votingMode} requireAll={form.requireAll} onRequireAll={value=>change('requireAll',value)} onChange={value=>{change('votingMode',value);if(!['standard','yes-no'].includes(value))change('requireAll',false);}} disabled={locked}/>

@@ -12,6 +12,12 @@ html {
   box-sizing: border-box;
 }
 
+::selection {
+  background-color: var(--selection-bg);
+  color: var(--selection-text);
+  text-shadow: none;
+}
+
 body {
   margin: 0;
   background: var(--bg);

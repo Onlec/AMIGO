@@ -94,6 +94,7 @@ export default function CreatePollPage({ onCreated }) {
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title}
           onBlur={()=>{if(!form.title.trim())setErrors(current=>({...current,title:'validation.titleRequired'}));}} placeholder={t('create.exampleTitle')} />
         <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
+        <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
       </div></ResizableSegment>
       <ResizableSegment className="create-planner-organizer" disabled={locked} title={t('create.organizer')}><div className="planner-fields">
         <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName}
@@ -102,7 +103,6 @@ export default function CreatePollPage({ onCreated }) {
           onChange={e=>{setPassword(e.target.value);if(e.target.value)setErrors(current=>({...current,password:''}));}}
           onBlur={()=>{if(!password)setErrors(current=>({...current,password:'validation.organizerPassword'}));}} />
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)} />{t('create.participate')}</label>
-        <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
       </div></ResizableSegment>
       <ResizableSegment ref={resizeSegment} title={t('create.dates')} disabled={locked} id="create-dates" tabIndex={-1}>
         <div className="create-planner-dates">

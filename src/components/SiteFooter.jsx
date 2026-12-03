@@ -53,6 +53,7 @@ export default function SiteFooter() {
         </div>
         <div className="site-footer__actions">
           <a href="?page=statistics">{t('statistics.footerLink')}</a>
+          <a href="?page=privacy">{t('privacy.footerLink')}</a>
         </div>
       </div>
     </footer>

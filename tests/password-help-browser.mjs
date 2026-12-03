@@ -23,12 +23,13 @@ await withBrowser(async({command,evaluate,origin,errors})=>{
   };
   for(const tool of ['planner','group-vote','bring']){
     await navigate('?page='+tool);await until(()=>evaluate("document.querySelector('#create-password')!==null"));
+    assert.equal(await evaluate("document.querySelector('.create-planner-settings .anonymous-choice')!==null&&document.querySelector('.create-planner-organizer .anonymous-choice')===null"),true,'anonymity belongs to settings on every tool');
     await input('#create-password','secret');
     for(const width of [320,720,1440])for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark']){
       await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
       await evaluate(`(async()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';await document.fonts.ready;})()`);
       await check('#create-password','#create-password-help','.create-planner-organizer');
-      if(width>=720)assert.equal(await evaluate("(()=>{const description=document.querySelector('#create-description').getBoundingClientRect(),last=document.querySelector('.create-planner-organizer .planner-fields').lastElementChild.getBoundingClientRect();return Math.abs(description.bottom-last.bottom)<1;})()"),true,`description aligns with the last organiser element/${tool}/${width}/${locale}/${theme}`);
+      if(width>=720)assert.equal(await evaluate("(()=>{const a=document.querySelector('.create-planner-settings').getBoundingClientRect(),b=document.querySelector('.create-planner-organizer').getBoundingClientRect();return Math.abs(a.top-b.top)<1&&Math.abs(a.bottom-b.bottom)<1;})()"),true,`settings and organiser frames align/${tool}/${width}/${locale}/${theme}`);
     }
     const id=crypto.randomUUID(),option=crypto.randomUUID();
     await evaluate(`(async()=>{

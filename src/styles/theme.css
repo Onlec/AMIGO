@@ -24,6 +24,8 @@
   --muted: var(--amigo-steel);
   --border: var(--amigo-grey);
   --error: var(--amigo-signal-red);
+  --selection-bg: var(--ink);
+  --selection-text: var(--bg);
 
   --accent: var(--amigo-deep-blue);
   --accent-contrast: var(--amigo-paper);

@@ -7,6 +7,7 @@ import CreateBringPage from './components/CreateBringPage.jsx';
 import BringPage from './components/BringPage.jsx';
 import PollPage from './components/PollPage.jsx';
 import StatisticsPage from './components/StatisticsPage.jsx';
+import PrivacyPage from './components/PrivacyPage.jsx';
 import SiteFooter from './components/SiteFooter.jsx';
 import { PLANNER_ONLY } from './config.js';
 import { useLocale } from './i18n/react.js';
@@ -26,6 +27,7 @@ function getRoute() {
     return { name: 'planner' };
   }
   if (params.get('page') === 'statistics') return { name: 'statistics' };
+  if (params.get('page') === 'privacy') return { name: 'privacy' };
   return { name: PLANNER_ONLY ? 'planner' : 'home' };
 }
 
@@ -34,7 +36,7 @@ export default function App() {
   const [route, setRoute] = useState(getRoute);
   useEffect(()=>{const update=()=>setRoute(getRoute());window.addEventListener('popstate',update);return()=>window.removeEventListener('popstate',update);},[]);
   useEffect(() => {
-    if (route.name !== 'home') document.title = t(route.name === 'statistics' ? 'statistics.documentTitle' : route.tool==='bring'?'bring.documentTitle':route.tool==='group-vote'?'group.documentTitle':'app.documentTitle');
+    if (route.name !== 'home') document.title = t(route.name === 'privacy'?'privacy.documentTitle':route.name === 'statistics' ? 'statistics.documentTitle' : route.tool==='bring'?'bring.documentTitle':route.tool==='group-vote'?'group.documentTitle':'app.documentTitle');
   }, [route.name, route.tool, locale]);
 
   function showShare(pollId, link, tool='planner') {
@@ -55,6 +57,7 @@ export default function App() {
       {route.name === 'planner' && <CreatePollPage onCreated={showShare} />}
       {route.name === 'group-vote' && <CreateChoicePage onCreated={showShare} />}
       {route.name === 'statistics' && <StatisticsPage />}
+      {route.name === 'privacy' && <PrivacyPage />}
       <SiteFooter />
     </>
   );

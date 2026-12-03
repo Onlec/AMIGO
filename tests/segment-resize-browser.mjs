@@ -27,11 +27,11 @@ await withBrowser(async({command,evaluate,origin,errors})=>{
   for(const tool of ['planner','group-vote','bring'])for(const width of [390,1440]){
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
     await command('Page.navigate',{url:origin+'?page='+tool});
-    await until(()=>evaluate("document.querySelector('.create-planner-organizer .anonymous-choice input')!==null"));
-    await settled('.create-planner-organizer');
-    resize(await sample('.create-planner-organizer',"document.querySelector('.create-planner-organizer .anonymous-choice input').click()"),true);
-    if(width>=720)assert.equal(await evaluate("(()=>{const a=document.querySelector('.create-planner-settings').getBoundingClientRect(),b=document.querySelector('.create-planner-organizer').getBoundingClientRect(),description=document.querySelector('#create-description').getBoundingClientRect(),last=document.querySelector('.create-planner-organizer .planner-fields').lastElementChild.getBoundingClientRect();return Math.abs(a.bottom-b.bottom)<1&&Math.abs(description.bottom-last.bottom)<1;})()"),true,'paired frames and description stay aligned');
-    resize(await sample('.create-planner-organizer',"document.querySelector('.create-planner-organizer .anonymous-choice input').click()"),false);
+    await until(()=>evaluate("document.querySelector('.create-planner-settings .anonymous-choice input')!==null"));
+    await settled('.create-planner-settings');
+    resize(await sample('.create-planner-settings',"document.querySelector('.create-planner-settings .anonymous-choice input').click()"),true);
+    if(width>=720)assert.equal(await evaluate("(()=>{const a=document.querySelector('.create-planner-settings').getBoundingClientRect(),b=document.querySelector('.create-planner-organizer').getBoundingClientRect(),description=document.querySelector('#create-description').getBoundingClientRect(),choice=document.querySelector('.create-planner-settings .anonymous-choice').getBoundingClientRect();return Math.abs(a.bottom-b.bottom)<1&&choice.top>=description.bottom+15;})()"),true,'paired frames stay aligned and anonymity follows the description');
+    resize(await sample('.create-planner-settings',"document.querySelector('.create-planner-settings .anonymous-choice input').click()"),false);
   }
   for(const tool of ['group-vote','bring'])for(const width of [390,1440]){
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});

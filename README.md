@@ -22,6 +22,18 @@ Een onvoltooide aanmaak wordt per tool lokaal bewaard, zonder wachtwoord. Bij te
 
 De lijst- en datumsegmenten volgen gewone inhoudswijzigingen met dezelfde S-curve voor de hoogte, zonder dicht te klappen. Bij bevestigd **Alles wissen** sluit het segment eerst, wisselt de inhoud en opent het opnieuw. De wisactie is meteen opgeslagen, ook als je tijdens de animatie weg navigeert. `node tests/segment-resize-browser.mjs` controleert beide bewegingen en de voorkeur voor verminderde animatie.
 
+### Privacy & lokale opslag
+
+De footer linkt op alle pagina’s naar `?page=privacy`. Deze pagina volgt dezelfde kaders, kleuren en uitlijning als de tools en is beschikbaar in Nederlands en Engels. Het opgegeven privacycontact is `amigo-events@proton.me`. De pagina beschrijft de bestaande werking: gedeelde plannergegevens, pseudonieme deelname, afgeleide toegangscodes, lokale concepten/voorkeuren/cache, Supabase, hosting, het verwijderen van browsergegevens en privacyverzoeken. Dit voegt geen toestemmingsbanner of tracking toe en verandert geen bewaartermijnen of opgeslagen gegevens.
+
+Publiceer de echte beheerdersnaam via `VITE_PRIVACY_CONTROLLER` (of `PRIVACY_CONTROLLER`). Het contactadres kan met `VITE_PRIVACY_EMAIL` worden overschreven. De pagina toont uitdrukkelijk dat de beheerdersnaam nog ontbreekt zolang deze niet is ingevuld; er wordt geen identiteit verzonnen. `VITE_PRIVACY_HOSTING_PROVIDER` vermeldt de hostingprovider, vooral bij een eigen domein. Op `*.pages.dev` en `*.vercel.app` wordt die naam automatisch herkend. `VITE_PRIVACY_STORAGE_REGION` is optioneel en mag alleen een geverifieerde Supabase-regio bevatten. Ook deze instellingen ondersteunen namen zonder `VITE_`. Het zijn openbare gegevens, geen geheimen.
+
+De technische controle vond momenteel geen automatische vervaldatum voor aanmaakconcepten, taal-/thema-/weergavevoorkeuren en lokale plannerkopieën. Deelnemerssessies staan in `sessionStorage`, maar de afzonderlijke technische Supabase-sessie gebruikt de standaard permanente browseropslag. De actieve plannergegevens vervallen na 90 dagen zonder wijzigingen; deze opruiming wist geen Supabase Auth-accounts, providerlogs of back-ups. De pagina noemt deze beperkingen expliciet. De statistiektellers zijn cumulatieve anonieme totalen, zonder bezoekersidentificatie.
+
+Vóór deze informatie als volledige juridische privacyverklaring wordt gepubliceerd, moet de beheerder zijn identiteit aanvullen en de rechtsgrond, gekozen hosting/Supabase-regio, eventuele doorgiften en afspraken/bewaartermijnen voor technische accounts, logs en back-ups bevestigen. Controleer ook of Cloudflare/Vercel buiten de applicatie analytics of andere niet-noodzakelijke opslag heeft ingeschakeld. Functionele bedoelingen of alleen een privacylink vormen geen automatische vrijstelling van toestemming voor blijvende browseropslag. Deze pagina is geen verklaring dat de huidige opslag juridisch volledig is vrijgesteld. Zie [GBA: cookies en lokale opslag](https://www.gegevensbeschermingsautoriteit.be/professioneel/thema-s/internet/cookies) en [GBA: recht op informatie](https://www.gegevensbeschermingsautoriteit.be/professioneel/avg/rechten-van-de-burgers/het-recht-op-informatie).
+
+`tests/privacy-browser.mjs` controleert de footerroute, contactgegevens, vertalingen, beide thema’s en smalle/brede schermen, zonder lokale concepten of plannergegevens te wissen.
+
 ### Stemvormen voor groepsstemmingen
 
 Voer voor **Ja / Nee** en **Alle opties beantwoorden verplicht** ook `supabase/migrations/202612020005_required_group_answers.sql` uit, na migratie `202612020004_group_voting_modes.sql`. Deze migratie bewaart bestaande steminstellingen en antwoorden; verplicht beantwoorden staat standaard uit.

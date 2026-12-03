@@ -1,0 +1,17 @@
+.privacy-page .privacy-section p { margin: 0 0 12px; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.privacy-page .privacy-section > :last-child { margin-bottom: 0; }
+.privacy-page .privacy-details { margin: 0; }
+.privacy-page .privacy-details > div { display: grid; grid-template-columns: 160px minmax(0,1fr); gap: 12px 24px; padding-block: 12px; border-bottom: 1px solid var(--border); }
+.privacy-page .privacy-details > div:first-child { padding-top: 0; }
+.privacy-page .privacy-details > div:last-child { padding-bottom: 0; border-bottom: 0; }
+.privacy-page .privacy-details dt { font: 600 13px/1.7 var(--font-display); color: var(--muted); }
+.privacy-page .privacy-details dd { margin: 0; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.privacy-page .privacy-details dd > p { margin: 8px 0 0; }
+.privacy-page .privacy-contact { margin-block: 16px; }
+.privacy-page a { text-underline-offset: 3px; }
+@media(max-width:600px){
+  .privacy-page .privacy-details > div { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .site-footer__inner { flex-wrap: wrap; }
+  .footer-statistic { flex-basis: 100%; }
+  .site-footer__actions { flex-wrap: wrap; }
+}
