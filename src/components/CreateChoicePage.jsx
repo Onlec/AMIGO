@@ -72,8 +72,8 @@ export default function CreateChoicePage({onCreated}){
         <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
       </div></ResizableSegment>
       <ResizableSegment className="create-planner-organizer" disabled={locked} title={t('create.organizer')}><div className="planner-fields">
-        <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName} />
-        <PlannerField id="create-password" label={t('group.password')} type="password" autoComplete="new-password" value={password} help="group.passwordHelp" error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}} />
+        <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('common.name')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName} />
+        <PlannerField id="create-password" label={t('common.password')} type="password" autoComplete="new-password" value={password} help="group.passwordHelp" error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}} />
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)}/>{t('create.participate')}</label>
       </div></ResizableSegment>
       <ResizableSegment ref={resizeSegment} title={t('group.optionsSection')} disabled={locked} id="choice-options" tabIndex={-1}>

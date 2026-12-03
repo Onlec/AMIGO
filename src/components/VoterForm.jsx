@@ -11,6 +11,7 @@ import VoteCalendar from './VoteCalendar.jsx';
 import CollapsibleSegment from './CollapsibleSegment.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
 import CharacterCount from './CharacterCount.jsx';
+import FieldCaption from './FieldCaption.jsx';
 import PersonalDataDownload from './PersonalDataDownload.jsx';
 import {TEXT_LIMITS,textLimitError} from '../utils/textLimits.js';
 
@@ -37,6 +38,8 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const signedIn=votingSignedIn||Boolean(session?.organizer);
   const availabilityOpen=active&&votingOpen&&votingSignedIn&&!readOnly;
   const locked=preparing||action.locked||externallyBusy;
+  const nameError=['validation.nameRequired','limits.name'].includes(error?.key)?error:null;
+  const passwordError=error?.key==='validation.passwordRequired'?error:null;
   const myVotes=parseVotes(person?.votesJson);
   const saveScope=JSON.stringify([tool,pollId,session?.voter,anonymityRevision,votingRevision,Object.entries(dates).sort(([a],[b])=>a.localeCompare(b)).map(([id,option])=>[id,option.revision,option.time])]);
   const attempt=saveAttempt?.scope===saveScope?saveAttempt:null;
@@ -89,21 +92,27 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
         <fieldset className="voter-credentials" disabled={locked}>
           <div className={'access-row'+(!signedIn?' access-row--login':'')}><div className="access-fields">
             {signedIn?<p>{t('login.signedIn')} <strong>{person?.name||session.name}</strong>{session.organizer?t('login.organizerSuffix'):''}.</p>:<>
-              <label><span className="access-field-caption">{t('common.name')}{!anonymous&&<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/>}</span><input id="voter-name" autoComplete="username" value={name} maxLength={anonymous?undefined:nameInputLimit} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} /></label>
-              <label><span className="access-field-caption">{t('common.password')}</span><input id="voter-password" type="password" autoComplete="current-password" value={password}
-                aria-describedby="voter-password-help" onChange={e=>{setPassword(e.target.value);setError('');action.clearError();}} /></label>
+              <label htmlFor="voter-name"><FieldCaption className="access-field-caption" label={t('common.name')} labelId="voter-name-label" error={nameError?translateMessage(nameError):null} errorId="voter-name-error">{!anonymous&&<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/>}</FieldCaption><input id="voter-name" autoComplete="username" value={name} maxLength={anonymous?undefined:nameInputLimit}
+                aria-labelledby="voter-name-label" aria-invalid={Boolean(nameError)||undefined} aria-describedby={nameError?'voter-name-error':undefined} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} /></label>
+              <label htmlFor="voter-password"><FieldCaption className="access-field-caption" label={t('common.password')} labelId="voter-password-label" error={passwordError?translateMessage(passwordError):null} errorId="voter-password-error"/><input id="voter-password" type="password" autoComplete="current-password" value={password}
+                aria-labelledby="voter-password-label" aria-invalid={Boolean(passwordError)||undefined} aria-describedby={'voter-password-help'+(passwordError?' voter-password-error':'')} onChange={e=>{setPassword(e.target.value);setError('');action.clearError();}} /></label>
             </>}
           </div><div className="edit-actions access-actions">
             {signedIn?<button type="button" className="btn-secondary" disabled={saving||locked} onClick={reset}>{t('login.signOut')}</button>
               :<button type="submit" disabled={locked}>{locked?t('login.signingIn'):t('login.signIn')}</button>}
           </div></div>
-          {!signedIn&&<p id="voter-password-help" className="field-help">{t(anonymous?'anonymous.login':'login.passwordHelp')}</p>}
         </fieldset>
       </form>
+      {!signedIn&&<div id="voter-password-help" className="login-help">
+        <p className="field-help login-help__measure" aria-hidden="true">{t(anonymous?'anonymous.login':'login.passwordHelp')}</p>
+        <div className="login-help__content">
+          {action.error?<ActionFeedback action={action} login />
+            :error&&!nameError&&!passwordError?<p role="alert" className="error">{translateMessage(error)}</p>
+            :<p className="field-help">{t(anonymous?'anonymous.login':'login.passwordHelp')}</p>}
+        </div>
+      </div>}
       {signedIn&&anonymous&&<p className="field-help">{t('anonymous.identity')}</p>}
       {signedIn&&<PersonalDataDownload pollId={pollId} tool={tool} session={session} disabled={saving||locked}/>}
-      {!signedIn&&<ActionFeedback action={action} login />}
-      {!signedIn&&error&&<p role="alert" className="error">{translateMessage(error)}</p>}
     </CollapsibleSegment>
     <div ref={availability} className="voter-availability" data-open={availabilityOpen}>
       <CollapsibleSegment title={t(sectionKey||(tool==='planner'?'vote.section':'group.voteSection'))} open={availabilityOpen}>

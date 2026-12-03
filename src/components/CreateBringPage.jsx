@@ -65,8 +65,8 @@ export default function CreateBringPage({onCreated}){
         <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
       </div></ResizableSegment>
       <ResizableSegment className="create-planner-organizer" disabled={locked} title={t('create.organizer')}><div className="planner-fields">
-        <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('create.organizerName')} autoComplete="username" value={form.organizerName} error={errors.organizerName} onChange={e=>change('organizerName',e.target.value)}/>
-        <PlannerField id="create-password" label={t('bring.password')} type="password" autoComplete="new-password" help="bring.passwordHelp" value={password} error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}}/>
+        <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('common.name')} autoComplete="username" value={form.organizerName} error={errors.organizerName} onChange={e=>change('organizerName',e.target.value)}/>
+        <PlannerField id="create-password" label={t('common.password')} type="password" autoComplete="new-password" help="bring.passwordHelp" value={password} error={errors.password} onChange={e=>{setPassword(e.target.value);setErrors(current=>({...current,password:''}));}}/>
       </div></ResizableSegment>
       <ResizableSegment ref={resizeSegment} title={t('bring.itemsSection')} disabled={locked} id="bring-items" tabIndex={-1}>
         <BringFields key={draft.revision} items={form.items} disabled={locked} invalid={Boolean(errors.items)} onChange={value=>change('items',value)}/>
