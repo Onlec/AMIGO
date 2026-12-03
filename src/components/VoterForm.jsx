@@ -45,6 +45,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const saveScope=JSON.stringify([tool,pollId,session?.voter,anonymityRevision,votingRevision,Object.entries(dates).sort(([a],[b])=>a.localeCompare(b)).map(([id,option])=>[id,option.revision,option.time])]);
   const attempt=saveAttempt?.scope===saveScope?saveAttempt:null;
   const savedAnswers=JSON.stringify(myVotes);
+  const {saveStatus:ballotSaveStatus,...otherBallotProps}=ballotProps;
   useEffect(()=>{
     // A lost response is only confirmed by a fresh read matching the submitted
     // answers. Reconnection alone must not turn a rejected change into "saved".
@@ -119,11 +120,9 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
       <CollapsibleSegment title={t(sectionKey||(tool==='planner'?'vote.section':'group.voteSection'))} open={availabilityOpen}>
         <div className="voter-ballot" role="region" aria-label={t(ballotLabelKey||(tool==='planner'?'vote.availability':'group.preferences'))} tabIndex={-1} aria-busy={saving||connection==='checking'||undefined}>
           <Ballot key={(session?.voter||'guest')+':'+saveScope} dates={dates} myVotes={myVotes} onVote={castVote}
-            saveStatus={{saving,phase:attempt?.phase||'idle',connection,hasAnswers:Object.keys(myVotes).some(id=>dates[id]),error:attempt?error:null}}
-            {...ballotProps} disabled={readOnly||connection!=='ready'||saving||ballotProps.disabled} />
+            saveStatus={{saving,phase:attempt?.phase||'idle',connection,hasAnswers:Object.keys(myVotes).some(id=>dates[id]),error:attempt?error:null,...ballotSaveStatus}}
+            {...otherBallotProps} disabled={readOnly||connection!=='ready'||saving||ballotProps.disabled} />
         </div>
-        {tool==='bring'&&signedIn&&(error?<p role="alert" className="error">{translateMessage(error)}</p>
-          :!readOnly&&connection!=='ready'&&connection!=='saving'&&<p role="status" className="description">{t(connection==='checking'?'vote.checking':'vote.connectionRequired')}</p>)}
       </CollapsibleSegment>
     </div>
   </div>;

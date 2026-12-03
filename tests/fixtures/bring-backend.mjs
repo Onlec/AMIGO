@@ -4,7 +4,7 @@ import {anonymityFixture} from './anonymity.mjs';
 import {createServer} from 'node:http';
 export async function createBringBackend(){
   const user='aaaaaaaa-1111-4111-8111-111111111111';
-  const state={polls:new Map(),credentials:new Map(),roles:new Map(),receipts:new Map(),requests:[],loseOnce:null};
+  const state={polls:new Map(),credentials:new Map(),roles:new Map(),receipts:new Map(),requests:[],loseOnce:null,holdKind:null,releases:[]};
   state.exports=[];state.exportReleases=[];state.holdExport=false;
   const anonymity=anonymityFixture(state);
   const server=createServer(async(req,res)=>{
@@ -34,6 +34,7 @@ export async function createBringBackend(){
     if(state.receipts.has(p+operation)){send(receipt());return;}
     try{anonymity.before(input);}catch(error){fail(error.message);return;}
       state.requests.push(input);
+    if(state.holdKind===kind)await new Promise(resolve=>state.releases.push(resolve));
     let identity=null;
     const poll=state.polls.get(p),credentials=state.credentials.get(p);
     if(kind==='createPoll'){
@@ -51,6 +52,7 @@ export async function createBringBackend(){
       if(!poll.votes[voter]){poll.votes[voter]={name:body.name,votesJson:'{}'};credentials.voters[voter]=body.proof;}
       state.roles.set(p,owner);identity={name:poll.votes[voter].name,voter,proof:credentials.voters[voter],organizer:owner};
     }else if(kind==='claim'){
+      if(state.rejectClaimOnce){state.rejectClaimOnce=false;fail('bring.changed');return;}
       if(poll.status!=='open'){fail('bring.closed');return;}
       if(!poll.votes[body.voter]||credentials.voters[body.voter]!==body.proof){fail('Deze aanmelding is niet geldig. Probeer opnieuw.');return;}
       if(poll.items[body.item]?.revision!==body.expectedRevision||(poll.claims[body.voter]?.[body.item]||0)!==body.expectedAmount){fail('bring.changed');return;}
@@ -74,5 +76,5 @@ export async function createBringBackend(){
     send(receipt());
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  return {state,url:'http://127.0.0.1:'+server.address().port,async close(){state.exportReleases.splice(0).forEach(resolve=>resolve());server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}};
+  return {state,url:'http://127.0.0.1:'+server.address().port,release(){state.holdKind=null;state.releases.splice(0).forEach(resolve=>resolve());},async close(){state.releases.splice(0).forEach(resolve=>resolve());state.exportReleases.splice(0).forEach(resolve=>resolve());server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}};
 }

@@ -17,10 +17,6 @@
 .planner-page .bring-overview__item .description { font-size: 13px; margin-block: 8px 0; white-space: pre-wrap; }
 .planner-page .bring-overview ul { list-style: none; padding: 0; margin: 8px 0 0; }
 .planner-page .bring-overview li { display: flex; justify-content: space-between; gap: 16px; padding-block: 4px; font-size: 14px; }
-.planner-page .bring-members { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
-.planner-page .bring-member { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; }
-.planner-page .bring-member > span { min-width: 0; overflow-wrap: anywhere; }
-.planner-page .bring-remove-confirm { margin-top: 16px; }
 @media(min-width:720px) {
   .planner-page .bring-card { grid-template-columns: minmax(0,1fr) minmax(150px,.8fr) auto; align-items: center; }
   .planner-page .bring-claim-actions form { width: auto; }

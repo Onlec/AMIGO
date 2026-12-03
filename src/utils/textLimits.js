@@ -10,6 +10,9 @@ export function plannerTextErrors(form,original={}){
   return Object.fromEntries([['title','title'],['description','description'],['organizerName','name']]
     .map(([field,kind])=>[field,textLimitError(form[field],kind,original[field])]).filter(([,error])=>error));
 }
+export function editorTextError(title,description,original){
+  return !title.trim()?'validation.titleRequired':textLimitError(title,'title',original.title)||textLimitError(description,'description',original.description);
+}
 export function itemTextError(item,original={}){
   return textLimitError(item.label,'item',original.label)||textLimitError(item.description,'note',original.description);
 }

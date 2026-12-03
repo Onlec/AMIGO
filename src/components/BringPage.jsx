@@ -15,20 +15,27 @@ import EditBringPanel from './EditBringPanel.jsx';
 import SharePollButton from './SharePollButton.jsx';
 import CopyButton from './CopyButton.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
+import OrganizerUnlock from './OrganizerUnlock.jsx';
+import OrganizerParticipants from './OrganizerParticipants.jsx';
 
 export default function BringPage({pollId,share}){
   const [row,setRow]=useState(null),[status,setStatus]=useState(''),[error,setError]=useState(''),[session,setSession]=useState(()=>readVoterSession(pollId,'bring'));
-  const [editing,setEditing]=useState(false),[remove,setRemove]=useState(null);
+  const [editing,setEditing]=useState(false);
+  const [claimScope,setClaimScope]=useState(null);
   const segment=useRef(null),authorization=useRef(false);
   const poll=useMemo(()=>project(row),[row]);
   useAnonymousIdentity(pollId,'bring',poll,session,next=>{rememberVoterSession(pollId,next,'bring');setSession(next);});
   const authorized=Boolean(session?.organizer&&poll?.organizer);authorization.current=authorized;
-  useEffect(()=>{if(!authorized){setEditing(false);setRemove(null);}},[authorized]);
+  useEffect(()=>{if(!authorized)setEditing(false);},[authorized]);
   function changeMode(next){
     if(next===editing)return;
-    segment.current?.transitionContent(()=>{setEditing(next&&authorization.current);setRemove(null);},next?'#edit-title':'button[value="edit"]');
+    segment.current?.transitionContent(()=>{setEditing(next&&authorization.current);},next?'#edit-title':'button[value="edit"]');
   }
-  const action=usePlannerAction('manage:'+pollId,()=>changeMode(false),'bring');
+  const claimContext=JSON.stringify([session?.voter,poll?.anonymityRevision||0,Object.entries(poll?.items||{}).sort(([a],[b])=>a.localeCompare(b)).map(([id,item])=>[id,item.revision,item.quantity])]);
+  const action=usePlannerAction('manage:'+pollId,(_result,command)=>{if(command.kind==='claim')setClaimScope(claimContext);else changeMode(false);},'bring');
+  const scopedClaim=action.kind==='claim'&&(claimScope===null||claimScope===claimContext);
+  const claimFeedback={phase:scopedClaim?(action.status==='busy'?'saving':action.status==='unknown'?'unconfirmed':action.error?'failed':'saved'):'idle',
+    error:scopedClaim&&action.error?errorMessage(action.error):null,hasAnswers:Object.values(poll?.claims?.[displayedVoter(session)]||{}).some(quantity=>quantity>0)};
   useEffect(()=>{
     let active=true;
     const refresh=async()=>{try{const next=await readLocal(pollId,'bring');if(active)setRow(next);}catch(err){if(active)setError(errorMessage(err));}};
@@ -38,16 +45,18 @@ export default function BringPage({pollId,share}){
   },[pollId]);
   function select(next){
     rememberVoterSession(pollId,next,'bring');setSession(next);
-    if(!next){setEditing(false);setRemove(null);revokeOrganizer(pollId,'bring').catch(err=>setError(errorMessage(err)));}
+    if(!next){action.clearError();setEditing(false);revokeOrganizer(pollId,'bring').catch(err=>setError(errorMessage(err)));}
   }
   async function claim(item,quantity,expectedAmount){
-    if(!session?.voter||editing||poll.status!=='open')return;
+    if(!session?.voter||editing||action.locked||poll.status!=='open')return;
+    setClaimScope(claimContext);
     await action.run(pollId,'claim',{voter:session.voter,proof:session.proof,expectedAnonymityRevision:session.anonymityRevision||0,item:item.id,quantity,expectedAmount,expectedRevision:item.revision});
     await sync(pollId,'bring');
   }
   async function manage(kind,body,done){await action.run(pollId,kind,body,done);await sync(pollId,'bring');}
   if(!poll)return <main className="page planner-page" role="status">{translateMessage(error)||(row?.missing?t('bring.deleted'):status?.key==='sync.offline'?t('poll.notCached'):translateMessage(status))||t('poll.loading')}</main>;
   const link=toolLink(pollId,'bring'),items=orderedItems(poll.items);
+  const claimsVisible=Boolean(!editing&&poll.status==='open'&&session?.voter&&poll.votes[displayedVoter(session)]&&(session.anonymityRevision||0)===(poll.anonymityRevision||0));
   if(share)return <main className="page planner-page"><h1>{t('bring.ready')}</h1><p>{poll.title}</p><div className="form"><fieldset className="share-link-segment"><legend>{t('share.link')}</legend><div className="planner-fields">
     <label className="planner-field"><span className="field-caption">{t('share.link')}</span><input readOnly type="url" value={link} onFocus={e=>e.target.select()}/></label>
     <div className="edit-actions"><CopyButton text={link} label={t('common.copyLink')}/><a className="btn btn-secondary" href={link}>{t('bring.open')}</a></div>
@@ -57,8 +66,8 @@ export default function BringPage({pollId,share}){
     {poll.description&&<p className="description">{poll.description}</p>}
     {poll.status==='closed'&&<p className="description" role="status">{t('bring.closed')}</p>}
     <VoterForm pollId={pollId} tool="bring" dates={poll.items} participants={poll.votes} organizerName={poll.organizerName} anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={select} votingOpen={poll.status==='open'} readOnly={editing} externallyBusy={action.locked}
-      sectionKey="bring.claimSection" ballotLabelKey="bring.claimHeading" Ballot={BringClaims} ballotProps={{claims:poll.claims,voter:displayedVoter(session),onClaim:claim,disabled:action.locked||status?.key!=='sync.synced'||!navigator.onLine}}/>
-    {!editing&&<ActionFeedback action={action}/>}
+      sectionKey="bring.claimSection" ballotLabelKey="bring.claimHeading" Ballot={BringClaims} ballotProps={{claims:poll.claims,voter:displayedVoter(session),onClaim:claim,saveStatus:claimFeedback,recoveryAction:scopedClaim?action:null,disabled:action.locked||status?.key!=='sync.synced'||!navigator.onLine}}/>
+    {!editing&&(action.kind!=='claim'||action.status==='unknown'&&(!claimsVisible||!scopedClaim))&&<ActionFeedback action={action}/>}
     <div className="form poll-results"><CollapsibleSegment title={t('results.section')} open={items.length>0}>
       <div className="bring-overview">{items.map(item=>{
         const used=claimedAmount(poll.claims,item.id),people=Object.entries(poll.claims).filter(([,claims])=>claims[item.id]>0);
@@ -70,15 +79,11 @@ export default function BringPage({pollId,share}){
       {status?.key!=='sync.synced'&&<p className="description poll-results__status" role="status">{translateMessage(status)}</p>}
       {error&&<p className="error" role="alert">{translateMessage(error)}</p>}
     </CollapsibleSegment></div>
-    <div className="form unlock-form"><CollapsibleSegment ref={segment} title={t('organizer.section')} open={authorized}>
-      {editing?<>
-        <EditBringPanel poll={poll} action={action} onSave={body=>manage('edit',body,()=>changeMode(false))} onCancel={()=>changeMode(false)}/>
-        {Object.keys(poll.votes).some(id=>id!==poll.organizerVoter)&&<div className="bring-members"><h3>{t('bring.participants')}</h3>
-          {Object.entries(poll.votes).filter(([id])=>id!==poll.organizerVoter).map(([id,person])=><div className="bring-member" key={id}><span>{person.name}</span><button type="button" className="btn-secondary" disabled={action.locked} onClick={()=>setRemove(id)}>{t('bring.removeParticipant')}</button></div>)}
-          {remove&&<div className="bring-remove-confirm"><p>{t('bring.confirmRemoval',{name:poll.votes[remove]?.name||''})}</p><div className="edit-actions"><button type="button" className="btn-danger" disabled={action.locked} onClick={()=>manage('removeVoter',{voter:remove},()=>setRemove(null))}>{t('common.confirm')}</button><button type="button" className="btn-secondary" disabled={action.locked} onClick={()=>setRemove(null)}>{t('common.cancel')}</button></div></div>}
-        </div>}
-      </>:<div className="edit-actions access-actions organizer-actions"><button type="button" value="edit" disabled={action.locked} onClick={()=>changeMode(true)}>{t('common.edit')}</button><button type="button" className="btn-secondary" disabled={action.locked} onClick={()=>manage(poll.status==='open'?'close':'reopen',{})}>{t(poll.status==='open'?'bring.close':'bring.reopen')}</button></div>}
-    </CollapsibleSegment></div>
+    <OrganizerUnlock ref={segment} tool="bring" authorized={authorized} editing={editing} disabled={action.locked} onEdit={()=>changeMode(true)}
+      secondaryAction={{value:poll.status==='open'?'close':'reopen',label:t(poll.status==='open'?'bring.close':'bring.reopen'),onClick:()=>manage(poll.status==='open'?'close':'reopen',{})}}>
+        <EditBringPanel poll={poll} action={action} onSave={body=>manage('edit',body,()=>changeMode(false))} onCancel={()=>changeMode(false)}
+          participants={<OrganizerParticipants participants={poll.votes} organizerId={poll.organizerVoter} tool="bring" disabled={action.locked} onRemove={voter=>manage('removeVoter',{voter})}/>}/>
+    </OrganizerUnlock>
     {authorized&&!editing&&<p className="description retention-note">{t('tools.retention')}</p>}
   </main>;
 }

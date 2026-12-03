@@ -1,4 +1,4 @@
-import {TEXT_LIMITS,plannerTextErrors} from '../utils/textLimits.js';
+import {creationErrors} from '../utils/creation.js';
 import React, { useRef, useState } from 'react';
 import { t } from '../i18n/index.js';
 import { usePlannerAction } from '../data/actions.js';
@@ -7,13 +7,12 @@ import { hashPassword } from '../utils/password.js';
 import { rememberVoterSession, voterSession } from '../data/voterSession.js';
 import { normalizedDates, hasMissingTimes } from '../utils/planner.js';
 import MonthCalendar from './MonthCalendar.jsx';
-import PlannerField from './PlannerField.jsx';
 import DateTimeFields from './DateTimeFields.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
 import useCreationDraft from '../data/useCreationDraft.js';
 import DraftRecovery from './DraftRecovery.jsx';
-import ClearDraftButton from './ClearDraftButton.jsx';
-import AnonymousChoice from './AnonymousChoice.jsx';
+import CreationIdentityFields from './CreationIdentityFields.jsx';
+import CreationActions from './CreationActions.jsx';
 import ChoiceModeField from './ChoiceModeField.jsx';
 import ResizableSegment from './ResizableSegment.jsx';
 import CreationForm from './CreationForm.jsx';
@@ -52,10 +51,7 @@ export default function CreatePollPage({ onCreated }) {
   async function submit(event) {
     event.preventDefault();
     if (locked) return;
-    const invalid = plannerTextErrors(form);
-    if (!form.title.trim()) invalid.title='validation.titleRequired';
-    if (!form.organizerName.trim()) invalid.organizerName='validation.organizerRequired';
-    if (!password) invalid.password='validation.organizerPassword';
+    const invalid = creationErrors(form,password);
     if (!Object.keys(form.selectedDates).length) invalid.selectedDates='validation.oneDate';
     else if (hasMissingTimes(form.selectedDates, form.timesEnabled)) invalid.selectedDates='times.required';
     setErrors(invalid);
@@ -92,20 +88,7 @@ export default function CreatePollPage({ onCreated }) {
   return <div className="page planner-page">
     <div className="lab eyebrow">{t('create.eyebrow')}</div><h1>{t('create.heading')}</h1>
     {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<CreationForm onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
-      <ResizableSegment className="create-planner-settings" disabled={locked} title={t('create.settings')}><div className="planner-fields">
-        <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title}
-          onBlur={()=>{if(!form.title.trim())setErrors(current=>({...current,title:'validation.titleRequired'}));}} placeholder={t('create.exampleTitle')} />
-        <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)} />
-        <AnonymousChoice checked={form.anonymous} onChange={value=>change('anonymous',value)}/>
-      </div></ResizableSegment>
-      <ResizableSegment className="create-planner-organizer" disabled={locked} title={t('create.organizer')}><div className="planner-fields">
-        <PlannerField id="create-name" limit={TEXT_LIMITS.name} label={t('common.name')} autoComplete="username" value={form.organizerName} onChange={e=>change('organizerName',e.target.value)} error={errors.organizerName}
-          onBlur={()=>{if(!form.organizerName.trim())setErrors(current=>({...current,organizerName:'validation.organizerRequired'}));}} />
-        <PlannerField id="create-password" label={t('common.password')} type="password" autoComplete="new-password" value={password} help="login.organizerHelp" error={errors.password}
-          onChange={e=>{setPassword(e.target.value);if(e.target.value)setErrors(current=>({...current,password:''}));}}
-          onBlur={()=>{if(!password)setErrors(current=>({...current,password:'validation.organizerPassword'}));}} />
-        <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)} />{t('create.participate')}</label>
-      </div></ResizableSegment>
+      <CreationIdentityFields form={form} password={password} errors={errors} disabled={locked} onChange={change} onPasswordChange={setPassword} onError={(field,error)=>setErrors(current=>({...current,[field]:error}))}/>
       <ResizableSegment ref={resizeSegment} title={t('create.dates')} disabled={locked} id="create-dates" tabIndex={-1}>
         <ChoiceModeField tool="planner" id="planner-voting-mode" value={form.votingMode} requireAll={form.requireAll} onRequireAll={value=>change('requireAll',value)} onChange={value=>change('votingMode',value)} disabled={locked}/>
         <div className="create-planner-dates">
@@ -119,11 +102,7 @@ export default function CreatePollPage({ onCreated }) {
         </div>
       </ResizableSegment>
       <ActionFeedback action={action} />
-      <div className="edit-actions planner-page-actions create-actions">
-        <p className="description retention-note">{t('tools.retention')}</p>
-        <ClearDraftButton onConfirm={resetDraft} disabled={locked}/>
-        <button type="submit" disabled={locked}>{preparing||action.locked?t('common.creating'):t('common.create')}</button>
-      </div>
+      <CreationActions disabled={locked} busy={preparing||action.locked} onReset={resetDraft}/>
     </CreationForm>}
   </div>;
 }

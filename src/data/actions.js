@@ -74,10 +74,12 @@ export function usePlannerAction(scope, onRecovered, tool = 'planner') {
   const [status, setStatus] = useState(job.current?'unknown':'idle');
   const [error, setError] = useState(job.current?failure('action.unknown'):null);
   const [retryAllowed, setRetryAllowed] = useState(false);
+  const [kind,setKind]=useState(job.current?.kind||null);
   async function perform(checking) {
     if (executing.current || !job.current) return;
     executing.current = true; setStatus('busy'); setError(null); setRetryAllowed(false);
     const current = job.current;
+    setKind(current.kind);
     try {
       const result = await transport(current, checking, tool);
       if (!result.accepted) {
@@ -93,7 +95,7 @@ export function usePlannerAction(scope, onRecovered, tool = 'planner') {
       setStatus(uncertain ? 'unknown' : 'error'); setError(err);
     } finally { executing.current = false; }
   }
-  return { status, error, retryAllowed, locked: status === 'busy' || status === 'unknown',
+  return { status, kind, error, retryAllowed, locked: status === 'busy' || status === 'unknown',
     clearError: () => setError(null),
     run: (id, kind, body, onSuccess) => {
       if (job.current || executing.current) return;

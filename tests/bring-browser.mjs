@@ -100,8 +100,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await until(()=>evaluate("document.querySelector('.voter-availability').dataset.open==='false'"));
   await textClick('.organizer-actions button','Reopen sign-ups');await until(()=>poll.status==='open');
   await until(()=>evaluate("document.querySelector('button[value=edit]')?.disabled===false"));
-  await click('button[value=edit]');await until(()=>evaluate("document.querySelector('.bring-member button')!==null"));
-  await click('.bring-member button');await textClick('.bring-remove-confirm button','Confirm');await until(()=>!poll.votes[guest]);
+  await click('button[value=edit]');await until(()=>evaluate("document.querySelector('.organizer-participant button')!==null"));
+  await click('.organizer-participant button');await textClick('.organizer-remove-confirm button','Confirm');await until(()=>!poll.votes[guest]);
   assert.equal(poll.claims[guest],undefined,'removal releases quantities');
   await until(()=>evaluate("document.querySelector('.choice-edit-form button[type=submit]')?.disabled===false"));
   await textClick('.choice-edit-form .edit-actions button','Cancel');await until(()=>evaluate("document.querySelector('button[value=edit]')!==null"));

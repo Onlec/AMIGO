@@ -12,6 +12,7 @@ import VoterForm from './VoterForm.jsx';
 import VoteGrid from './VoteGrid.jsx';
 import OrganizerPanel from './OrganizerPanel.jsx';
 import OrganizerUnlock from './OrganizerUnlock.jsx';
+import OrganizerParticipants from './OrganizerParticipants.jsx';
 import EditPollPanel from './EditPollPanel.jsx';
 import CopyButton from './CopyButton.jsx';
 import SharePollButton from './SharePollButton.jsx';
@@ -235,8 +236,6 @@ export default function PollPage({ pollId, share, tool='planner' }) {
               votes={votes}
               finalDateId={poll[finalKey]}
               currentVoterId={voterId}
-              canManage={mode === 'edit' && organizerAuthorized && !action.locked}
-              onRemoveVoter={voter => { if (mode === 'edit' && organizerAuthorized) save('removeVoter', { voter }); }}
             />
           </div>
           {status && status.key !== 'sync.synced' && <p role="status" className="description poll-results__status">{translateMessage(status)}</p>}
@@ -245,12 +244,13 @@ export default function PollPage({ pollId, share, tool='planner' }) {
         </CollapsibleSegment>
       </div>
 
-      <OrganizerUnlock ref={organizerSegment} tool={tool} editing={editing} authorized={organizerAuthorized}
+      <OrganizerUnlock ref={organizerSegment} tool={tool} editing={editing} authorized={organizerAuthorized} disabled={action.locked}
         finalDateChosen={Boolean(poll[finalKey])}
         onReopen={() => { if (organizerAuthorized) save('reopen', {}); }}
         onEdit={() => changeMode('edit')} onChooseFinal={hasDates ? () => changeMode('final') : null}>
         {mode === 'edit' && (
           <Editor poll={poll} action={action} initiallyParticipating={Boolean(organizerVoterId)} onSave={savePoll}
+            participants={<OrganizerParticipants participants={votes} organizerId={organizerVoterId} tool={tool} disabled={action.locked} onRemove={voter => { if (organizerAuthorized) save('removeVoter', { voter }); }} />}
             onCancel={() => changeMode('view')} />
         )}
         {mode === 'final' && (

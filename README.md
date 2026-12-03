@@ -158,6 +158,18 @@ Voer vóór het publiceren van de online stemflow **alleen de nieuwe migratie `s
 
 ## Onderhoud en controle
 
+### Gedeelde basis voor evenementtools
+
+De drie tools gebruiken `CreationIdentityFields` voor titel, omschrijving, organisator, wachtwoord en anonimiteit; `creationErrors` controleert de algemene verplichte velden en tekstlimieten. `CreationForm` houdt de twee segmenten uitgelijnd en `CreationActions` deelt de aanmaak- en wisknoppen. Tools houden hun eigen inhoud, conceptopslag, serveropdrachten en regels voor deelname.
+
+`OrganizerUnlock` en `OrganizerPanelFrame` leveren het gezamenlijke beheerkader. `OrganizerEditForm` en `OrganizerEditDetails` bepalen voor alle tools dezelfde volgorde: algemene gegevens, eventuele steminstellingen, toolinhoud, gevolgen/bevestiging en opslaan/annuleren. `OrganizerParticipants` plaatst deelnemers verwijderen onderaan dit beheerblok in segment 04; het overzicht in segment 03 blijft alleen-lezen. De organisator wijzigt de eigen deelname via de bestaande checkbox. `useEditConfirmation` koppelt een bevestiging aan de precieze formulierinhoud en berekende gevolgen: na een wijziging moet opnieuw worden bevestigd. Terug behoudt het concept, annuleren verlaat de editor. Servercontroles en toolspecifieke regels blijven behouden.
+
+`SaveFeedback` reserveert een vaste plek onderaan segment 02 voor opslagmeldingen. Stemmen en meebrengreserveringen bepalen zelf wanneer een wijziging bevestigd is. Een gewijzigd aantal is nog niet opgeslagen totdat de gebruiker bevestigt; een verloren antwoord vraagt om controle van de opdrachtbevestiging. `ActionRecovery` deelt die herstelknoppen zonder een wijziging automatisch opnieuw te verzenden. Meldingen en lokale aantallen horen bij de huidige deelnemer en itemversie.
+
+Voer vóór het toevoegen of publiceren van een tool `node tests/tools-browser.mjs` uit. De runner voert eerst `tests/tool-contract-browser.mjs` uit: dezelfde gebruikersflow voor iedere live tool uit `src/tools.js`, met geïsoleerde lokale testservers. De flow controleert aanmaken, delen, aanmelden/afmelden, invullen, bewerken, bevestiging na een gewijzigde inhoud, anonimiteit, deelnemers verwijderen, offline blokkering, afsluiten/heropenen en 36 combinaties van fase, taal, thema en schermbreedte per tool. Daarna volgen de toolspecifieke regressies en gedeelde concept-, fout-, opslag- en opmaakcontroles.
+
+Een nieuwe tool registreert één adapter in `tests/fixtures/tool-adapters.mjs`: lokale backend, inhoud toevoegen, antwoordknop, aantal opgeslagen antwoorden, afsluiten en aanvullende regressies. `tests/fixtures/tool-contract.mjs` bevat de gedeelde verwachtingen en heeft geen vertakkingen per tool. Een ontbrekende of dubbele adapter voor een live tool laat de controle meteen falen. Uitbreidingen aan de gedeelde flow gelden zo automatisch voor iedere tool. De meebrengregressie verifieert ook lokale aantallen, blijvende opslagstatus, herstel na herladen en het uitblijven van automatische herhaling. De databasecontrole blijft apart: `node tests/planner-sql-local.mjs`; geen van deze controles wijzigt productiegegevens.
+
 ### Huidige API en migratiegeschiedenis
 
 Voer `supabase/migrations/202611250013_remove_legacy_support.sql` uit na de eenmalige reset 012. De actieve app en database ondersteunen daarna alleen de huidige aanmelding met naam en wachtwoord. Wachtwoordloze deelnemers, apparaatgebaseerd claimen van stemmen, herstel van oude offline stemmen en de aparte organisator-login zijn verwijderd. `amigo_apply` verwerkt alleen `createPoll`, `removeVoter`, `close` en `reopen`; gegevens bewerken gaat via `amigo_edit`, aanmelden via `amigo_sign_in` en stemmen via `amigo_submit_ballot`.

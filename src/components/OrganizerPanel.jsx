@@ -5,6 +5,7 @@ import DateChoices from './DateChoices.jsx';
 import SegmentedControl from './SegmentedControl.jsx';
 import { parseVotes, VOTE_ICONS, voteLabel } from '../utils/votes.js';
 import ActionFeedback from './ActionFeedback.jsx';
+import OrganizerPanelFrame from './OrganizerPanelFrame.jsx';
 
 function computeTally(dates, votes) {
   const counts = {};
@@ -39,8 +40,7 @@ export default function OrganizerPanel({ dates, votes, finalDateId = '', onConfi
   }
 
   return (
-    <section className="organizer-panel organizer-panel--final">
-      <h2>{finalDateId ? t('organizer.changeFinal') : t('organizer.chooseFinal')}</h2>
+    <OrganizerPanelFrame final title={finalDateId ? t('organizer.changeFinal') : t('organizer.chooseFinal')}>
       <DateChoices dates={dates} cardOrder={cardOrder} cardToolbar={
         <div className="organizer-card-sort">
           <span>{t('organizer.sort')}</span>
@@ -76,6 +76,6 @@ export default function OrganizerPanel({ dates, votes, finalDateId = '', onConfi
         <button type="button" onClick={handleConfirm} disabled={!selected || selectedDateId === finalDateId || saving}>{t(saving?'action.saving':'common.confirm')}</button>
         <button type="button" className="btn-secondary" onClick={onCancel} disabled={saving}>{t('common.cancel')}</button>
       </div>
-    </section>
+    </OrganizerPanelFrame>
   );
 }

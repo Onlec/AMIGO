@@ -34,12 +34,13 @@
 .planner-page .draft-confirm p { margin: 0 0 20px; font-size: 14px; }
 .planner-page .voting-progress { margin-inline-start: auto; font-size: 12px; display: flex; align-items: center; gap: 12px; }
 .planner-page .voting-progress__remaining { min-inline-size: 14ch; text-align: end; white-space: nowrap; }
-.planner-page .vote-save-feedback { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.planner-page .vote-save-feedback__line, .planner-page .vote-save-feedback__measure { display: grid; grid-template-columns: minmax(0,1fr); text-align: end; }
-.planner-page .vote-save-feedback__line > *, .planner-page .vote-save-feedback__measure > * { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
-.planner-page .vote-save-feedback__measure { visibility: hidden; pointer-events: none; user-select: none; }
-.planner-page .vote-save-feedback .error { margin: 8px 0 0; font-size: inherit; }
-.planner-page .vote-save-feedback:is([data-state='failed'],[data-state='offlineUnsaved'],[data-state='unconfirmed']) .voting-save-status { color: var(--error); }
+.planner-page .save-feedback { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.planner-page .save-feedback__line, .planner-page .save-feedback__measure { display: grid; grid-template-columns: minmax(0,1fr); text-align: end; }
+.planner-page .save-feedback__line > *, .planner-page .save-feedback__measure > * { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.planner-page .save-feedback__measure { visibility: hidden; pointer-events: none; user-select: none; }
+.planner-page .save-feedback .error { margin: 8px 0 0; font-size: inherit; }
+.planner-page .save-feedback .edit-actions { margin-top: 8px; }
+.planner-page .save-feedback:is([data-state='failed'],[data-state='offlineUnsaved'],[data-state='unconfirmed']) .save-status { color: var(--error); }
 .planner-page .calendar-day-button--vote { position: relative; }
 .planner-page .poll-heading > .share-poll { margin-top: 2px; }
 .planner-page .share-poll { position: relative; }
@@ -50,7 +51,6 @@
 .planner-page .share-panel textarea { display: block; width: 100%; min-width: 0; margin-top: 8px; resize: none; background: var(--bg); color: var(--ink); border: 1px solid var(--border); }
 .planner-page .choice-column-heading { display: block; max-width: 18ch; margin-inline: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .planner-page .choice-column-heading:focus { white-space: normal; overflow-wrap: anywhere; }
-.planner-page .remove-voter-confirm { display: grid; gap: 8px; min-width: 128px; padding-top: 8px; white-space: normal; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .planner-page .retention-note { font-size: 12px; margin-block: 12px; }
 .planner-page .create-actions .retention-note { flex: 1 1 240px; min-width: 0; margin: 0; }
@@ -108,6 +108,14 @@
 .planner-page .anonymous-choice { min-width: 0; }
 .planner-page .anonymous-choice .field-help { margin: 6px 0 0; }
 .planner-page .form .choice-voting-mode { margin-bottom: 16px; }
+.planner-page .organizer-edit-content { min-width: 0; }
+.planner-page .organizer-edit-settings > .choice-mode-settings { margin-bottom: 0; }
+.planner-page .organizer-edit-confirmation > .description { margin: 0; }
+.planner-page .organizer-edit-confirmation > .description + .description { margin-top: 8px; }
+.planner-page .organizer-participants { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+.planner-page .organizer-participant { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; }
+.planner-page .organizer-participant > span { min-width: 0; overflow-wrap: anywhere; }
+.planner-page .organizer-remove-confirm { margin-top: 16px; }
 .planner-page .choice-mode-settings { display: grid; grid-template-columns: minmax(0,1fr); align-items: end; gap: 12px; margin-bottom: 16px; }
 .planner-page .form .choice-mode-settings .choice-voting-mode { min-width: 0; max-width: none; grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; margin-bottom: 0; }
 .planner-page .form .choice-mode-settings .choice-voting-mode > * { grid-column: 1; grid-row: 2; }
@@ -116,7 +124,7 @@
 .planner-page .form .choice-require-all { min-height: 48px; min-width: 0; max-width: 100%; margin: 0; }
 @media(min-width:720px) {
   .planner-page .choice-mode-settings { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: calc(var(--planner-section-gap) + 2 * var(--planner-content-inset)); }
-  .planner-page .edit-poll-details .choice-mode-settings { column-gap: 24px; }
+  .planner-page .organizer-edit-form--planner .choice-mode-settings { column-gap: 24px; }
 }
 .planner-page .choice-selection-help { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .planner-page .choice-selection-help > .description { margin: 0; }

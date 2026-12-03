@@ -309,8 +309,7 @@
 .planner-page .date-choices__calendar > .date-choices__cards { display: none; }
 .planner-page .date-choices__calendar-sort { display: none; }
 .planner-page .date-choices__card-sort { display: contents; }
-.planner-page .edit-poll-layout { display: grid; grid-template-areas: 'details' 'calendar' 'times'; gap: 16px; min-width: 0; }
-.planner-page .edit-poll-details { grid-area: details; }
+.planner-page .edit-poll-layout { display: grid; grid-template-areas: 'calendar' 'times'; gap: 16px; min-width: 0; }
 .planner-page .edit-poll-calendar { grid-area: calendar; min-width: 0; }
 .planner-page .edit-poll-times { grid-area: times; min-width: 0; }
 .planner-page .edit-poll-times .date-time-fields { margin-top: 0; }
@@ -337,7 +336,7 @@
   .planner-page .date-cards--compact > li > strong { font-size: 13px; }
   .planner-page .choice-cards { grid-template-columns: minmax(0,1fr); align-items: start; }
   .planner-page .date-cards > li:only-child { grid-column: 1 / -1; }
-  .planner-page .edit-poll-layout { grid-template-areas: 'details details' 'calendar times'; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; align-items: start; }
+  .planner-page .edit-poll-layout { grid-template-areas: 'calendar times'; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; align-items: start; }
   .planner-page .edit-poll-times .date-time-fields { max-width: none; }
   .planner-page .edit-poll-details { max-width: none; }
   .planner-page .edit-poll-details .planner-field { max-width: none; }
