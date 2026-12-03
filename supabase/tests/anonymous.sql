@@ -66,6 +66,8 @@ begin
     assert position(voter::text in snapshot::text)=0;
     assert public.amigo_participant_identity(p,tool,voter,repeat('d',64)) is null;
     identity:=public.amigo_participant_identity(p,tool,voter,repeat('c',64));
+    assert identity->>'signInName'='Secret Guest';
+    assert position('signInName' in snapshot::text)=0;
     alias_id:=(identity->>'publicVoter')::uuid;alias_name:=identity->>'name';
     assert alias_id<>voter and alias_name<>'Secret Guest' and alias_name ~ '^[A-Z][a-z]+ [A-Z][a-z]+';
     assert snapshot#>>array['votes',alias_id::text,'name']=alias_name;
@@ -76,7 +78,8 @@ begin
     -- Old actor-bound receipts are sanitised with the current alias too.
     perform set_config('request.jwt.claim.sub',actor::text,true);
     execute format('select public.%I($1,$2)',tables[5]||'_action_status') into result using p,login_op;
-    assert result->'session'->>'name'=alias_name and position('Secret Guest' in result::text)=0;
+    assert result->'session'->>'name'=alias_name and result->'session'->>'signInName'='Secret Guest';
+    assert position('Secret Guest' in (result->'poll')::text)=0;
     ballot:=ballot||'{"expectedAnonymityRevision":1}'::jsonb;
     if tool='bring' then execute format('select public.%I($1,$2,''claim'',$3)',tables[5]||'_action') using p,gen_random_uuid(),ballot;
     else execute format('select public.%I($1,$2,$3)',tables[5]||'_submit_ballot') using p,gen_random_uuid(),ballot; end if;

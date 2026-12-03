@@ -11,8 +11,8 @@ export function anonymityFixture(state){
   function identity(p,session){
     if(!session)return null;
     const poll=state.polls.get(p),person=poll?.votes[session.voter];
-    if(!person)return {...session,voter:null,publicVoter:null,proof:null,anonymityRevision:poll?.anonymityRevision||0};
-    return {...session,...(poll.anonymous?mapping(p).get(session.voter):{name:person.name,publicVoter:session.voter}),anonymityRevision:poll.anonymityRevision||0};
+    if(!person)return {...session,voter:null,publicVoter:null,proof:null,signInName:session.organizer?(state.credentials.get(p)?.organizer||poll?.organizerName):null,anonymityRevision:poll?.anonymityRevision||0};
+    return {...session,...(poll.anonymous?mapping(p).get(session.voter):{name:person.name,publicVoter:session.voter}),signInName:person.name,anonymityRevision:poll.anonymityRevision||0};
   }
   return {
     identity,
@@ -28,7 +28,7 @@ export function anonymityFixture(state){
     },
     rpc(path,{p,tool,name,voter,proof}){
       if(path.endsWith('/amigo_participant_salt'))return {data:Object.entries(state.polls.get(p)?.votes||{}).find(([,v])=>v.name.trim().toLowerCase()===name.trim().toLowerCase())?.[0]||randomUUID()};
-      if(path.endsWith('/amigo_participant_identity'))return {data:state.credentials.get(p)?.voters[voter]===proof?identity(p,{voter}):null};
+      if(path.endsWith('/amigo_participant_identity'))return {data:state.polls.get(p)?.votes[voter]&&state.credentials.get(p)?.voters[voter]===proof?identity(p,{voter}):null};
     },
     before({p,kind,body}){
       const poll=state.polls.get(p);if(!poll)return;

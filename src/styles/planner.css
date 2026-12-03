@@ -369,10 +369,15 @@ h2 {
 }
 
 .vote-grid {
+  --vote-name-width: 12rem;
   width: 100%;
+  min-width: calc(var(--vote-name-width) + var(--vote-option-count) * var(--vote-option-min-width) + var(--vote-action-width));
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.9rem;
 }
+.vote-grid__name { width: var(--vote-name-width); }
+.vote-grid__actions { width: var(--vote-action-width); }
 
 .vote-grid th,
 .vote-grid td {
@@ -400,9 +405,9 @@ h2 {
   left: 0;
   z-index: 1;
   background: var(--surface);
-  width: 12rem;
-  min-width: 12rem;
-  max-width: 12rem;
+  width: var(--vote-name-width);
+  min-width: var(--vote-name-width);
+  max-width: var(--vote-name-width);
   overflow-wrap: anywhere;
 }
 

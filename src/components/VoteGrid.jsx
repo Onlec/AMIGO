@@ -16,7 +16,12 @@ export default function VoteGrid({ dates, votes, currentVoterId, finalDateId, ca
   const voterEntries = Object.entries(votes);
 
   return (
-    <table className="vote-grid">
+    <table className="vote-grid" style={{'--vote-option-count':dateEntries.length,'--vote-option-min-width':tool==='planner'?'10rem':'8rem','--vote-action-width':canManage?'10rem':'0px'}}>
+      <colgroup>
+        <col className="vote-grid__name" />
+        {dateEntries.length>0&&<col span={dateEntries.length} />}
+        {canManage&&<col className="vote-grid__actions" />}
+      </colgroup>
       <thead>
         <tr>
           <th>{t('common.name')}</th>

@@ -74,6 +74,8 @@ Voer vóór deployment `supabase/migrations/202612020002_text_limits.sql` uit, n
 
 ### Anonieme deelname
 
+Voor het onderscheid tussen inlognaam en stemnaam voer je ook `supabase/migrations/202612030003_private_sign_in_name.sql` uit, na de eerdere migraties. Het eigen aanmeldblok toont **Aangemeld als Mark** en **Je stemt anoniem als Yellow Clementine**. Alleen geverifieerde privé-identiteiten en sessiegebonden opdrachtbevestigingen bevatten `signInName`; het gedeelde overzicht, de pollcache en deelteksten gebruiken uitsluitend de toegewezen naam. Bestaande actieve deelnemerssessies halen hun inlognaam eenmalig op via de persoonlijke toegangscode.
+
 Voer vóór deployment `supabase/migrations/202612020003_anonymous_participation.sql` uit, na `202612020002_text_limits.sql`. Dit voegt **Anonieme deelnemers** toe bij aanmaken en bewerken van de datumplanner, groepsstemming en meebrenglijst. Bestaande tools blijven standaard niet-anoniem; de migratie wist hun antwoorden niet.
 
 Deelnemers blijven aanmelden met hun eigen naam en wachtwoord. De server kent een vaste, willekeurige kleur-fruitnaam toe, bijvoorbeeld `Blue Orange`, die niet door de deelnemer aangepast kan worden. Overzichten, deelteksten en deelnemersbeheer gebruiken deze naam. Openbare deelnemerscodes staan los van de privésleutel die als wachtwoordsalt gebruikt wordt; een naam opzoeken onthult daardoor geen koppeling met een anonieme rij. Echte aanmeldnamen blijven in de afgeschermde database staan: dit is pseudonieme deelname binnen de groep, geen anonimiteit tegenover de databasebeheerder. Eerder gedeelde gegevens kunnen niet worden teruggehaald.

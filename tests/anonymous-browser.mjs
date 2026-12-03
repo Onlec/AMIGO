@@ -32,14 +32,19 @@ for(const tool of ['planner','group-vote','bring']){
     const id=[...backend.state.polls.keys()][0],param=tool==='planner'?'poll':tool==='bring'?'bring':'vote';
     await command('Page.navigate',{url:origin+'?'+param+'='+id});
     await until(()=>evaluate("document.querySelector('.voter-credentials strong')!==null"));
-    const ownAlias=await evaluate("document.querySelector('.voter-credentials strong').textContent");
+    assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Real Owner','Private login name is separate from the public alias');
+    const ownAlias=await evaluate("document.querySelector('.anonymous-voting-name strong').textContent");
     assert.notEqual(ownAlias,'Real Owner');assert.match(ownAlias,/^[A-Z][a-z]+ [A-Z][a-z]+/);
+    await evaluate(`(()=>{const key='${tool==='planner'?'amigo-planner-live-v1':tool==='bring'?'amigo-bring-v1':'amigo-group-vote-v1'}:voter:${id}',session=JSON.parse(sessionStorage.getItem(key));delete session.signInName;sessionStorage.setItem(key,JSON.stringify(session));})()`);
+    await command('Page.reload');await until(()=>evaluate("document.querySelector('.voter-credentials strong')?.textContent==='Real Owner'"));
+    assert.equal(await evaluate("document.querySelector('.anonymous-voting-name strong').textContent"),ownAlias,'An existing private session refreshes its sign-in name without changing its alias');
     await vote();
     await textClick('.voter-credentials button','Sign out');await until(()=>evaluate("document.querySelector('#voter-name')!==null"));
     await login('Real Owner','wrong');await until(()=>evaluate("document.querySelector('.action-feedback [role=alert]')!==null||document.querySelector('.action-feedback .error')!==null"));
     assert.equal(await evaluate("document.querySelector('.voter-credentials strong')"),null,'wrong password does not reveal the assigned name');
     await login('Real Owner','secret');await until(()=>evaluate("document.querySelector('.voter-credentials strong')!==null"));
-    assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),ownAlias,'same credentials retain the assigned name');
+    assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Real Owner');
+    assert.equal(await evaluate("document.querySelector('.anonymous-voting-name strong').textContent"),ownAlias,'same credentials retain the assigned name');
     // Every edit must explicitly confirm an anonymity change before any RPC is sent.
     await until(()=>evaluate("document.querySelector('button[value=edit]')!==null"));await click('button[value=edit]');await until(()=>evaluate("document.querySelector('#edit-title')!==null"));
     await click('.organizer-panel .anonymous-choice input');
@@ -58,7 +63,8 @@ for(const tool of ['planner','group-vote','bring']){
     await until(()=>evaluate("document.querySelector('#edit-title')===null"));await vote();
     await click('button[value=edit]');await until(()=>evaluate("document.querySelector('#edit-title')!==null"));
     await click('.organizer-panel .anonymous-choice input');await click('.organizer-panel button[type=submit]');await click('.organizer-panel button[type=submit]');
-    await until(()=>poll.anonymous===true);await until(()=>evaluate("document.querySelector('.voter-credentials strong')?.textContent!=='Real Owner'&&document.querySelector('.voter-credentials strong')!==null"));
+    await until(()=>poll.anonymous===true);await until(()=>evaluate("document.querySelector('.anonymous-voting-name strong')!==null"));
+    assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Real Owner');
     for(const width of [320,720,1440]){
       await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
       assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,'anonymous layout fits '+width);
@@ -69,21 +75,26 @@ for(const tool of ['planner','group-vote','bring']){
       await click('.organizer-panel label.participation-choice input');
       await click('.organizer-panel button[type=submit]');await click('.organizer-panel button[type=submit]');
       await until(()=>poll.organizerVoter===null);await until(()=>evaluate("document.querySelector('#edit-title')===null"));
+      assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Real Owner');
+      assert.equal(await evaluate("document.querySelector('.anonymous-voting-name')"),null,'No voting alias is shown for an organiser who does not participate');
       assert.equal(await evaluate("document.querySelector('.voter-availability').dataset.open"),'false');
       await click('button[value=edit]');await until(()=>evaluate("document.querySelector('#edit-title')!==null"));
       await click('.organizer-panel label.participation-choice input');await click('.organizer-panel button[type=submit]');
       await until(()=>evaluate("document.querySelector('#edit-title')===null&&document.querySelector('.voter-availability').dataset.open==='true'"));
-      assert.notEqual(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Real Owner','organiser can rejoin under a server-assigned alias');
+      assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Real Owner');
+      assert.notEqual(await evaluate("document.querySelector('.anonymous-voting-name strong').textContent"),'Real Owner','organiser can rejoin under a server-assigned alias');
     }
     await textClick('.voter-credentials button','Sign out');await until(()=>evaluate("document.querySelector('#voter-name')!==null"));
     await login('Real Guest','guest-secret');await until(()=>evaluate("document.querySelector('.voter-credentials strong')!==null"));
-    const guestAlias=await evaluate("document.querySelector('.voter-credentials strong').textContent");
+    assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Real Guest');
+    const guestAlias=await evaluate("document.querySelector('.anonymous-voting-name strong').textContent");
     assert.notEqual(guestAlias,'Real Guest');assert.notEqual(guestAlias,ownAlias);
     assert.equal(await evaluate("document.querySelector('.poll-results').textContent.includes('Real Guest')||document.querySelector('.poll-results').textContent.includes('Real Owner')"),false);
     await vote();
     await textClick('.voter-credentials button','Sign out');await until(()=>evaluate("document.querySelector('#voter-name')!==null"));
     await login('Real Guest','guest-secret');await until(()=>evaluate("document.querySelector('.voter-credentials strong')!==null"));
-    assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),guestAlias);
+    assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Real Guest');
+    assert.equal(await evaluate("document.querySelector('.anonymous-voting-name strong').textContent"),guestAlias);
     assert.equal(await evaluate(`(async()=>{
       const {rpc}=await import('/src/data/backend.js');const poll=await rpc('${tool==='planner'?'amigo':tool==='bring'?'amigo_bring':'amigo_choice'}_read',{p:'${id}'});
       const text=${tool==='planner'?"(await import('/src/utils/votes.js')).buildShareText(poll,poll.dates,poll.votes,location.href)":tool==='bring'?"(await import('/src/utils/bring.js')).bringShareText(poll,location.href)":"(await import('/src/utils/choices.js')).choiceShareText(poll,location.href)"};

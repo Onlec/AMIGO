@@ -36,6 +36,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const person=participants[displayedVoter(session)];
   const votingSignedIn=Boolean(session&&person&&(session.anonymityRevision||0)===anonymityRevision);
   const signedIn=votingSignedIn||Boolean(session?.organizer);
+  const signInName=session?.signInName||(anonymous&&session?.voter?null:person?.name||session?.name);
   const availabilityOpen=active&&votingOpen&&votingSignedIn&&!readOnly;
   const locked=preparing||action.locked||externallyBusy;
   const nameError=['validation.nameRequired','limits.name'].includes(error?.key)?error:null;
@@ -91,7 +92,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
       <form onSubmit={signIn} noValidate aria-busy={locked||undefined}>
         <fieldset className="voter-credentials" disabled={locked}>
           <div className={'access-row'+(!signedIn?' access-row--login':'')}><div className="access-fields">
-            {signedIn?<p>{t('login.signedIn')} <strong>{person?.name||session.name}</strong>{session.organizer?t('login.organizerSuffix'):''}.</p>:<>
+            {signedIn?<p>{signInName?<>{t('login.signedIn')} <strong>{signInName}</strong></>:t('login.signedInWithoutName')}{session.organizer?t('login.organizerSuffix'):''}.</p>:<>
               <label htmlFor="voter-name"><FieldCaption className="access-field-caption" label={t('common.name')} labelId="voter-name-label" error={nameError?translateMessage(nameError):null} errorId="voter-name-error">{!anonymous&&<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/>}</FieldCaption><input id="voter-name" autoComplete="username" value={name} maxLength={anonymous?undefined:nameInputLimit}
                 aria-labelledby="voter-name-label" aria-invalid={Boolean(nameError)||undefined} aria-describedby={nameError?'voter-name-error':undefined} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} /></label>
               <label htmlFor="voter-password"><FieldCaption className="access-field-caption" label={t('common.password')} labelId="voter-password-label" error={passwordError?translateMessage(passwordError):null} errorId="voter-password-error"/><input id="voter-password" type="password" autoComplete="current-password" value={password}
@@ -111,7 +112,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
             :<p className="field-help">{t(anonymous?'anonymous.login':'login.passwordHelp')}</p>}
         </div>
       </div>}
-      {signedIn&&anonymous&&<p className="field-help">{t('anonymous.identity')}</p>}
+      {signedIn&&anonymous&&person?.name&&<p className="field-help anonymous-voting-name">{t('anonymous.votingAs')} <strong>{person.name}</strong>.</p>}
       {signedIn&&<PersonalDataDownload pollId={pollId} tool={tool} session={session} disabled={saving||locked}/>}
     </CollapsibleSegment>
     <div ref={availability} className="voter-availability" data-open={availabilityOpen}>
