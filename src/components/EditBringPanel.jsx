@@ -26,7 +26,7 @@ export default function EditBringPanel({poll,action,onSave,onCancel,participants
     if((removed>0||anonymityChanged)&&!confirmed){confirmation.request();return;}
     await onSave({anonymous,expectedAnonymityRevision:original.anonymityRevision||0,confirmAnonymityReset:confirmed,title:title.trim(),description:description.trim(),expectedRevision:original.revision,removedQuantity:removed,confirmRemoval:confirmed,items:items.map(item=>({...item,label:item.label.trim(),description:item.description.trim(),quantity:Number(item.quantity)}))});
   }
-  return <OrganizerEditForm tool="bring" title={t('bring.edit')} action={action} blocked={stale} onSubmit={submit} onCancel={onCancel} error={error} confirmation={confirmation}
+  return <OrganizerEditForm tool="bring" title={t('bring.edit')} action={action} blocked={stale} onSubmit={submit} onCancel={onCancel} error={error} confirmation={confirmation} anonymityChanged={anonymityChanged}
     messages={[t(anonymityChanged?'anonymous.reset':'edit.confirmDestructive')]} participants={participants}
     details={<OrganizerEditDetails title={title} description={description} anonymous={anonymous} onTitle={value=>{setTitle(value);setError('');}} onDescription={value=>{setDescription(value);setError('');}} onAnonymous={setAnonymous} disabled={action.locked} error={error}/>}
     notice={stale&&<p role="status" className="description">{t('bring.editChanged')}</p>}

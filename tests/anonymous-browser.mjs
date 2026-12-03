@@ -51,10 +51,12 @@ for(const tool of ['planner','group-vote','bring']){
     const edits=backend.state.requests.filter(request=>request.kind==='edit').length;
     await click('.organizer-panel button[type=submit]');
     assert.equal(backend.state.requests.filter(request=>request.kind==='edit').length,edits);
-    assert.equal(await evaluate("document.querySelector('.organizer-panel [role=status]').textContent.includes('clears all answers')"),true);
-    await textClick('.organizer-panel .edit-actions button','Back');
+    await until(()=>evaluate("document.querySelector('.anonymity-confirm').open"));
+    assert.equal(await evaluate("document.querySelector('.anonymity-confirm').textContent.includes('clears all answers')"),true);
+    assert.equal(await evaluate("document.querySelector('.organizer-edit-confirmation')===null"),true,'no duplicate warning below the list');
+    await click('.anonymity-cancel');
     assert.equal(backend.state.polls.get(id).anonymous,true,'back leaves stored votes and anonymity intact');
-    await click('.organizer-panel button[type=submit]');await click('.organizer-panel button[type=submit]');
+    await click('.organizer-panel button[type=submit]');await click('.anonymity-confirm-save');
     await until(()=>backend.state.polls.get(id).anonymous===false);await until(()=>evaluate("document.querySelector('.voter-credentials strong')?.textContent==='Real Owner'"));
     const poll=backend.state.polls.get(id);
     assert.ok(Object.values(poll.votes).every(person=>person.votesJson==='{}'));
@@ -62,7 +64,7 @@ for(const tool of ['planner','group-vote','bring']){
     assert.equal(Object.keys(poll[tool==='planner'?'dates':tool==='bring'?'items':'options']).length,tool==='group-vote'?2:1,'mode switch preserves all options');
     await until(()=>evaluate("document.querySelector('#edit-title')===null"));await vote();
     await click('button[value=edit]');await until(()=>evaluate("document.querySelector('#edit-title')!==null"));
-    await click('.organizer-panel .anonymous-choice input');await click('.organizer-panel button[type=submit]');await click('.organizer-panel button[type=submit]');
+    await click('.organizer-panel .anonymous-choice input');await click('.organizer-panel button[type=submit]');await click('.anonymity-confirm-save');
     await until(()=>poll.anonymous===true);await until(()=>evaluate("document.querySelector('.anonymous-voting-name strong')!==null"));
     assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Real Owner');
     for(const width of [320,720,1440]){

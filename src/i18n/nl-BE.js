@@ -105,6 +105,7 @@ export default {
   'group.modeConfirmRequired': "Bevestig dat alle antwoorden gewist mogen worden.",
   'group.modeInvalid': "Kies een geldige stemvorm.",
   'anonymous.label': "Anonieme deelnemers",
+  'anonymous.confirmChange': 'Anonimiteit wijzigen?',
   'anonymous.help': "Deelnemers verschijnen onder een schuilnaam in het overzicht.",
   'anonymous.login': "Anoniem deelnemen: meld je aan met je eigen naam. Daarna zie je je toegewezen naam.",
   'anonymous.votingAs': 'Je stemt anoniem als',

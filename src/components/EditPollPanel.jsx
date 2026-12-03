@@ -63,7 +63,7 @@ export default function EditPollPanel({ poll, initiallyParticipating=false, onSa
   }
   const messages=[anonymityChanged&&t('anonymous.reset'),modeChanged&&t('planner.modeReset')].filter(Boolean);
   if(!messages.length)messages.push(t('edit.confirmDestructive'));
-  return <OrganizerEditForm tool="planner" title={t('organizer.edit')} action={action} onSubmit={submit} onCancel={onCancel} error={error} confirmation={confirmation} messages={messages} participants={participants}
+  return <OrganizerEditForm tool="planner" title={t('organizer.edit')} action={action} onSubmit={submit} onCancel={onCancel} error={error} confirmation={confirmation} messages={messages} participants={participants} anonymityChanged={anonymityChanged}
     details={<OrganizerEditDetails title={title} description={description} anonymous={anonymous} participating={participating} onTitle={value=>{setTitle(value);setError('');}} onDescription={value=>{setDescription(value);setError('');}} onAnonymous={setAnonymous} onParticipation={setParticipating} disabled={locked} error={error}/>}
     settings={<ChoiceModeField tool="planner" id="edit-voting-mode" value={votingMode} requireAll={requireAll} onRequireAll={setRequireAll} onChange={setVotingMode} disabled={locked||datesLocked}/>}
     notice={datesLocked&&<p className="description">{t('organizer.datesLocked')}</p>}

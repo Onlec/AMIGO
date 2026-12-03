@@ -34,7 +34,7 @@ export default function EditChoicePanel({poll,initiallyParticipating,onSave,onCa
   }
   const messages=[anonymityChanged&&t('anonymous.reset'),modeChanged&&t('group.modeReset')].filter(Boolean);
   if(!messages.length)messages.push(t('edit.confirmDestructive'));
-  return <OrganizerEditForm tool="group-vote" title={t('group.edit')} action={action} onSubmit={submit} onCancel={onCancel} error={error} confirmation={confirmation} messages={messages} participants={participants}
+  return <OrganizerEditForm tool="group-vote" title={t('group.edit')} action={action} onSubmit={submit} onCancel={onCancel} error={error} confirmation={confirmation} messages={messages} participants={participants} anonymityChanged={anonymityChanged}
     details={<OrganizerEditDetails title={title} description={description} anonymous={anonymous} participating={participating} onTitle={value=>{setTitle(value);setError('');}} onDescription={value=>{setDescription(value);setError('');}} onAnonymous={setAnonymous} onParticipation={setParticipating} disabled={locked} error={error}/>}
     settings={<ChoiceModeField id="edit-voting-mode" value={votingMode} requireAll={requireAll} onRequireAll={setRequireAll} disabled={locked} onChange={value=>{setVotingMode(value);if(!['standard','yes-no'].includes(value))setRequireAll(false);}}/>}
     notice={poll.status==='closed'&&<p className="description">{t('group.reopenFirst')}</p>}

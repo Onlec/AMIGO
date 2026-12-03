@@ -49,15 +49,23 @@ export async function runToolContract(adapter){
     assert.equal(await evaluate("(()=>{const form=document.querySelector('.organizer-edit-form'),details=form.querySelector('.organizer-edit-details'),content=form.querySelector('.organizer-edit-content'),actions=form.querySelector('.organizer-edit-actions');return Boolean(details.compareDocumentPosition(content)&Node.DOCUMENT_POSITION_FOLLOWING)&&Boolean(content.compareDocumentPosition(actions)&Node.DOCUMENT_POSITION_FOLLOWING);})()"),true);
     await input('#edit-title','Renamed event');await click('.organizer-edit-form button[type=submit]');
     await until(()=>poll.title==='Renamed event');await enabled('button[value=edit]');assert.equal(adapter.responseCount(poll),responses);
-    // Reviewing one draft must not approve a later draft, even if only metadata changed.
+    // Anonymity changes need modal approval; cancel/Escape keep the unsaved draft.
     await click('button[value=edit]');await ready('#edit-title');await click('.organizer-edit-form .anonymous-choice input');
     const edits=()=>backend.state.requests.filter(request=>request.kind==='edit').length,before=edits();
-    await click('.organizer-edit-form button[type=submit]');await ready('.organizer-edit-confirmation');assert.equal(edits(),before);
+    await click('.organizer-edit-form button[type=submit]');await ready('.anonymity-confirm[open]');assert.equal(edits(),before);
+    assert.equal(await evaluate("document.querySelector('.organizer-edit-confirmation')===null"),true,'warning is only in the popup');
+    assert.equal(await evaluate("document.activeElement.classList.contains('anonymity-cancel')"),true,'safe action receives initial focus');
+    await layouts('confirmation');
+    assert.equal(await evaluate("(()=>{const dialog=document.querySelector('.anonymity-confirm'),box=dialog.getBoundingClientRect();return box.width<=innerWidth&&dialog.scrollWidth<=dialog.clientWidth;})()"),true,'popup fits mobile');
+    await click('.anonymity-cancel');await until(()=>evaluate("!document.querySelector('.anonymity-confirm').open"));
+    assert.equal(await evaluate("document.querySelector('.organizer-edit-form .anonymous-choice input').checked"),true,'cancel keeps the unsaved choice');
+    assert.equal(await evaluate("document.activeElement===document.querySelector('.organizer-edit-form button[type=submit]')"),true,'focus returns to Save');
     await input('#edit-description','Changed after reviewing');
-    assert.equal(await evaluate("document.querySelector('.organizer-edit-confirmation')===null"),true,'editing invalidates the review');
-    await click('.organizer-edit-form button[type=submit]');await ready('.organizer-edit-confirmation');assert.equal(edits(),before,'new draft needs a fresh review');
-    await textClick('.organizer-edit-actions button','Back');assert.equal(poll.anonymous,false);assert.equal(adapter.responseCount(poll),responses);
-    await click('.organizer-edit-form button[type=submit]');await click('.organizer-edit-form button[type=submit]');
+    await click('.organizer-edit-form button[type=submit]');await ready('.anonymity-confirm[open]');assert.equal(edits(),before,'new draft needs a fresh review');
+    await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await command('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await until(()=>evaluate("!document.querySelector('.anonymity-confirm').open"));assert.equal(poll.anonymous,false);assert.equal(adapter.responseCount(poll),responses);
+    await click('.organizer-edit-form button[type=submit]');await ready('.anonymity-confirm[open]');await click('.anonymity-confirm-save');
     await until(()=>poll.anonymous===true);await enabled('button[value=edit]');await ready('.anonymous-voting-name strong');
     assert.equal(adapter.responseCount(poll),0,'anonymity change resets answers');assert.equal(Object.keys(poll[adapter.contentKey]).length,contentCount,'options survive reset');
     assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Owner','private sign-in name stays visible');
@@ -76,6 +84,6 @@ export async function runToolContract(adapter){
     await enabled('.organizer-edit-actions button');await textClick('.organizer-edit-actions button','Cancel');await enabled('button[value=edit]');
     await adapter.close(context);await until(()=>poll.status==='closed');await enabled('button[value=reopen]');
     await click('button[value=reopen]');await until(()=>poll.status==='open');
-    assert.deepEqual(errors,[]);console.log('PASS: '+adapter.id+' shared tool contract (creation, sharing, edits/review, anonymity, participant removal, offline, close/reopen and 36 layouts).');
+    assert.deepEqual(errors,[]);console.log('PASS: '+adapter.id+' shared tool contract (creation, sharing, edits/review, anonymity popup/cancel/Escape, participant removal, offline, close/reopen and 48 layouts).');
   });}finally{await backend.close();}
 }

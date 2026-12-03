@@ -105,6 +105,7 @@ export default {
   'group.modeConfirmRequired': "Confirm that all answers may be cleared.",
   'group.modeInvalid': "Choose a valid voting format.",
   'anonymous.label': "Anonymous participants",
+  'anonymous.confirmChange': 'Change anonymity?',
   'anonymous.help': "Participants appear under an alias in the overview.",
   'anonymous.login': "Anonymous participation: sign in with your own name. Your assigned name is shown afterwards.",
   'anonymous.votingAs': 'You vote anonymously as',
