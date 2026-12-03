@@ -25,9 +25,14 @@ for(const tool of ['planner','group-vote','bring']){
     const textClick=(selector,text)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(node=>node.textContent===${JSON.stringify(text)}).click()`);
     const signedIn=()=>until(()=>evaluate("document.querySelector('.personal-data-download button')!==null"));
     const login=async(name,password)=>{await input('#voter-name',name);await input('#voter-password',password);await click('.voter-credentials button[type=submit]');await signedIn();};
+    const requestDownload=async()=>{
+      if(!await evaluate("document.querySelector('.personal-data-dialog').open"))await click('.footer-data-button');
+      await click('.data-export-confirm');
+    };
     const download=async()=>{
-      const count=await evaluate('downloads.length');await click('.personal-data-download button');
+      const count=await evaluate('downloads.length');await requestDownload();
       await until(()=>evaluate(`downloads.length===${count+1}&&Boolean(downloads.at(-1).data)`));
+      await click('.data-export-cancel');
       return evaluate('downloads.at(-1)');
     };
     await command('Page.navigate',{url:origin+'?page='+tool});await until(()=>evaluate("document.querySelector('#create-title')!==null"));
@@ -38,6 +43,18 @@ for(const tool of ['planner','group-vote','bring']){
     await click('.create-actions button[type=submit]');await until(()=>evaluate("document.querySelector('.share-link-segment')!==null"));
     const id=[...backend.state.polls.keys()][0],param=tool==='planner'?'poll':tool==='bring'?'bring':'vote',poll=backend.state.polls.get(id),owner=poll.organizerVoter;
     await command('Page.navigate',{url:origin+'?'+param+'='+id});await signedIn();
+    assert.equal(await evaluate("document.querySelector('.footer-data-button').closest('footer')!==null"),true);
+    assert.equal(await evaluate("document.querySelector('.voter-credentials').closest('.collapsible-segment').querySelector('.personal-data-download')"),null);
+    const beforeOpen=backend.state.exports.length;
+    await click('.footer-data-button');
+    assert.equal(await evaluate("document.querySelector('.personal-data-dialog').matches(':modal')"),true);
+    assert.equal(backend.state.exports.length,beforeOpen,'Opening the explanation never exports data');
+    assert.equal(await evaluate("document.activeElement.classList.contains('data-export-cancel')"),true);
+    await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await command('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await until(()=>evaluate("!document.querySelector('.personal-data-dialog').open"));
+    await until(()=>evaluate("document.activeElement.classList.contains('footer-data-button')"));
+    assert.equal(await evaluate("document.activeElement.classList.contains('footer-data-button')"),true,'Escape restores focus to the footer button');
     const raw=await download();
     assert.equal(raw.filename,`amigo-my-data-${tool}-${id}.json`);
     assert.equal(raw.data.format,'amigo-personal-data');assert.equal(raw.data.events.length,1);
@@ -63,7 +80,7 @@ for(const tool of ['planner','group-vote','bring']){
     // Export has no offline/cache fallback and never starts itself on reconnection.
     const count=await evaluate('downloads.length'),requests=backend.state.exports.length;
     await command('Network.enable');await command('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
-    await click('.personal-data-download button');await until(()=>evaluate("document.querySelector('.personal-data-download [role=alert]')!==null"));
+    await requestDownload();await until(()=>evaluate("document.querySelector('.personal-data-download [role=alert]')!==null"));
     assert.equal(backend.state.exports.length,requests);assert.equal(await evaluate('downloads.length'),count);
     await command('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     await evaluate("document.dispatchEvent(new Event('visibilitychange'))");await pause(300);
@@ -71,13 +88,13 @@ for(const tool of ['planner','group-vote','bring']){
     await download();
     // Server revalidation rejects revoked/changed participant credentials.
     const proof=backend.state.credentials.get(id).voters[guestId];backend.state.credentials.get(id).voters[guestId]='changed';
-    const beforeInvalid=await evaluate('downloads.length');await click('.personal-data-download button');
+    const beforeInvalid=await evaluate('downloads.length');await requestDownload();
     await until(()=>evaluate("document.querySelector('.personal-data-download [role=alert]')!==null"));
     assert.equal(await evaluate('downloads.length'),beforeInvalid);backend.state.credentials.get(id).voters[guestId]=proof;
     await download();
     if(tool==='planner'){
       backend.state.holdExport=true;const beforeTimeout=await evaluate('downloads.length');
-      await click('.personal-data-download button');
+      await requestDownload();
       await until(()=>evaluate("document.querySelector('.personal-data-download [role=alert]')?.textContent.includes('in time')"));
       backend.state.holdExport=false;backend.state.exportReleases.splice(0).forEach(resolve=>resolve());await pause(150);
       assert.equal(await evaluate('downloads.length'),beforeTimeout,'a late timed-out response never downloads itself');
@@ -85,7 +102,8 @@ for(const tool of ['planner','group-vote','bring']){
     }
     // A late response cannot download the previous person's record after sign-out.
     backend.state.holdExport=true;const beforeLate=await evaluate('downloads.length'),beforeRequest=backend.state.exports.length;
-    await click('.personal-data-download button');await until(()=>backend.state.exports.length>beforeRequest);
+    await requestDownload();await until(()=>backend.state.exports.length>beforeRequest);
+    await click('.data-export-cancel');
     await textClick('.voter-credentials button','Sign out');await until(()=>evaluate("document.querySelector('#voter-name')!==null"));
     backend.state.holdExport=false;backend.state.exportReleases.splice(0).forEach(resolve=>resolve());await pause(300);
     assert.equal(await evaluate('downloads.length'),beforeLate);
@@ -99,6 +117,10 @@ for(const tool of ['planner','group-vote','bring']){
       await evaluate(`(()=>{const el=document.querySelector('.language-select');el.value='${locale}';el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
       assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
       assert.equal(await evaluate("(()=>{const box=document.querySelector('.personal-data-download button').getBoundingClientRect();return box.left>=0&&box.right<=innerWidth;})()"),true);
+      await click('.footer-data-button');
+      assert.equal(await evaluate("(()=>{const box=document.querySelector('.personal-data-dialog').getBoundingClientRect();return box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight;})()"),true,'Confirmation fits the viewport');
+      assert.equal(await evaluate("document.querySelector('.personal-data-dialog').scrollWidth<=document.querySelector('.personal-data-dialog').clientWidth"),true);
+      await click('.data-export-cancel');
     }
     if(tool!=='bring'){
       await command('Page.navigate',{url:origin+'?page='+tool});await until(()=>evaluate("document.querySelector('#create-title')!==null"));

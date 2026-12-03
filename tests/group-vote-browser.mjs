@@ -121,11 +121,14 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     assert.equal(await evaluate("document.querySelectorAll('[data-tool-index][aria-pressed=true]').length"),1);
     assert.equal(await evaluate("document.querySelector('#selected-tool-name').textContent"),await evaluate(`document.querySelector('[data-tool-index="${i}"] .home-tool-option__name').textContent`));
     assert.equal(await evaluate("document.querySelector('#open').disabled"),i!==4);
+    assert.equal(await evaluate("document.querySelector('.home-chosen').hasAttribute('href')"),i===4,'Selected preview only links to available tools');
     assert.equal(await evaluate("document.querySelector('#rn').textContent"),`${String(i+1).padStart(2,'0')} / 15`);
     assert.equal(await evaluate("document.querySelector('.home-directory__body').scrollTop"),manualListScroll,'selection preserves the manual scroll position');
     assert.equal(await evaluate("document.querySelector('#open').hidden"),false,'planned tool reserves the same space with an inactive start button');
   }
   const homepageUrl=await evaluate('location.href');
+  await click('.home-chosen');
+  assert.equal(await evaluate('location.href'),homepageUrl,'An unavailable selected preview does not navigate');
   await evaluate("document.querySelector('#sv').focus()");
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter'});
   assert.equal(await evaluate('location.href'),homepageUrl,'planned tools never navigate to a fake route');
@@ -156,7 +159,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Home'});await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Date planner'"));
   await click('#nx');await until(()=>evaluate("document.querySelector('#selected-tool-name').textContent==='Group vote'"));
   await evaluate("localStorage.setItem('amigo-planner-live-v1:create-draft',JSON.stringify({title:'Keep my planner',selectedDates:{}}))");
-  await click('#open');await until(()=>evaluate("document.querySelector('.choice-fields')!==null"));
+  assert.equal(await evaluate("document.querySelector('.home-chosen').getAttribute('href')"),'?page=group-vote');
+  await click('.home-chosen #rd');await until(()=>evaluate("document.querySelector('.choice-fields')!==null"));
   assert.equal(await evaluate("document.querySelectorAll('.item-list-row').length"),0);
   assert.equal(await evaluate("document.querySelectorAll('.item-composer input').length"),1);
   for(const width of [320,390,719,720,768,899,900,1440]){
@@ -207,6 +211,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await input('.item-edit-fields input','Do not save this');
   await enter('.item-edit-cancel');
   assert.equal(await evaluate("document.querySelector('.item-list-label').textContent"),'Restaurant A','Enter on Cancel must cancel the row edit');
+  await until(()=>evaluate("document.activeElement===document.querySelector('.item-list-row:first-child .item-edit')"));
   const beforeSingle=backend.state.requests.length;await click('.create-actions button[type=submit]');
   assert.equal(backend.state.requests.length,beforeSingle,'spare row never counts as a second choice');
   assert.equal(await evaluate("document.activeElement===document.querySelector('.item-composer input')"),true,'minimum-choice validation points at the entry input');

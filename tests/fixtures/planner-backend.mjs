@@ -104,6 +104,7 @@ export async function createPlannerBackend(tool='planner') {
       send({accepted:true,poll:snapshot(),session:anonymity.identity(p,identity)});return;
     }
     if(path.endsWith('/amigo_submit_ballot')){
+      if(state.holdKind==='ballot')await new Promise(resolve=>state.releases.push(resolve));
       try{anonymity.before({...input,kind:'ballot'});}catch(error){fail(error.message);return;}
       const poll=state.polls.get(p);
       if(!poll||poll.status!=='open'){fail('De prikker is gesloten of verwijderd.');return;}
@@ -119,7 +120,9 @@ export async function createPlannerBackend(tool='planner') {
         if(choice?body.expectedRevisions?.[day]!==poll.options[day]?.revision:body.expectedTimes?.[day]!==poll.dates[day].time){fail(choice?'group.optionChanged':'Het tijdstip is gewijzigd. Controleer de datum opnieuw.');return;}
         if(value==='none')delete answers[day];else answers[day]=value;
       }
-      person.votesJson=JSON.stringify(answers);send(null);return;
+      person.votesJson=JSON.stringify(answers);
+      if(state.loseOnce==='ballot'){state.loseOnce=null;fail('Accepted but response lost',503);return;}
+      send(null);return;
     }
     fail('Unknown fixture endpoint',404);
   });

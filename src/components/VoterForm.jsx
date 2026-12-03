@@ -21,8 +21,8 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const [preparing,setPreparing]=useState(false);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState('');
-  const [feedback,setFeedback]=useState(null);
-  const segment=useRef(null),availability=useRef(null),votePending=useRef(false),timer=useRef(null);
+  const [saveAttempt,setSaveAttempt]=useState(null);
+  const segment=useRef(null),availability=useRef(null),votePending=useRef(false);
   const action=usePlannerAction('login:'+pollId, result=>{
     segment.current.transitionContent(()=>{onSelect(result.session);setName(result.session.name);setPassword('');},
       ()=>availability.current?.querySelector('.voter-ballot'));
@@ -39,11 +39,19 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const locked=preparing||action.locked||externallyBusy;
   const myVotes=parseVotes(person?.votesJson);
   const remaining=Object.keys(dates).filter(day=>!myVotes[day]||myVotes[day]==='none').length;
-  useEffect(()=>()=>clearTimeout(timer.current),[]);
-  useEffect(()=>{if(connection==='ready')setError(current=>current?.key?.startsWith('vote.')?'':current);},[connection]);
+  const saveScope=JSON.stringify([tool,pollId,session?.voter,anonymityRevision,votingRevision,Object.entries(dates).sort(([a],[b])=>a.localeCompare(b)).map(([id,option])=>[id,option.revision,option.time])]);
+  const attempt=saveAttempt?.scope===saveScope?saveAttempt:null;
+  const savedAnswers=JSON.stringify(myVotes);
+  useEffect(()=>{
+    // A lost response is only confirmed by a fresh read matching the submitted
+    // answers. Reconnection alone must not turn a rejected change into "saved".
+    if(connection==='ready'&&attempt?.phase==='unconfirmed'&&Object.entries(attempt.changes).every(([id,value])=>(myVotes[id]||'none')===value)){
+      setSaveAttempt(current=>current?.scope===saveScope?{...current,phase:'saved'}:current);setError('');
+    }
+  },[connection,saveScope,attempt,savedAnswers]);
   function reset(){
     onSelect(null);
-    segment.current.transitionContent(()=>{setName('');setPassword('');setError('');setFeedback(null);},'.voter-credentials input');
+    segment.current.transitionContent(()=>{setName('');setPassword('');setError('');setSaveAttempt(null);},'.voter-credentials input');
   }
   async function signIn(event){
     event.preventDefault();if(locked)return;setError('');
@@ -66,16 +74,14 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   }
   async function castVote(day,value,ballot){
     if(!votingSignedIn||!votingOpen||readOnly||votePending.current)return;
-    if(connection!=='ready')return setError(message('vote.connectionRequired'));
-    setError('');setFeedback(null);setSaving(true);votePending.current=true;clearTimeout(timer.current);
-    timer.current=setTimeout(()=>setFeedback({day,phase:'saving'}),300);
+    const changes=ballot||{[day]:value};
+    if(connection!=='ready'){setError(message('vote.connectionRequired'));setSaveAttempt({scope:saveScope,phase:'failed',changes});return false;}
+    setError('');setSaveAttempt({scope:saveScope,phase:'saving',changes});setSaving(true);votePending.current=true;
     try{
-      const changes=ballot||{[day]:value};
       await submitVote(pollId,{voter:session.voter,publicVoter:displayedVoter(session),proof:session.proof,expectedAnonymityRevision:session.anonymityRevision||0,changes,...(tool==='planner'?{expectedTimes:{[day]:dates[day].time||''}}:{expectedVotingRevision:votingRevision,expectedRevisions:Object.fromEntries(Object.keys(changes).map(id=>[id,dates[id]?.revision]))})},tool);
-      clearTimeout(timer.current);setFeedback({day,phase:'saved'});
-      timer.current=setTimeout(()=>setFeedback(null),2500);
+      setSaveAttempt({scope:saveScope,phase:'saved',changes});
       return true;
-    }catch(err){clearTimeout(timer.current);setFeedback(null);setError(errorMessage(err));return false;}
+    }catch(err){const detail=errorMessage(err);setError(detail);setSaveAttempt({scope:saveScope,phase:detail.key==='vote.unconfirmed'?'unconfirmed':'failed',changes});return false;}
     finally{votePending.current=false;setSaving(false);}
   }
   return <div className="form">
@@ -103,11 +109,11 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     <div ref={availability} className="voter-availability" data-open={availabilityOpen}>
       <CollapsibleSegment title={t(sectionKey||(tool==='planner'?'vote.section':'group.voteSection'))} open={availabilityOpen}>
         <div className="voter-ballot" role="region" aria-label={t(ballotLabelKey||(tool==='planner'?'vote.availability':'group.preferences'))} tabIndex={-1} aria-busy={saving||connection==='checking'||undefined}>
-          <Ballot key={(session?.voter||'guest')+(tool==='group-vote'?':'+votingRevision+':'+anonymityRevision+':'+JSON.stringify(Object.entries(dates).map(([id,option])=>[id,option.revision])):'')} dates={dates} myVotes={myVotes} onVote={castVote} feedback={feedback} remaining={remaining}
+          <Ballot key={(session?.voter||'guest')+(tool==='group-vote'?':'+votingRevision+':'+anonymityRevision+':'+JSON.stringify(Object.entries(dates).map(([id,option])=>[id,option.revision])):'')} dates={dates} myVotes={myVotes} onVote={castVote} remaining={remaining}
+            saveStatus={{saving,phase:attempt?.phase||'idle',connection,hasAnswers:Object.keys(myVotes).some(id=>dates[id]),error:attempt?error:null}}
             {...ballotProps} disabled={readOnly||connection!=='ready'||saving||ballotProps.disabled} />
         </div>
-        {feedback&&<span className="sr-only" role="status">{t(feedback.phase==='saving'?'action.saving':'vote.saved')}</span>}
-        {signedIn&&(error?<p role="alert" className="error">{translateMessage(error)}</p>
+        {tool==='bring'&&signedIn&&(error?<p role="alert" className="error">{translateMessage(error)}</p>
           :!readOnly&&connection!=='ready'&&connection!=='saving'&&<p role="status" className="description">{t(connection==='checking'?'vote.checking':'vote.connectionRequired')}</p>)}
       </CollapsibleSegment>
     </div>

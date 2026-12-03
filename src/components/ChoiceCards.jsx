@@ -4,6 +4,7 @@ import { orderedChoices } from '../utils/choices.js';
 import { VOTE_ICONS, voteLabel } from '../utils/votes.js';
 import SegmentedControl from './SegmentedControl.jsx';
 import VoteProgress from './VoteProgress.jsx';
+import VoteSaveStatus from './VoteSaveStatus.jsx';
 
 export function ChoiceList({options,order,renderAction,renderSummary}){
   return <ul className="date-cards choice-cards">{(order||orderedChoices(options)).map(option=><li className="date-card choice-card" key={option.id}>
@@ -12,7 +13,7 @@ export function ChoiceList({options,order,renderAction,renderSummary}){
     <div className="choice-card__action">{renderAction?.(option)}</div>
   </li>)}</ul>;
 }
-export default function ChoiceCards({dates:options,myVotes,onVote,disabled,feedback,remaining,votingMode='standard',requireAll=false}){
+export default function ChoiceCards({dates:options,myVotes,onVote,disabled,remaining,votingMode='standard',requireAll=false,saveStatus}){
   const group=useId();
   const [draft,setDraft]=useState(null),[retry,setRetry]=useState(false);
   const saved=JSON.stringify(myVotes);
@@ -39,13 +40,14 @@ export default function ChoiceCards({dates:options,myVotes,onVote,disabled,feedb
           <span className="choice-card__content"><strong>{option.label}</strong>{option.description&&<span className="description">{option.description}</span>}</span>
         </label>
       </li>)}</ul>
+      <VoteSaveStatus status={saveStatus} total={Object.keys(options).length}/>
     </>;
   }
   return <>
     {requireAll&&missing>0&&<p className="description choice-required-help">{t('group.requiredHelp')}</p>}
     <ul className="vote-legend" aria-label={t('vote.legend')}>{[...values,'none'].map(value=><li key={value}>
       <span className={'vote-legend__swatch vote-legend__swatch--'+value} aria-hidden="true"/>{value==='none'?t('vote.unanswered'):voteLabel(value)}</li>)}
-      <VoteProgress remaining={missing} feedback={feedback} tool="group-vote" />
+      {!requireAll&&<VoteProgress remaining={missing} tool="group-vote" />}
     </ul>
     <ChoiceList options={options} renderAction={option=><>
       <SegmentedControl label={t('group.voteFor',{option:option.label})} variant="status" allowDeselect={!requireAll} iconOnly disabled={disabled}
@@ -53,5 +55,6 @@ export default function ChoiceCards({dates:options,myVotes,onVote,disabled,feedb
         value={answers[option.id]||'none'} onChange={value=>choose(option.id,value||'none')} />
     </>} />
     {retry&&<button type="button" className="btn-secondary" disabled={disabled} onClick={()=>{const id=Object.keys(options)[0];choose(id,answers[id]);}}>{t('group.retryAnswers')}</button>}
+    <VoteSaveStatus status={saveStatus} requiredRemaining={requireAll?missing:0} dirty={requireAll&&Object.keys(options).some(id=>(answers[id]||'none')!==(myVotes[id]||'none'))} total={Object.keys(options).length}/>
   </>;
 }

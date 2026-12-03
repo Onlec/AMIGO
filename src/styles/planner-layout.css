@@ -62,7 +62,8 @@
 .home-page .home-index-panel .ctl #nx { border-left: 1px solid var(--ink); }
 .home-page .home-start-mobile { display: none; }
 .home-page .home-control-icon { display: none; }
-.home-page .home-chosen { min-width: 0; padding: 12px; border-block: 1px solid var(--ink); background: var(--surface); box-shadow: inset 3px 0 0 var(--sig); }
+.home-page .home-chosen { display: block; min-width: 0; padding: 12px; border-block: 1px solid var(--ink); background: var(--surface); box-shadow: inset 3px 0 0 var(--sig); color: var(--ink); text-decoration: none; }
+.home-page .home-chosen[href] { cursor: pointer; }
 .home-page .home-chosen-description { display: grid; margin: 8px 0 0 32px; color: var(--ink); font-size: 14px; line-height: 1.5; }
 .home-page .home-chosen-description > p { grid-area: 1 / 1; margin: 0; }
 .home-page .home-chosen-description__measure { grid-area: 1 / 1; min-height: 3em; display: grid; visibility: hidden; pointer-events: none; user-select: none; }

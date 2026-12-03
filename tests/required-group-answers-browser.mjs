@@ -30,6 +30,7 @@ try{await withBrowser(async({command,evaluate,origin,errors})=>{
     await click('.create-actions button[type=submit]');await until(()=>evaluate("document.querySelector('.share-link-segment')!==null"));
     const id=[...backend.state.polls.keys()].at(-1),poll=backend.state.polls.get(id),owner=poll.organizerVoter,[a,b]=Object.keys(poll.options);
     await command('Page.navigate',{url:origin+'?vote='+id});await ready();
+    assert.equal(await evaluate("document.querySelector('.vote-save-feedback').dataset.state"),required?'required':'ready');
     assert.equal(await evaluate("document.querySelectorAll('.voter-ballot .choice-card:first-child button').length"),mode==='yes-no'?2:3);
     assert.equal(await evaluate(`document.querySelector('.voter-ballot button[aria-label$=" Maybe"]')!==null`),mode==='standard');
     const before=backend.state.votes.length;
@@ -37,6 +38,7 @@ try{await withBrowser(async({command,evaluate,origin,errors})=>{
     if(required){
       assert.equal(backend.state.votes.length,before,'incomplete draft is not sent or queued');
       assert.equal(poll.votes[owner].votesJson,'{}');
+      assert.equal(await evaluate("document.querySelector('.voting-save-status').textContent"),'Answer 1 more option.');
       assert.equal(await evaluate("document.querySelector('.voter-ballot .choice-card:first-child button[aria-checked=true]').getAttribute('aria-label').endsWith(' Yes')"),true);
       assert.equal(await evaluate("document.querySelector('.choice-required-help')!==null"),true);
       // Re-selecting a required rating never turns it into a blank.
@@ -49,6 +51,7 @@ try{await withBrowser(async({command,evaluate,origin,errors})=>{
     }
     await answer(2,mode==='standard'?'Maybe':'No');
     await until(()=>Object.keys(JSON.parse(poll.votes[owner].votesJson)).length===2);await ready();
+    await until(()=>evaluate("document.querySelector('.voting-save-status').textContent==='All changes saved.'"));
     if(required){
       assert.equal(backend.state.votes.length,before+1,'one full atomic ballot is submitted');
       assert.equal(Object.keys(backend.state.votes.at(-1).body.changes).length,2);
@@ -57,8 +60,10 @@ try{await withBrowser(async({command,evaluate,origin,errors})=>{
       // A rejected update retains the complete local draft and offers an explicit retry.
       backend.state.rejectBallotOnce=true;await answer(2,'Yes');
       await until(()=>evaluate("[...document.querySelectorAll('.voter-ballot button')].some(button=>button.textContent==='Save answers again')"));
+      assert.equal(await evaluate("document.querySelector('.vote-save-feedback').dataset.state"),'failed');
       assert.equal(JSON.parse(poll.votes[owner].votesJson)[b],mode==='standard'?'maybe':'no');
       await evaluate("document.dispatchEvent(new Event('visibilitychange'))");await ready();
+      assert.equal(await evaluate("document.querySelector('.vote-save-feedback').dataset.state"),'failed','Reconnection does not confirm a rejected answer');
       await textClick('.voter-ballot button','Save answers again');
       await until(()=>JSON.parse(poll.votes[owner].votesJson)[b]==='yes');await ready();
     }

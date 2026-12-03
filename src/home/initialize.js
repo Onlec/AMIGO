@@ -141,6 +141,12 @@ function updateSelection(){
   const selected=cur<0?idx():cur;
   $('#selected-tool-number').textContent=String(selected+1).padStart(2,'0');
   $('#selected-tool-name').textContent=T[selected][0];
+  const chosen=$('.home-chosen');
+  if(T[selected][4]){
+    chosen.setAttribute('href',T[selected][4]);chosen.removeAttribute('aria-disabled');
+  }else{
+    chosen.removeAttribute('href');chosen.setAttribute('aria-disabled','true');
+  }
   for(const button of root.querySelectorAll('[data-tool-index]')){
     const active=+button.dataset.toolIndex===selected;
     button.setAttribute('aria-pressed',String(active));

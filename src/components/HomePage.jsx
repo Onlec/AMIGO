@@ -69,7 +69,7 @@ export default function HomePage() {
                           <span className="home-control-icon" aria-hidden="true">›</span>
                         </button>
                       </div>
-                      <section className="home-chosen" aria-labelledby="selected-tool-name">
+                      <a className="home-chosen" aria-labelledby="selected-tool-name" aria-describedby="rd">
                         <div className="home-chosen-title">
                           <span id="selected-tool-number" aria-hidden="true" />
                           <h2 id="selected-tool-name" />
@@ -80,7 +80,7 @@ export default function HomePage() {
                             {HOME_TOOLS.map(tool => <p key={tool.id}>{t(tool.description)}</p>)}
                           </div>
                         </div>
-                      </section>
+                      </a>
                     </div>
                     <nav className="home-directory" id="alle-tools" aria-label={t('nav.allTools')}>
                       <div className="home-directory__body">

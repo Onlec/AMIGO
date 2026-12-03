@@ -3,6 +3,7 @@ import React from 'react';
 import DateChoices from './DateChoices.jsx';
 import SegmentedControl from './SegmentedControl.jsx';
 import VoteProgress from './VoteProgress.jsx';
+import VoteSaveStatus from './VoteSaveStatus.jsx';
 import { VOTE_ICONS, voteLabel, nextVoteValue } from '../utils/votes.js';
 
 import { formatDay, formatTime } from '../utils/dates.js';
@@ -10,7 +11,7 @@ const getAnswerOptions = () => ['yes', 'maybe', 'no'].map(value => ({
   value, label: voteLabel(value), icon: VOTE_ICONS[value], status: value,
 }));
 
-export default function VoteCalendar({ dates, myVotes, onVote, disabled = false, feedback, remaining }) {
+export default function VoteCalendar({ dates, myVotes, onVote, disabled = false, remaining, saveStatus }) {
   const answerOptions = getAnswerOptions();
   const unanswered = Object.keys(dates).sort().find(day => !myVotes[day] || myVotes[day] === 'none');
   const legend = (
@@ -20,10 +21,10 @@ export default function VoteCalendar({ dates, myVotes, onVote, disabled = false,
           {option.label}
         </li>)}
         <li><span className="vote-legend__swatch vote-legend__swatch--none" aria-hidden="true" />{t('vote.unanswered')}</li>
-        {remaining !== undefined && <VoteProgress remaining={remaining} feedback={feedback} />}
+        {remaining !== undefined && <VoteProgress remaining={remaining} />}
     </ul>
   );
-  return (
+  return <>
       <DateChoices dates={dates} firstUnanswered={unanswered} legend={legend} showUnansweredJump renderCard={day => (
         <SegmentedControl label={t('vote.forDate', { date: formatDay(day) })} variant="status" allowDeselect iconOnly disabled={disabled}
           options={answerOptions} value={myVotes[day] || 'none'} onChange={value => onVote(day, value || 'none')} />
@@ -39,5 +40,6 @@ export default function VoteCalendar({ dates, myVotes, onVote, disabled = false,
           </button>
         );
       }} />
-  );
+      <VoteSaveStatus status={saveStatus} total={Object.keys(dates).length}/>
+  </>;
 }
