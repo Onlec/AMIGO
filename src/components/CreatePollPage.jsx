@@ -16,6 +16,7 @@ import ClearDraftButton from './ClearDraftButton.jsx';
 import AnonymousChoice from './AnonymousChoice.jsx';
 import ChoiceModeField from './ChoiceModeField.jsx';
 import ResizableSegment from './ResizableSegment.jsx';
+import CreationForm from './CreationForm.jsx';
 
 const empty = () => ({ title:'', description:'', organizerName:'',anonymous:false, participating:true, votingMode:'standard',requireAll:false,selectedDates:{}, timesEnabled:false, defaultTime:'' });
 export default function CreatePollPage({ onCreated }) {
@@ -90,7 +91,7 @@ export default function CreatePollPage({ onCreated }) {
   }
   return <div className="page planner-page">
     <div className="lab eyebrow">{t('create.eyebrow')}</div><h1>{t('create.heading')}</h1>
-    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
+    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<CreationForm onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
       <ResizableSegment className="create-planner-settings" disabled={locked} title={t('create.settings')}><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} onChange={e=>change('title',e.target.value)} error={errors.title}
           onBlur={()=>{if(!form.title.trim())setErrors(current=>({...current,title:'validation.titleRequired'}));}} placeholder={t('create.exampleTitle')} />
@@ -123,6 +124,6 @@ export default function CreatePollPage({ onCreated }) {
         <ClearDraftButton onConfirm={resetDraft} disabled={locked}/>
         <button type="submit" disabled={locked}>{preparing||action.locked?t('common.creating'):t('common.create')}</button>
       </div>
-    </form>}
+    </CreationForm>}
   </div>;
 }

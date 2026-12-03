@@ -18,6 +18,7 @@
   --planner-field-gap: 16px;
   --planner-control-gap: 12px;
   --planner-action-width: 128px;
+  --planner-card-inset: 12px;
 }
 
 .planner-header .wrap,
@@ -212,6 +213,8 @@
 .planner-page .access-fields p { overflow-wrap: anywhere; }
 .planner-page .edit-actions { align-items: center; gap: var(--planner-control-gap); }
 .planner-page :is(.edit-actions, .organizer-reopen, .date-jump-actions) > :is(button, .btn),
+.planner-page .bring-claim-actions form > button[type='submit'],
+.planner-page .choice-card__action > button,
 .planner-page .date-cards > li > button {
   width: var(--planner-action-width);
   min-width: var(--planner-action-width);
@@ -265,7 +268,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px 12px;
-  padding: 12px;
+  padding: var(--planner-card-inset);
 }
 .planner-page .date-cards > li > strong { grid-column: 1; grid-row: 1; min-width: 0; }
 .planner-page .date-card-heading {
@@ -323,7 +326,7 @@
   /* Both columns follow their natural content height; their shared grid row
      keeps the frames aligned while either segment animates its height. */
   .planner-page .create-planner-form :is(.planner-fields,.planner-field) { max-width: none; }
-  .planner-page .create-planner-organizer .planner-fields { flex: 1; grid-template-columns: minmax(0,1fr); align-items: start; align-content: space-between; }
+  .planner-page :is(.create-planner-settings,.create-planner-organizer) .planner-fields { grid-template-columns: minmax(0,1fr); grid-template-rows: var(--creation-row-0,auto) var(--creation-row-1,auto) var(--creation-row-2,auto); align-items: start; align-content: start; }
   .planner-page .create-planner-organizer .participation-choice { grid-column: 1 / -1; }
   .planner-page .create-planner-dates { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: calc(var(--planner-section-gap) + 2 * var(--planner-content-inset)); }
   .planner-page .date-choices__calendar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; align-items: start; }
@@ -341,16 +344,6 @@
   .planner-page .choice-edit-details { grid-template-columns: minmax(0,1fr); }
   .planner-page .choice-edit-details > .participation-choice { grid-column: 1 / -1; }
   .planner-page .choice-edit-details .planner-field { max-width: none; }
-}
-
-/* One reading order for tool forms; labels use the spare desktop width. */
-@media (min-width: 900px) {
-  .planner-page :is(.choice-edit-details .planner-field,.edit-poll-details .planner-field) {
-    grid-template-columns: 176px minmax(0,1fr); grid-template-rows: auto; align-items: start;
-  }
-  .planner-page :is(.choice-edit-details,.edit-poll-details) .planner-field > * { grid-column: 2; grid-row: 1; }
-  .planner-page :is(.choice-edit-details,.edit-poll-details) .planner-field > .field-caption { grid-column: 1; padding-top: 12px; }
-  .planner-page :is(.choice-edit-details,.edit-poll-details) .planner-field > .field-help { grid-column: 2; grid-row: 2; }
 }
 
 /* Compact vote contents follow the calendar width, including narrow desktop columns. */

@@ -15,6 +15,7 @@ import DraftRecovery from './DraftRecovery.jsx';
 import ClearDraftButton from './ClearDraftButton.jsx';
 import AnonymousChoice from './AnonymousChoice.jsx';
 import ResizableSegment from './ResizableSegment.jsx';
+import CreationForm from './CreationForm.jsx';
 
 const empty=()=>({title:'',description:'',organizerName:'',anonymous:false,items:[]});
 export default function CreateBringPage({onCreated}){
@@ -57,7 +58,7 @@ export default function CreateBringPage({onCreated}){
   }
   return <main className="page planner-page choice-page bring-page">
     <div className="lab eyebrow">{t('bring.eyebrow')}</div><h1>{t('bring.createTitle')}</h1>
-    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<form className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
+    {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<CreationForm className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
       <ResizableSegment className="create-planner-settings" disabled={locked} title={t('create.settings')}><div className="planner-fields">
         <PlannerField id="create-title" limit={TEXT_LIMITS.title} label={t('common.title')} value={form.title} error={errors.title} onChange={e=>change('title',e.target.value)}/>
         <PlannerField id="create-description" limit={TEXT_LIMITS.description} label={t('create.descriptionOptional')} multiline rows={3} value={form.description} onChange={e=>change('description',e.target.value)}/>
@@ -72,6 +73,6 @@ export default function CreateBringPage({onCreated}){
         {errors.items&&<p className="error" role="alert">{t(errors.items)}</p>}
       </ResizableSegment>
       <ActionFeedback action={action}/><div className="edit-actions planner-page-actions create-actions"><p className="description retention-note">{t('tools.retention')}</p><ClearDraftButton onConfirm={resetDraft} disabled={locked}/><button disabled={locked} type="submit">{t(preparing||action.locked?'action.saving':'bring.create')}</button></div>
-    </form>}
+    </CreationForm>}
   </main>;
 }

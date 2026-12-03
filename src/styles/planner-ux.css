@@ -87,17 +87,26 @@
 .planner-page .choice-card__heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .planner-page .choice-card__content .description { font-size: 13px; margin-block: 8px 0; white-space: pre-wrap; }
 .planner-page .choice-card__action { display: grid; justify-items: end; gap: 4px; }
-@media(max-width: 480px) {
+.planner-page :is(.date-choices__cards,.choice-cards) { container-type: inline-size; }
+/* Date and option cards follow the same available-width rule, including the
+   compact list beside a calendar. Long headings keep their own readable row. */
+@container (max-width: 360px) {
+  .planner-page .date-cards > li,
   .planner-page .choice-cards > .choice-card { grid-template-columns: minmax(0,1fr); }
-  .planner-page .choice-card__action { justify-items: start; }
+  .planner-page .date-cards > li > :is(button,.segmented-control),
+  .planner-page .choice-card__action { grid-column: 1; grid-row: 2; justify-self: start; justify-items: start; }
+  .planner-page .date-card-meta { grid-row: 3; }
 }
 @media (max-width: 360px) { .planner-page .time-bulk-row { grid-template-columns: minmax(0,1fr); } }
 .planner-page .anonymous-choice { min-width: 0; }
 .planner-page .anonymous-choice .field-help { margin: 6px 0 0; }
 .planner-page .form .choice-voting-mode { margin-bottom: 16px; }
-.planner-page .choice-mode-settings { margin-bottom: 16px; }
-.planner-page .form .choice-mode-settings .choice-voting-mode { margin-bottom: 0; }
-.planner-page .form .choice-require-all { margin-top: 12px; }
+.planner-page .choice-mode-settings { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; margin-bottom: 16px; }
+.planner-page .form .choice-mode-settings .choice-voting-mode { flex: 0 1 20rem; min-width: 0; max-width: 20rem; grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; margin-bottom: 0; }
+.planner-page .form .choice-mode-settings .choice-voting-mode > * { grid-column: 1; grid-row: 2; }
+.planner-page .form .choice-mode-settings .choice-voting-mode > .field-caption { grid-row: 1; padding-top: 0; }
+.planner-page .choice-mode-settings .choice-voting-mode select { width: 100%; max-width: 20rem; min-width: 0; }
+.planner-page .form .choice-require-all { min-height: 48px; min-width: 0; max-width: 100%; margin: 0; }
 .planner-page .choice-selection-help { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .planner-page .choice-selection-help > .description { margin: 0; }
 .planner-page .choice-cards > .choice-card--selection { display: block; }
