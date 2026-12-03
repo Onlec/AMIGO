@@ -22,7 +22,7 @@ function computeTally(dates, votes) {
   return counts;
 }
 
-export default function OrganizerPanel({ dates, votes, finalDateId = '', onConfirm, onCancel, action }) {
+export default function OrganizerPanel({ dates, votes, finalDateId = '', onConfirm, onCancel, action,votingMode='standard' }) {
   const [selectedDateId, setSelectedDateId] = useState(finalDateId || '');
   const [sort, setSort] = useState('date');
   const tally = useMemo(() => computeTally(dates, votes), [dates, votes]);
@@ -32,6 +32,7 @@ export default function OrganizerPanel({ dates, votes, finalDateId = '', onConfi
   const selected = dates[selectedDateId];
   const counts = tally[selectedDateId];
   const saving = action.locked;
+  const tallyLabel=counts=>t(votingMode==='yes-no'?'organizer.tallyYesNo':'organizer.tally',counts);
 
   async function handleConfirm() {
     if(!saving) await onConfirm(selectedDateId);
@@ -51,8 +52,8 @@ export default function OrganizerPanel({ dates, votes, finalDateId = '', onConfi
             {day === selectedDateId ? t('common.selected') : t('common.select')}
           </button>
       )} renderCardSummary={day => (
-        <span className="date-card-tally" role="img" aria-label={t('organizer.tally', tally[day])}>
-          {['yes', 'maybe', 'no'].map(value => (
+        <span className="date-card-tally" role="img" aria-label={tallyLabel(tally[day])}>
+          {(votingMode==='yes-no'?['yes','no']:['yes', 'maybe', 'no']).map(value => (
             <span key={value} title={voteLabel(value)} aria-hidden="true">
               {tally[day][value]} {VOTE_ICONS[value]}
             </span>
@@ -69,7 +70,7 @@ export default function OrganizerPanel({ dates, votes, finalDateId = '', onConfi
       <div className="edit-actions">
         {selected && <p className="organizer-selection-summary" role="status">
           <span className="date-selection-badge">{formatProposal(selected.date, selected.time)}</span>
-          <span className="organizer-selection-tally">{t('organizer.tally', counts)}</span>
+          <span className="organizer-selection-tally">{tallyLabel(counts)}</span>
           {Object.keys(votes).length-counts.yes-counts.maybe-counts.no>0 && <span className="organizer-selection-tally">{t('organizer.unanswered',{count:Object.keys(votes).length-counts.yes-counts.maybe-counts.no})}</span>}
         </p>}
         <button type="button" onClick={handleConfirm} disabled={!selected || selectedDateId === finalDateId || saving}>{t(saving?'action.saving':'common.confirm')}</button>

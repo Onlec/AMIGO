@@ -13,11 +13,11 @@ export function buildPersonalDataExport(records,exportedAt=new Date().toISOStrin
       const {event,subject}=record;
       const roles=(subject.roles||[]).filter(role=>['organizer','participant'].includes(role));
       const context={id:event.id,tool:event.tool,title:text(event.title),status:text(event.status),anonymous:Boolean(event.anonymous),finalOptionId:text(event.finalOptionId)};
-      if(event.tool==='group-vote')Object.assign(context,{votingMode:text(event.votingMode),requireAll:Boolean(event.requireAll)});
+      if(event.tool!=='bring')Object.assign(context,{votingMode:text(event.votingMode),requireAll:Boolean(event.requireAll)});
       if(roles.includes('organizer')&&event.createdContent){
         const settings=event.createdContent.settings||{};
         context.createdContent={description:text(event.createdContent.description),settings:event.tool==='planner'
-          ?{timesEnabled:Boolean(settings.timesEnabled),defaultTime:text(settings.defaultTime)}
+          ?{timesEnabled:Boolean(settings.timesEnabled),defaultTime:text(settings.defaultTime),votingMode:text(settings.votingMode),requireAll:Boolean(settings.requireAll)}
           :event.tool==='group-vote'?{votingMode:text(settings.votingMode),requireAll:Boolean(settings.requireAll)}:{}};
       }
       return {

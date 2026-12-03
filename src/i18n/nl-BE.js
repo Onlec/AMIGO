@@ -1,4 +1,10 @@
 export default {
+  'organizer.tallyYesNo': '{yes} ja, {no} nee',
+  'planner.requireAll': 'Alle datums beantwoorden verplicht',
+  'planner.requiredHelp': 'Beantwoord elke datum. Je stem wordt opgeslagen zodra alles is ingevuld.',
+  'planner.requiredRemaining': {one:'Nog {count} datum beantwoorden.',other:'Nog {count} datums beantwoorden.'},
+  'planner.allRequired': 'Beantwoord elke datum voordat je je stem opslaat.',
+  'planner.modeReset': 'De steminstellingen wijzigen wist alle antwoorden. Datums en aanmeldgegevens blijven behouden. Bevestig om door te gaan.',
   'vote.save.ready': 'Klaar om te stemmen.',
   'vote.save.saving': 'Wordt opgeslagen…',
   'vote.save.saved': 'Alle wijzigingen bewaard.',

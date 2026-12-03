@@ -1,10 +1,11 @@
-import React,{useEffect,useId,useState} from 'react';
+import React,{useId} from 'react';
 import { t } from '../i18n/index.js';
 import { orderedChoices } from '../utils/choices.js';
 import { VOTE_ICONS, voteLabel } from '../utils/votes.js';
 import SegmentedControl from './SegmentedControl.jsx';
 import VoteProgress from './VoteProgress.jsx';
 import VoteSaveStatus from './VoteSaveStatus.jsx';
+import useRatingBallot from './useRatingBallot.js';
 
 export function ChoiceList({options,order,renderAction,renderSummary}){
   return <ul className="date-cards choice-cards">{(order||orderedChoices(options)).map(option=><li className="date-card choice-card" key={option.id}>
@@ -13,21 +14,9 @@ export function ChoiceList({options,order,renderAction,renderSummary}){
     <div className="choice-card__action">{renderAction?.(option)}</div>
   </li>)}</ul>;
 }
-export default function ChoiceCards({dates:options,myVotes,onVote,disabled,remaining,votingMode='standard',requireAll=false,saveStatus}){
+export default function ChoiceCards({dates:options,myVotes,onVote,disabled,votingMode='standard',requireAll=false,saveStatus}){
   const group=useId();
-  const [draft,setDraft]=useState(null),[retry,setRetry]=useState(false);
-  const saved=JSON.stringify(myVotes);
-  useEffect(()=>{setDraft(null);setRetry(false);},[saved]);
-  const answers=requireAll?(draft||myVotes):myVotes;
-  const values=votingMode==='yes-no'?['yes','no']:['yes','maybe','no'];
-  const missing=requireAll?Object.keys(options).filter(id=>!values.includes(answers[id])).length:remaining;
-  async function choose(id,value){
-    if(!requireAll)return onVote(id,value);
-    const next={...answers,[id]:value};setDraft(next);setRetry(false);
-    if(Object.keys(options).some(option=>!values.includes(next[option])))return;
-    const changes=Object.fromEntries(Object.keys(options).map(option=>[option,next[option]]));
-    setRetry(await onVote(id,value,changes)!==true);
-  }
+  const {answers,values,missing,dirty,retry,choose,retrySave}=useRatingBallot({options,myVotes,onVote,votingMode,requireAll});
   if(['multiple','single'].includes(votingMode)){
     const single=votingMode==='single',selected=orderedChoices(options).filter(option=>myVotes[option.id]==='yes');
     return <>
@@ -54,7 +43,7 @@ export default function ChoiceCards({dates:options,myVotes,onVote,disabled,remai
         options={values.map(value=>({value,label:voteLabel(value),icon:VOTE_ICONS[value],status:value}))}
         value={answers[option.id]||'none'} onChange={value=>choose(option.id,value||'none')} />
     </>} />
-    {retry&&<button type="button" className="btn-secondary" disabled={disabled} onClick={()=>{const id=Object.keys(options)[0];choose(id,answers[id]);}}>{t('group.retryAnswers')}</button>}
-    <VoteSaveStatus status={saveStatus} requiredRemaining={requireAll?missing:0} dirty={requireAll&&Object.keys(options).some(id=>(answers[id]||'none')!==(myVotes[id]||'none'))} total={Object.keys(options).length}/>
+    {retry&&<button type="button" className="btn-secondary" disabled={disabled} onClick={retrySave}>{t('group.retryAnswers')}</button>}
+    <VoteSaveStatus status={saveStatus} requiredRemaining={requireAll?missing:0} dirty={dirty} total={Object.keys(options).length}/>
   </>;
 }

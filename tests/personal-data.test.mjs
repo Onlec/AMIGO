@@ -5,7 +5,7 @@ import {buildPersonalDataExport} from '../src/utils/personalData.js';
 const record=(tool='planner',id='event-a',participantId='person-a')=>({
   schemaVersion:1,snapshotAt:'2026-12-03T10:00:00Z',
   event:{id,tool,title:'Shared context',status:'open',anonymous:true,finalOptionId:null,
-    votingMode:'yes-no',requireAll:true,createdContent:{description:'My setup',settings:{timesEnabled:true,defaultTime:'18:00',proof:'SECRET'}}},
+    votingMode:'yes-no',requireAll:true,createdContent:{description:'My setup',settings:{timesEnabled:true,defaultTime:'18:00',votingMode:'yes-no',requireAll:true,proof:'SECRET'}}},
   subject:{participantId,signInName:'Same chosen name',displayName:'Blue Orange',roles:['participant'],verifier:'SECRET'},
   responses:[{optionId:'option-a',date:'2027-01-01',time:'18:00',label:'Cups',description:'Shared option',answer:'yes',quantityRequested:4,quantityReserved:1,proof:'SECRET'}],
   session:{access_token:'SECRET'},others:[{name:'OTHER PERSON'}],
@@ -28,7 +28,7 @@ test('organiser-only profiles export their own setup without assuming a particip
   const input=record();input.subject={participantId:null,signInName:'Owner',displayName:'Owner',roles:['organizer']};
   const result=buildPersonalDataExport([input]);
   assert.equal(result.events[0].subject.participantId,null);
-  assert.deepEqual(result.events[0].event.createdContent,{description:'My setup',settings:{timesEnabled:true,defaultTime:'18:00'}});
+  assert.deepEqual(result.events[0].event.createdContent,{description:'My setup',settings:{timesEnabled:true,defaultTime:'18:00',votingMode:'yes-no',requireAll:true}});
   assert.equal(JSON.stringify(result).includes('SECRET'),false);
 });
 test('export schema rejects incompatible records and keeps quantities as numbers',()=>{

@@ -225,7 +225,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
       )}
 
       <VoterForm pollId={pollId} dates={dates} participants={votes} organizerName={poll.organizerName||''}
-        anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing} tool={tool} {...(isChoice&&{Ballot:ChoiceCards,ballotProps:{votingMode:poll.votingMode||'standard',requireAll:Boolean(poll.requireAll)},votingRevision:poll.votingRevision||0})} />
+        anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing} tool={tool} ballotProps={{votingMode:poll.votingMode||'standard',requireAll:Boolean(poll.requireAll)}} votingRevision={poll.votingRevision||0} {...(isChoice&&{Ballot:ChoiceCards})} />
 
       <div className="form poll-results">
         <CollapsibleSegment title={t('results.section')} open={hasDates && Boolean(hasVoters || storageError || notices.length)}>

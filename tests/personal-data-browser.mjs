@@ -116,6 +116,7 @@ for(const tool of ['planner','group-vote','bring']){
       await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
       await evaluate(`(()=>{const el=document.querySelector('.language-select');el.value='${locale}';el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
       assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
+      assert.equal(await evaluate("(()=>{const links=[...document.querySelectorAll('.site-footer__actions > a,.footer-data-button')].map(node=>node.getBoundingClientRect());return links.every(box=>Math.abs(box.top-links[0].top)<1&&Math.abs(box.height-links[0].height)<1);})()"),true,'Personal data shares the same line and height as the other footer links');
       assert.equal(await evaluate("(()=>{const box=document.querySelector('.personal-data-download button').getBoundingClientRect();return box.left>=0&&box.right<=innerWidth;})()"),true);
       await click('.footer-data-button');
       assert.equal(await evaluate("(()=>{const box=document.querySelector('.personal-data-dialog').getBoundingClientRect();return box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight;})()"),true,'Confirmation fits the viewport');

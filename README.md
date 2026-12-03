@@ -14,6 +14,16 @@ Houd bij een upgrade hetzelfde webadres aan voor toegang tot de bestaande lokale
 
 ## Gebruik en offline werken
 
+### Steminstellingen van de datumplanner
+
+Voer voor deze uitbreiding `supabase/migrations/202612030002_planner_voting_modes.sql` uit na `202612030001_personal_data_export.sql`, voordat je de nieuwe app publiceert. Bestaande planners behouden hun antwoorden en de standaard Ja/Misschien/Nee-instelling zonder verplichte antwoorden.
+
+Bij aanmaken en bewerken kan de organisator kiezen tussen **Ja / Misschien / Nee** en **Ja / Nee**, met **Alle datums beantwoorden verplicht**. Zonder verplichting wordt elke keuze afzonderlijk opgeslagen. Met verplichting blijven onvolledige keuzes alleen in het geopende formulier; pas een volledig ingevuld stembiljet wordt samen naar de server gestuurd. De kalender en kaarten delen dezelfde invoer. Herladen, afmelden of gewijzigde datums/tijden verwijderen de onopgeslagen conceptstem; herverbinden verstuurt niets automatisch.
+
+Een wijziging van de steminstellingen vraagt bevestiging en wist alle stemmen, met behoud van datums en deelnemers. Nieuwe datums of gewijzigde tijdstippen maken een verplicht stembiljet onvolledig en wissen daarom alle antwoorden van die deelnemer. Een verwijderde datum laat de overige complete antwoorden staan. De server controleert instellingen, volledigheid, tijdstippen en persoonlijke toegang opnieuw; een verouderd tabblad kan oude instellingen niet blijven gebruiken. Na het kiezen van een einddatum moet de planner eerst worden heropend om deze instellingen te veranderen. De instellingen zijn ook opgenomen in de eigen gegevensdownload.
+
+Controles: `node tests/planner-voting-modes-browser.mjs`, `node --test tests/planner-data.test.mjs` en `supabase/tests/planner-voting-modes.sql` via `node tests/planner-sql-local.mjs`.
+
 ### Concept hervatten of wissen
 
 Een onvoltooide aanmaak wordt per tool lokaal bewaard, zonder wachtwoord. Bij terugkeer verschijnt eerst **Verdergaan met concept** of **Opnieuw beginnen**; het formulier wordt pas na die keuze ingevuld. Deze keuze verdwijnt niet automatisch. Naast de aanmaakknop staat **Alles wissen**, met dezelfde bevestiging als bij opnieuw beginnen. Bevestigen wist het volledige aanmaakformulier, inclusief wachtwoord, datums/tijden, keuzes/items en nog niet toegevoegde iteminvoer. Annuleren bewaart alles. Andere concepten, aanmeldingen en bestaande planners met hun antwoorden blijven behouden. Zolang een aanmaakopdracht nog een onzekere uitkomst heeft, is wissen geblokkeerd en blijft de bestaande controle van de serverbevestiging beschikbaar.
@@ -24,7 +34,7 @@ De lijst- en datumsegmenten volgen gewone inhoudswijzigingen met dezelfde S-curv
 
 ### Privacy & lokale opslag
 
-**Eigen gegevens downloaden:** voer vóór deployment `supabase/migrations/202612030001_personal_data_export.sql` uit, na `202612020005_required_group_answers.sql`. In segment 01 verschijnt na bevestigde aanmelding **Mijn gegevens downloaden**, voor alle drie de tools. De download bevat de actuele eigen deelname en relevante eventcontext in een JSON-bestand. Een organisator krijgt daarnaast de eigen aangemaakte instellingen en omschrijving, ook wanneer die niet meestemt. De organisator krijgt geen export van privéprofielen van andere deelnemers.
+**Eigen gegevens downloaden:** voer vóór deployment `supabase/migrations/202612030001_personal_data_export.sql` uit, na `202612020005_required_group_answers.sql`. Na bevestigde aanmelding verschijnt **Mijn gegevens** naast **Privacy** in de footer, voor alle drie de tools. Deze knop opent eerst een uitlegvenster met **Annuleren** en **Download JSON**. De download bevat de actuele eigen deelname en relevante eventcontext in een JSON-bestand. Een organisator krijgt daarnaast de eigen aangemaakte instellingen en omschrijving, ook wanneer die niet meestemt. De organisator krijgt geen export van privéprofielen van andere deelnemers.
 
 De read-only RPC `amigo_export_participation(p,tool,body)` controleert de persoonlijke toegangscode opnieuw binnen het opgegeven event. Voor een organisator zonder deelnemersrij controleert de database de actuele organisatorrechten van de technische sessie; een clientvlag alleen is nooit genoeg. De RPC leest een consistente snapshot onder de eventvergrendeling, zonder stemmen, statistieken of de bewaartermijn te wijzigen. Velden worden expliciet geselecteerd: geen wachtwoorden, afgeleide toegangscodes, sessietokens, technische actor-ID’s, volledige deelnemerslijsten, andere antwoorden of andere reserveringen. Exporteren vereist verbinding; er is geen cache-export, automatische herhaling of uitgestelde download. Afmelden of van sessie wisselen annuleert een lopend verzoek. Private exportdata wordt niet in de gedeelde browsercache opgeslagen.
 

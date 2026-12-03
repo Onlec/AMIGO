@@ -38,7 +38,6 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const availabilityOpen=active&&votingOpen&&votingSignedIn&&!readOnly;
   const locked=preparing||action.locked||externallyBusy;
   const myVotes=parseVotes(person?.votesJson);
-  const remaining=Object.keys(dates).filter(day=>!myVotes[day]||myVotes[day]==='none').length;
   const saveScope=JSON.stringify([tool,pollId,session?.voter,anonymityRevision,votingRevision,Object.entries(dates).sort(([a],[b])=>a.localeCompare(b)).map(([id,option])=>[id,option.revision,option.time])]);
   const attempt=saveAttempt?.scope===saveScope?saveAttempt:null;
   const savedAnswers=JSON.stringify(myVotes);
@@ -78,7 +77,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     if(connection!=='ready'){setError(message('vote.connectionRequired'));setSaveAttempt({scope:saveScope,phase:'failed',changes});return false;}
     setError('');setSaveAttempt({scope:saveScope,phase:'saving',changes});setSaving(true);votePending.current=true;
     try{
-      await submitVote(pollId,{voter:session.voter,publicVoter:displayedVoter(session),proof:session.proof,expectedAnonymityRevision:session.anonymityRevision||0,changes,...(tool==='planner'?{expectedTimes:{[day]:dates[day].time||''}}:{expectedVotingRevision:votingRevision,expectedRevisions:Object.fromEntries(Object.keys(changes).map(id=>[id,dates[id]?.revision]))})},tool);
+      await submitVote(pollId,{voter:session.voter,publicVoter:displayedVoter(session),proof:session.proof,expectedAnonymityRevision:session.anonymityRevision||0,changes,expectedVotingRevision:votingRevision,...(tool==='planner'?{expectedTimes:Object.fromEntries(Object.keys(changes).map(id=>[id,dates[id]?.time||'']))}:{expectedRevisions:Object.fromEntries(Object.keys(changes).map(id=>[id,dates[id]?.revision]))})},tool);
       setSaveAttempt({scope:saveScope,phase:'saved',changes});
       return true;
     }catch(err){const detail=errorMessage(err);setError(detail);setSaveAttempt({scope:saveScope,phase:detail.key==='vote.unconfirmed'?'unconfirmed':'failed',changes});return false;}
@@ -109,7 +108,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     <div ref={availability} className="voter-availability" data-open={availabilityOpen}>
       <CollapsibleSegment title={t(sectionKey||(tool==='planner'?'vote.section':'group.voteSection'))} open={availabilityOpen}>
         <div className="voter-ballot" role="region" aria-label={t(ballotLabelKey||(tool==='planner'?'vote.availability':'group.preferences'))} tabIndex={-1} aria-busy={saving||connection==='checking'||undefined}>
-          <Ballot key={(session?.voter||'guest')+(tool==='group-vote'?':'+votingRevision+':'+anonymityRevision+':'+JSON.stringify(Object.entries(dates).map(([id,option])=>[id,option.revision])):'')} dates={dates} myVotes={myVotes} onVote={castVote} remaining={remaining}
+          <Ballot key={(session?.voter||'guest')+':'+saveScope} dates={dates} myVotes={myVotes} onVote={castVote}
             saveStatus={{saving,phase:attempt?.phase||'idle',connection,hasAnswers:Object.keys(myVotes).some(id=>dates[id]),error:attempt?error:null}}
             {...ballotProps} disabled={readOnly||connection!=='ready'||saving||ballotProps.disabled} />
         </div>

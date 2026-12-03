@@ -14,9 +14,10 @@ import useCreationDraft from '../data/useCreationDraft.js';
 import DraftRecovery from './DraftRecovery.jsx';
 import ClearDraftButton from './ClearDraftButton.jsx';
 import AnonymousChoice from './AnonymousChoice.jsx';
+import ChoiceModeField from './ChoiceModeField.jsx';
 import ResizableSegment from './ResizableSegment.jsx';
 
-const empty = () => ({ title:'', description:'', organizerName:'',anonymous:false, participating:true, selectedDates:{}, timesEnabled:false, defaultTime:'' });
+const empty = () => ({ title:'', description:'', organizerName:'',anonymous:false, participating:true, votingMode:'standard',requireAll:false,selectedDates:{}, timesEnabled:false, defaultTime:'' });
 export default function CreatePollPage({ onCreated }) {
   const draft=useCreationDraft({empty,read:readDraft,save:saveDraft,clear:clearDraft});
   const {form,setForm}=draft;
@@ -68,7 +69,7 @@ export default function CreatePollPage({ onCreated }) {
       const credentials=form.participating ? await voterSession(id,crypto.randomUUID(),password) : null;
       await action.run(id,'createPoll',{
         title:form.title.trim(),description:form.description.trim(),organizerName:form.organizerName.trim(),anonymous:form.anonymous,proof,
-        dates:normalizedDates(form.selectedDates,form.timesEnabled),timesEnabled:form.timesEnabled,
+        dates:normalizedDates(form.selectedDates,form.timesEnabled),timesEnabled:form.timesEnabled,votingMode:form.votingMode,requireAll:form.requireAll,
         defaultTime:form.timesEnabled ? form.defaultTime : '',
         ...(credentials && {voter:credentials.voter,voterProof:credentials.proof}),
       }, result => {
@@ -105,6 +106,7 @@ export default function CreatePollPage({ onCreated }) {
         <label className="participation-choice"><input type="checkbox" checked={form.participating} onChange={e=>change('participating',e.target.checked)} />{t('create.participate')}</label>
       </div></ResizableSegment>
       <ResizableSegment ref={resizeSegment} title={t('create.dates')} disabled={locked} id="create-dates" tabIndex={-1}>
+        <ChoiceModeField tool="planner" id="planner-voting-mode" value={form.votingMode} requireAll={form.requireAll} onRequireAll={value=>change('requireAll',value)} onChange={value=>change('votingMode',value)} disabled={locked}/>
         <div className="create-planner-dates">
           <MonthCalendar key={draft.revision} renderDay={(day,number)=><button type="button" className={'calendar-day-button '+(form.selectedDates[day]?'is-selected':'')} aria-pressed={Boolean(form.selectedDates[day])} onClick={()=>toggleDate(day)}>{number}</button>} />
           <div className="create-planner-selection">

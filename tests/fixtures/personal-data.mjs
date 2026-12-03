@@ -7,8 +7,8 @@ export function personalDataRecord(state,{p,tool,body},identity){
   const owner=!voter||voter===poll.organizerVoter;
   const name=voter?person.name:tool==='bring'?poll.organizerName:credentials.organizer;
   const event={id:p,tool,title:poll.title,status:poll.status,anonymous:Boolean(poll.anonymous),finalOptionId:poll.finalDateId||poll.finalOptionId||null};
-  if(tool==='group-vote')Object.assign(event,{votingMode:poll.votingMode||'standard',requireAll:Boolean(poll.requireAll)});
-  if(owner)event.createdContent={description:poll.description,settings:tool==='planner'?{timesEnabled:poll.timesEnabled,defaultTime:poll.defaultTime}:tool==='group-vote'?{votingMode:poll.votingMode||'standard',requireAll:Boolean(poll.requireAll)}:{}};
+  if(tool!=='bring')Object.assign(event,{votingMode:poll.votingMode||'standard',requireAll:Boolean(poll.requireAll)});
+  if(owner)event.createdContent={description:poll.description,settings:tool==='bring'?{}:{votingMode:poll.votingMode||'standard',requireAll:Boolean(poll.requireAll),...(tool==='planner'&&{timesEnabled:poll.timesEnabled,defaultTime:poll.defaultTime})}};
   const entries=Object.entries(poll[tool==='planner'?'dates':tool==='bring'?'items':'options']);
   entries.sort(tool==='planner'?([a],[b])=>a.localeCompare(b):([,a],[,b])=>a.position-b.position);
   const votes=JSON.parse(person?.votesJson||'{}');

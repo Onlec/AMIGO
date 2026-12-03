@@ -1,4 +1,10 @@
 export default {
+  'organizer.tallyYesNo': '{yes} yes, {no} no',
+  'planner.requireAll': 'Require an answer for every date',
+  'planner.requiredHelp': 'Answer every date. Your vote is saved once all dates are answered.',
+  'planner.requiredRemaining': {one:'Answer {count} more date.',other:'Answer {count} more dates.'},
+  'planner.allRequired': 'Answer every date before saving your vote.',
+  'planner.modeReset': 'Changing the voting settings clears all answers. Dates and sign-in details are kept. Confirm to continue.',
   'vote.save.ready': 'Ready to vote.',
   'vote.save.saving': 'Saving changes…',
   'vote.save.saved': 'All changes saved.',

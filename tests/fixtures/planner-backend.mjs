@@ -39,7 +39,7 @@ export async function createPlannerBackend(tool='planner') {
       state.requests.push(input);
       if(state.holdKind===kind)await new Promise(resolve=>state.releases.push(resolve));
       const existingPoll=state.polls.get(p);
-      if(choice&&kind==='edit'&&body.votingMode){
+      if(kind==='edit'&&('votingMode'in body||'requireAll'in body)){
         if((body.expectedVotingRevision||0)!==(existingPoll.votingRevision||0)){fail('group.modeChanged');return;}
         if((body.votingMode!==(existingPoll.votingMode||'standard')||Boolean(body.requireAll)!==Boolean(existingPoll.requireAll))&&!body.confirmVotingReset){fail('group.modeConfirmRequired');return;}
       }
@@ -48,7 +48,7 @@ export async function createPlannerBackend(tool='planner') {
       if(kind==='createPoll'){
         const votes={};if(body.voter)votes[body.voter]={name:body.organizerName,votesJson:'{}'};
         state.polls.set(p,{title:body.title,description:body.description,status:'open',finalDateId:null,organizerVoter:body.voter||null,votes,
-          timesEnabled:body.timesEnabled,defaultTime:body.defaultTime||'',dates:structuredClone(body.dates)});
+          votingMode:body.votingMode||'standard',requireAll:Boolean(body.requireAll),votingRevision:0,timesEnabled:body.timesEnabled,defaultTime:body.defaultTime||'',dates:structuredClone(body.dates)});
         if(choice)Object.assign(state.polls.get(p),{finalOptionId:null,votingMode:body.votingMode||'standard',votingRevision:0,requireAll:Boolean(body.requireAll),options:Object.fromEntries(body.options.map((option,position)=>[option.id,{...option,position,revision:1}]))});
         state.credentials.set(p,{organizer:body.organizerName,proof:body.proof,voters:{...(body.voter&&{[body.voter]:body.voterProof})}});state.roles.set(p,true);
         identity={name:body.organizerName,organizer:true,voter:body.voter||null,...(body.voter&&{proof:body.voterProof})};
@@ -84,8 +84,8 @@ export async function createPlannerBackend(tool='planner') {
           }
           poll.options=next;
         }
-        if(choice&&body.votingMode&&(body.votingMode!==(poll.votingMode||'standard')||Boolean(body.requireAll)!==Boolean(poll.requireAll))){
-          poll.votingMode=body.votingMode;poll.requireAll=Boolean(body.requireAll);poll.votingRevision=(poll.votingRevision||0)+1;poll.status='open';poll.finalOptionId=null;
+        if(body.votingMode&&(body.votingMode!==(poll.votingMode||'standard')||Boolean(body.requireAll)!==Boolean(poll.requireAll))){
+          poll.votingMode=body.votingMode;poll.requireAll=Boolean(body.requireAll);poll.votingRevision=(poll.votingRevision||0)+1;poll.status='open';poll.finalDateId=null;if(choice)poll.finalOptionId=null;
           for(const person of Object.values(poll.votes))person.votesJson='{}';
         }
         if(body.organizerParticipation){const own=body.organizerParticipation;
@@ -95,8 +95,8 @@ export async function createPlannerBackend(tool='planner') {
       }else if(kind==='close'){poll.status='closed';poll.finalDateId=body.day;if(choice)poll.finalOptionId=body.option;
       }else if(kind==='reopen'){poll.status='open';poll.finalDateId=null;if(choice)poll.finalOptionId=null;
       }else if(kind==='removeVoter'){delete poll.votes[body.voter];}
-      if(choice&&kind==='edit'&&poll.requireAll){
-        for(const person of Object.values(poll.votes)){const answers=JSON.parse(person.votesJson);if(Object.keys(poll.options).some(id=>!['yes','maybe','no'].includes(answers[id])))person.votesJson='{}';}
+      if(kind==='edit'&&poll.requireAll){
+        for(const person of Object.values(poll.votes)){const answers=JSON.parse(person.votesJson);if(Object.keys(choice?poll.options:poll.dates).some(id=>!['yes','maybe','no'].includes(answers[id])))person.votesJson='{}';}
       }
       anonymity.after(input);
       state.receipts.set(p+operation,{session:identity});
@@ -108,9 +108,9 @@ export async function createPlannerBackend(tool='planner') {
       try{anonymity.before({...input,kind:'ballot'});}catch(error){fail(error.message);return;}
       const poll=state.polls.get(p);
       if(!poll||poll.status!=='open'){fail('De prikker is gesloten of verwijderd.');return;}
-      if(choice&&(body.expectedVotingRevision||0)!==(poll.votingRevision||0)){fail('group.modeChanged');return;}
-      if(choice&&poll.requireAll&&Object.keys(poll.options).some(id=>!['yes','maybe','no'].includes(body.changes[id]))){fail('group.allRequired');return;}
-      if(choice&&poll.votingMode==='yes-no'&&Object.values(body.changes).some(value=>!['yes','no','none'].includes(value))){fail('group.modeInvalid');return;}
+      if((body.expectedVotingRevision||0)!==(poll.votingRevision||0)){fail('group.modeChanged');return;}
+      if(poll.requireAll&&Object.keys(choice?poll.options:poll.dates).some(id=>!['yes','maybe','no'].includes(body.changes[id]))){fail(choice?'group.allRequired':'planner.allRequired');return;}
+      if(poll.votingMode==='yes-no'&&Object.values(body.changes).some(value=>!['yes','no','none'].includes(value))){fail('group.modeInvalid');return;}
       if(state.rejectBallotOnce){state.rejectBallotOnce=false;fail('group.modeChanged');return;}
       state.votes.push(input);const person=poll.votes[body.voter];
       if(!person){fail('Deze deelnemer is verwijderd.');return;}

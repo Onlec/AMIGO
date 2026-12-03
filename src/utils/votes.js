@@ -6,9 +6,10 @@ export const VOTE_CYCLE = ['none', 'yes', 'maybe', 'no'];
 
 export const voteLabel = value => value === 'none' ? '–' : t('vote.' + value);
 
-export function nextVoteValue(current) {
-  const idx = VOTE_CYCLE.indexOf(current || 'none');
-  return VOTE_CYCLE[(idx + 1) % VOTE_CYCLE.length];
+export function nextVoteValue(current,votingMode='standard',requireAll=false) {
+  const cycle=VOTE_CYCLE.filter(value=>(votingMode!=='yes-no'||value!=='maybe')&&(!requireAll||value!=='none'));
+  const idx = cycle.indexOf(current || 'none');
+  return cycle[(idx + 1) % cycle.length];
 }
 
 export function parseVotes(votesJson) {
