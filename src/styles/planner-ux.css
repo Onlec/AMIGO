@@ -32,9 +32,9 @@
 .planner-page .draft-confirm::backdrop { background: rgb(0 0 0 / .5); }
 .planner-page .draft-confirm h2 { margin: 0 0 12px; padding: 0; border: 0; font-size: 18px; text-transform: none; letter-spacing: normal; }
 .planner-page .draft-confirm p { margin: 0 0 20px; font-size: 14px; }
-.planner-page .anonymity-confirm { max-height: calc(100dvh - 32px); overflow-y: auto; }
-.planner-page .anonymity-confirm .edit-actions { gap: 12px; }
-.planner-page .anonymity-confirm .edit-actions button { flex: 1; width: auto; min-width: 0; }
+.planner-page :is(.anonymity-confirm,.organizer-remove-confirm) { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.planner-page :is(.anonymity-confirm,.organizer-remove-confirm) .edit-actions { gap: 12px; }
+.planner-page :is(.anonymity-confirm,.organizer-remove-confirm) .edit-actions button { flex: 1; width: auto; min-width: 0; }
 .planner-page .voting-progress { margin-inline-start: auto; font-size: 12px; display: flex; align-items: center; gap: 12px; }
 .planner-page .voting-progress__remaining { min-inline-size: 14ch; text-align: end; white-space: nowrap; }
 .planner-page .save-feedback { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }
@@ -118,7 +118,6 @@
 .planner-page .organizer-participants { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
 .planner-page .organizer-participant { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; }
 .planner-page .organizer-participant > span { min-width: 0; overflow-wrap: anywhere; }
-.planner-page .organizer-remove-confirm { margin-top: 16px; }
 .planner-page .choice-mode-settings { display: grid; grid-template-columns: minmax(0,1fr); align-items: end; gap: 12px; margin-bottom: 16px; }
 .planner-page .form .choice-mode-settings .choice-voting-mode { min-width: 0; max-width: none; grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; margin-bottom: 0; }
 .planner-page .form .choice-mode-settings .choice-voting-mode > * { grid-column: 1; grid-row: 2; }

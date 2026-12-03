@@ -250,7 +250,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
         onEdit={() => changeMode('edit')} onChooseFinal={hasDates ? () => changeMode('final') : null}>
         {mode === 'edit' && (
           <Editor poll={poll} action={action} initiallyParticipating={Boolean(organizerVoterId)} onSave={savePoll}
-            participants={<OrganizerParticipants participants={votes} organizerId={organizerVoterId} tool={tool} disabled={action.locked} onRemove={voter => { if (organizerAuthorized) save('removeVoter', { voter }); }} />}
+            participants={<OrganizerParticipants participants={votes} organizerId={organizerVoterId} tool={tool} action={action} disabled={action.locked} onRemove={voter => { if (organizerAuthorized) save('removeVoter', { voter }); }} />}
             onCancel={() => changeMode('view')} />
         )}
         {mode === 'final' && (

@@ -1,6 +1,7 @@
 export default {
   'organizer.participants': 'Deelnemers',
   'organizer.confirmParticipantRemoval': '{name} verwijderen en alle stemmen van deze deelnemer wissen?',
+  'organizer.removeParticipantTitle': 'Deelnemer verwijderen?',
   'bring.save.ready': 'Klaar om items te kiezen.',
   'bring.save.unsaved': 'Wijzigingen nog niet opgeslagen.',
   'bring.save.saving': 'Wordt opgeslagen…',

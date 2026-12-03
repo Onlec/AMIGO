@@ -78,12 +78,29 @@ export async function runToolContract(adapter){
     await login('Owner','secret');await enabled('button[value=edit]');await click('button[value=edit]');await ready('.organizer-participant button');
     const people=Object.keys(poll.votes).length;
     assert.equal(await evaluate("document.querySelector('.poll-results .organizer-participant')===null"),true,'participant management belongs to section 04');
-    await click('.organizer-participant button');await textClick('.organizer-remove-confirm button','Cancel');assert.equal(Object.keys(poll.votes).length,people);
-    await click('.organizer-participant button');await textClick('.organizer-remove-confirm button','Confirm');await until(()=>Object.keys(poll.votes).length===people-1);
+    const removals=()=>backend.state.requests.filter(request=>request.kind==='removeVoter').length,removalsBefore=removals();
+    await click('.organizer-participant button');await ready('.organizer-remove-confirm[open]');
+    assert.equal(await evaluate("document.activeElement.classList.contains('participant-remove-cancel')"),true,'remove popup focuses Cancel');
+    const publicName=await evaluate("document.querySelector('.organizer-participant > span').textContent");
+    assert.equal(await evaluate(`document.querySelector('.organizer-remove-confirm').textContent.includes(${JSON.stringify(publicName)})`),true,'confirmation identifies the public participant name');
+    await layouts('remove-participant');
+    assert.equal(await evaluate("(()=>{const dialog=document.querySelector('.organizer-remove-confirm'),box=dialog.getBoundingClientRect();return box.width<=innerWidth&&dialog.scrollWidth<=dialog.clientWidth;})()"),true,'remove popup fits mobile');
+    await click('.participant-remove-cancel');await until(()=>evaluate("!document.querySelector('.organizer-remove-confirm').open"));
+    assert.equal(Object.keys(poll.votes).length,people);assert.equal(removals(),removalsBefore,'Cancel sends no removal');
+    assert.equal(await evaluate("document.activeElement===document.querySelector('.organizer-participant button')"),true,'focus returns to the removal trigger');
+    await click('.organizer-participant button');await ready('.organizer-remove-confirm[open]');
+    await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await command('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await until(()=>evaluate("!document.querySelector('.organizer-remove-confirm').open"));assert.equal(removals(),removalsBefore,'Escape sends no removal');
+    await click('.organizer-participant button');await ready('.organizer-remove-confirm[open]');
+    backend.state.holdKind='removeVoter';await click('.participant-remove-confirm');await until(()=>removals()===removalsBefore+1);
+    assert.equal(await evaluate("document.querySelector('.participant-remove-confirm').disabled&&document.querySelector('.participant-remove-cancel').disabled"),true,'pending removal cannot be submitted twice or dismissed');
+    backend.release();await until(()=>Object.keys(poll.votes).length===people-1);await until(()=>evaluate("!document.querySelector('.organizer-remove-confirm').open"));
+    assert.equal(await evaluate("document.activeElement.id"),'edit-title','removing the final guest restores focus to the editor');
     assert.equal(adapter.responseCount(poll),0,'removing a guest also removes their answers');
     await enabled('.organizer-edit-actions button');await textClick('.organizer-edit-actions button','Cancel');await enabled('button[value=edit]');
     await adapter.close(context);await until(()=>poll.status==='closed');await enabled('button[value=reopen]');
     await click('button[value=reopen]');await until(()=>poll.status==='open');
-    assert.deepEqual(errors,[]);console.log('PASS: '+adapter.id+' shared tool contract (creation, sharing, edits/review, anonymity popup/cancel/Escape, participant removal, offline, close/reopen and 48 layouts).');
+    assert.deepEqual(errors,[]);console.log('PASS: '+adapter.id+' shared tool contract (creation, sharing, edits/review, anonymity and participant popups/cancel/Escape/focus, offline, close/reopen and 60 layouts).');
   });}finally{await backend.close();}
 }

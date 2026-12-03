@@ -82,7 +82,7 @@ export default function BringPage({pollId,share}){
     <OrganizerUnlock ref={segment} tool="bring" authorized={authorized} editing={editing} disabled={action.locked} onEdit={()=>changeMode(true)}
       secondaryAction={{value:poll.status==='open'?'close':'reopen',label:t(poll.status==='open'?'bring.close':'bring.reopen'),onClick:()=>manage(poll.status==='open'?'close':'reopen',{})}}>
         <EditBringPanel poll={poll} action={action} onSave={body=>manage('edit',body,()=>changeMode(false))} onCancel={()=>changeMode(false)}
-          participants={<OrganizerParticipants participants={poll.votes} organizerId={poll.organizerVoter} tool="bring" disabled={action.locked} onRemove={voter=>manage('removeVoter',{voter})}/>}/>
+          participants={<OrganizerParticipants participants={poll.votes} organizerId={poll.organizerVoter} tool="bring" action={action} disabled={action.locked} onRemove={voter=>manage('removeVoter',{voter})}/>}/>
     </OrganizerUnlock>
     {authorized&&!editing&&<p className="description retention-note">{t('tools.retention')}</p>}
   </main>;

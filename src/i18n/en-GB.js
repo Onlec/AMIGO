@@ -1,6 +1,7 @@
 export default {
   'organizer.participants': 'Participants',
   'organizer.confirmParticipantRemoval': 'Remove {name} and delete all their answers?',
+  'organizer.removeParticipantTitle': 'Remove participant?',
   'bring.save.ready': 'Ready to choose items.',
   'bring.save.unsaved': 'Changes not saved yet.',
   'bring.save.saving': 'Saving changes…',

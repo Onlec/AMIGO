@@ -213,6 +213,7 @@
 .planner-page .access-fields p { overflow-wrap: anywhere; }
 .planner-page .edit-actions { align-items: center; gap: var(--planner-control-gap); }
 .planner-page :is(.edit-actions, .organizer-reopen, .date-jump-actions) > :is(button, .btn),
+.planner-page .organizer-participant > button,
 .planner-page .bring-claim-actions form > button[type='submit'],
 .planner-page .choice-card__action > button,
 .planner-page .date-cards > li > button {
