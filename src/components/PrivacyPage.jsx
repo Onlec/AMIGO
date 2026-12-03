@@ -33,6 +33,7 @@ export default function PrivacyPage(){
         </dl>
       </fieldset>
       <fieldset className="privacy-section"><legend>{t('privacy.controlSection')}</legend>
+        <p>{t('privacy.export')}</p>
         <p>{t('privacy.clearDraft')}</p>
         <p>{t('privacy.clearStorage')}</p>
         <p>{t('privacy.clearEffect')}</p>

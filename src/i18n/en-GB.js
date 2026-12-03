@@ -1,4 +1,12 @@
 export default {
+  'dataExport.button': 'Download my data',
+  'dataExport.loading': 'Preparing download…',
+  'dataExport.downloaded': 'Download started.',
+  'dataExport.onlineRequired': 'Connect to the internet to download your current data.',
+  'dataExport.signInRequired': 'Sign in again to download your data for this event.',
+  'dataExport.missing': 'This event no longer exists. Its data cannot be exported.',
+  'dataExport.failed': 'Your data could not be fetched in time. Try again.',
+  'privacy.export': 'After signing in to an event, use Download my data for a JSON file of your current participation and the relevant event context. It contains no private records of other participants or access codes. For multiple events, sign in to each event separately. There is no general AMIGO account yet. Deleted answers and provider logs are not included.',
   'privacy.documentTitle': 'AMIGO — Privacy & local storage',
   'privacy.eyebrow': 'AMIGO / PRIVACY',
   'privacy.title': 'Privacy & local storage',

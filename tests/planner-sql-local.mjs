@@ -108,6 +108,9 @@ try {
   try { await database.exec(await readFile('supabase/tests/required-group-answers.sql','utf8')); }
   catch(error) { throw new Error('Required group answers SQL regression failed',{cause:error}); }
   console.log('PASS: yes/no and mandatory rating ballots reject partial/blank answers, save atomically, invalidate incomplete option edits and preserve complete ballots.');
+  try { await database.exec(await readFile('supabase/tests/personal-data-export.sql','utf8')); }
+  catch(error) { throw new Error('Personal data export SQL regression failed',{cause:error}); }
+  console.log('PASS: all tools export only verified own records without secrets, other identities or side effects, including closed events and non-participating organisers.');
   await database.exec(`
     select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
     select public.amigo_apply('aaaaaaaa-1111-4111-8111-111111111111',gen_random_uuid(),'createPoll',

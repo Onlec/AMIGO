@@ -30,6 +30,7 @@ const serverKeys = new Map([
 ]);
 
 export function errorMessage(error) {
+  if(['dataExport.onlineRequired','dataExport.signInRequired','dataExport.missing','dataExport.failed'].includes(error?.message))return message(error.message);
   if(['group.allRequired','group.modeChanged','group.modeConfirmRequired','group.modeInvalid'].includes(error?.message))return message(error.message);
   if(['anonymous.changed','anonymous.confirmRequired'].includes(error?.message))return message(error.message);
   if(['limits.title','limits.name','limits.item','limits.note','limits.description'].includes(error?.message))return message(error.message);

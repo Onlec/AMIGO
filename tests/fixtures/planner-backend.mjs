@@ -1,10 +1,12 @@
 // HTTP contract fixture. Real permissions/transactions are checked in PostgreSQL tests.
+import {personalDataRecord} from './personal-data.mjs';
 import {anonymityFixture} from './anonymity.mjs';
 import { createServer } from 'node:http';
 export async function createPlannerBackend(tool='planner') {
   const choice=tool==='group-vote';
   const user='aaaaaaaa-1111-4111-8111-111111111111';
   const state={polls:new Map(),receipts:new Map(),requests:[],votes:[],holdKind:null,releases:[],loseOnce:null,roles:new Map(),credentials:new Map()};
+  state.exports=[];state.exportReleases=[];state.holdExport=false;
   const anonymity=anonymityFixture(state);
   const server=createServer(async(req,res)=>{
     res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Content-Type','application/json');
@@ -18,6 +20,11 @@ export async function createPlannerBackend(tool='planner') {
     }
     let raw='';for await(const chunk of req)raw+=chunk;const input=raw?JSON.parse(raw):{};
     const {p,operation,kind,body={}}=input;
+    if(path.endsWith('/amigo_export_participation')){
+      state.exports.push(input);
+      if(state.holdExport)await new Promise(resolve=>state.exportReleases.push(resolve));
+      try{send(personalDataRecord(state,input,anonymity.identity));}catch(error){fail(error.message);}return;
+    }
     const generic=anonymity.rpc(path,input);if(generic){send(generic.data);return;}
     const snapshot=()=>{const poll=state.polls.get(p);return anonymity.snapshot(p,poll?{...structuredClone(poll),organizer:state.roles.get(p)||false}:null);};
     if(path.endsWith('/amigo_read')){send(snapshot());return;}
@@ -118,5 +125,5 @@ export async function createPlannerBackend(tool='planner') {
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   return {state,url:'http://127.0.0.1:'+server.address().port,release(){state.holdKind=null;state.releases.splice(0).forEach(resolve=>resolve());},
-    async close(){state.releases.splice(0).forEach(resolve=>resolve());server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}};
+    async close(){state.exportReleases.splice(0).forEach(resolve=>resolve());state.releases.splice(0).forEach(resolve=>resolve());server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}};
 }

@@ -1,9 +1,11 @@
 // HTTP contract fixture; PostgreSQL tests enforce the actual transaction/permission rules.
+import {personalDataRecord} from './personal-data.mjs';
 import {anonymityFixture} from './anonymity.mjs';
 import {createServer} from 'node:http';
 export async function createBringBackend(){
   const user='aaaaaaaa-1111-4111-8111-111111111111';
   const state={polls:new Map(),credentials:new Map(),roles:new Map(),receipts:new Map(),requests:[],loseOnce:null};
+  state.exports=[];state.exportReleases=[];state.holdExport=false;
   const anonymity=anonymityFixture(state);
   const server=createServer(async(req,res)=>{
     res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Content-Type','application/json');
@@ -17,6 +19,11 @@ export async function createBringBackend(){
     }
     let raw='';for await(const chunk of req)raw+=chunk;
     const input=raw?JSON.parse(raw):{}, {p,operation,kind,body={}}=input;
+    if(path.endsWith('/amigo_export_participation')){
+      state.exports.push(input);
+      if(state.holdExport)await new Promise(resolve=>state.exportReleases.push(resolve));
+      try{send(personalDataRecord(state,input,anonymity.identity));}catch(error){fail(error.message);}return;
+    }
     const generic=anonymity.rpc(path,input);if(generic){send(generic.data);return;}
     const snapshot=()=>{const poll=state.polls.get(p);return anonymity.snapshot(p,poll?{...structuredClone(poll),organizer:state.roles.get(p)||false}:null);};
     const receipt=()=>{const found=state.receipts.get(p+operation);return found?{accepted:true,poll:snapshot(),session:anonymity.identity(p,found.session?{...found.session,organizer:state.roles.get(p)||false}:null)}:{accepted:false};};
@@ -67,5 +74,5 @@ export async function createBringBackend(){
     send(receipt());
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  return {state,url:'http://127.0.0.1:'+server.address().port,async close(){server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}};
+  return {state,url:'http://127.0.0.1:'+server.address().port,async close(){state.exportReleases.splice(0).forEach(resolve=>resolve());server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}};
 }

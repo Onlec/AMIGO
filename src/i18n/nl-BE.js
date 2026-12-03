@@ -1,4 +1,12 @@
 export default {
+  'dataExport.button': 'Mijn gegevens downloaden',
+  'dataExport.loading': 'Download voorbereiden…',
+  'dataExport.downloaded': 'Download gestart.',
+  'dataExport.onlineRequired': 'Verbind met internet om je actuele gegevens te downloaden.',
+  'dataExport.signInRequired': 'Meld je opnieuw aan om je gegevens voor dit event te downloaden.',
+  'dataExport.missing': 'Dit event bestaat niet meer. De gegevens kunnen niet worden geëxporteerd.',
+  'dataExport.failed': 'Je gegevens konden niet op tijd worden opgehaald. Probeer opnieuw.',
+  'privacy.export': 'Na aanmelden bij een event kun je met Mijn gegevens downloaden een JSON-bestand van je actuele deelname en de relevante eventcontext ophalen. Het bevat geen privégegevens van andere deelnemers of toegangscodes. Voor meerdere events meld je je bij elk event apart aan. Er is nog geen algemeen AMIGO-account. Verwijderde antwoorden en providerlogboeken zijn niet inbegrepen.',
   'privacy.documentTitle': 'AMIGO — Privacy & lokale opslag',
   'privacy.eyebrow': 'AMIGO / PRIVACY',
   'privacy.title': 'Privacy & lokale opslag',

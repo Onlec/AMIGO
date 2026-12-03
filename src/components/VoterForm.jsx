@@ -11,6 +11,7 @@ import VoteCalendar from './VoteCalendar.jsx';
 import CollapsibleSegment from './CollapsibleSegment.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
 import CharacterCount from './CharacterCount.jsx';
+import PersonalDataDownload from './PersonalDataDownload.jsx';
 import {TEXT_LIMITS,textLimitError} from '../utils/textLimits.js';
 
 const normalize=name=>name.trim().toLowerCase();
@@ -95,6 +96,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
         </fieldset>
       </form>
       {signedIn&&anonymous&&<p className="field-help">{t('anonymous.identity')}</p>}
+      {signedIn&&<PersonalDataDownload pollId={pollId} tool={tool} session={session} disabled={saving||locked}/>}
       {!signedIn&&<ActionFeedback action={action} login />}
       {!signedIn&&error&&<p role="alert" className="error">{translateMessage(error)}</p>}
     </CollapsibleSegment>
