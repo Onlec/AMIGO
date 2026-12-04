@@ -1,5 +1,6 @@
 // HTTP contract fixture. Real permissions/transactions are checked in PostgreSQL tests.
 import {personalDataRecord} from './personal-data.mjs';
+import {recoveryFixture} from './recovery.mjs';
 import {anonymityFixture} from './anonymity.mjs';
 import { createServer } from 'node:http';
 export async function createPlannerBackend(tool='planner') {
@@ -8,6 +9,7 @@ export async function createPlannerBackend(tool='planner') {
   const state={polls:new Map(),receipts:new Map(),requests:[],votes:[],holdKind:null,releases:[],loseOnce:null,roles:new Map(),credentials:new Map()};
   state.exports=[];state.exportReleases=[];state.holdExport=false;
   const anonymity=anonymityFixture(state);
+  const recovery=recoveryFixture(state,anonymity,tool);
   const server=createServer(async(req,res)=>{
     res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Content-Type','application/json');
     if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
@@ -20,6 +22,13 @@ export async function createPlannerBackend(tool='planner') {
     }
     let raw='';for await(const chunk of req)raw+=chunk;const input=raw?JSON.parse(raw):{};
     const {p,operation,kind,body={}}=input;
+    try{
+      const recovered=recovery.rpc(path,input);
+      if(recovered){
+        if(state.loseOnce==='recovery.'+kind){state.loseOnce=null;state.recoveryLost=operation;}
+        if(kind&&state.recoveryLost===operation)req.socket.destroy();else send(recovered);return;
+      }
+    }catch(error){state.recoveryError=error.stack;fail(error.message);return;}
     if(path.endsWith('/amigo_export_participation')){
       state.exports.push(input);
       if(state.holdExport)await new Promise(resolve=>state.exportReleases.push(resolve));

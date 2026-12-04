@@ -35,6 +35,15 @@
 .planner-page .confirmation-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 .planner-page .confirmation-dialog .edit-actions { gap: 12px; }
 .planner-page .confirmation-dialog .edit-actions button { flex: 1; width: auto; min-width: 0; }
+.planner-page .recovery-access { margin-top: 12px; font-size: 12px; }
+.planner-page .recovery-access .text-button { font-size: inherit; }
+.planner-page .recovery-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.planner-page .recovery-form { display: grid; gap: 16px; }
+.planner-page .recovery-dialog .planner-field { width: 100%; max-width: none; }
+.planner-page .recovery-dialog input { width: 100%; min-width: 0; }
+.planner-page .recovery-dialog .edit-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 16px; }
+.planner-page .recovery-dialog .edit-actions button { flex: 1; width: auto; min-width: 0; }
+.planner-page .recovery-code-option { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
 .planner-page .voting-progress { margin-inline-start: auto; font-size: 12px; display: flex; align-items: center; gap: 12px; }
 .planner-page .voting-progress__remaining { min-inline-size: 14ch; text-align: end; white-space: nowrap; }
 .planner-page .save-feedback { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }

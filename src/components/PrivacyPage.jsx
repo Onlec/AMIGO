@@ -13,6 +13,7 @@ export default function PrivacyPage(){
         <p>{t('privacy.data')}</p>
         <p>{t('privacy.sharing')}</p>
         <p>{t('privacy.anonymous')}</p>
+        <p>{t('privacy.recovery')}</p>
         <p>{t('privacy.purpose')}</p>
       </fieldset>
       <fieldset className="privacy-section"><legend>{t('privacy.storageSection')}</legend>

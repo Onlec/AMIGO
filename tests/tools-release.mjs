@@ -5,7 +5,8 @@ import {registeredToolAdapters} from './fixtures/tool-adapters.mjs';
 registeredToolAdapters();
 const checks=[
   ['tests/tools-browser.mjs'],
-  ['--test','tests/personal-data.test.mjs','tests/share-text.test.mjs','tests/statistics.test.mjs','tests/localization.test.mjs','tests/text-limits.test.mjs'],
+  ['tests/recovery-browser.mjs'],
+  ['--test','tests/personal-data.test.mjs','tests/share-text.test.mjs','tests/statistics.test.mjs','tests/localization.test.mjs','tests/text-limits.test.mjs','tests/recovery.test.mjs'],
   ['tests/personal-data-browser.mjs'],['tests/privacy-browser.mjs'],['tests/planner-sql-local.mjs'],
 ];
 for(const args of checks){

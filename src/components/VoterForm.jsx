@@ -13,6 +13,7 @@ import ActionFeedback from './ActionFeedback.jsx';
 import CharacterCount from './CharacterCount.jsx';
 import FieldCaption from './FieldCaption.jsx';
 import PersonalDataDownload from './PersonalDataDownload.jsx';
+import RecoveryAccess from './RecoveryAccess.jsx';
 import {TEXT_LIMITS,textLimitError} from '../utils/textLimits.js';
 
 const normalize=name=>name.trim().toLowerCase();
@@ -114,6 +115,8 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
         </div>
       </div>}
       {signedIn&&anonymous&&person?.name&&<p className="field-help anonymous-voting-name">{t('anonymous.votingAs')} <strong>{person.name}</strong>.</p>}
+      <RecoveryAccess pollId={pollId} tool={tool} session={signedIn?session:null} name={signedIn?signInName||'':name} disabled={saving||locked}
+        onRecovered={next=>{onSelect(next);setName(next.name||'');setPassword('');setError('');setSaveAttempt(null);}}/>
       {signedIn&&<PersonalDataDownload pollId={pollId} tool={tool} session={session} disabled={saving||locked}/>}
     </CollapsibleSegment>
     <div ref={availability} className="voter-availability" data-open={availabilityOpen}>

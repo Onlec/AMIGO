@@ -111,6 +111,9 @@ try {
   try { await database.exec(await readFile('supabase/tests/planner-voting-modes.sql','utf8')); }
   catch(error) { throw new Error('Planner voting modes SQL regression failed',{cause:error}); }
   console.log('PASS: date planner formats, atomic required ballots, time validation, destructive reset confirmation, permissions, retries, stale settings, closed events and own-data exports.');
+  try { await database.exec(await readFile('supabase/tests/access-recovery.sql','utf8')); }
+  catch(error) { throw new Error('Recovery SQL: '+error.message+' '+(error.where||'')); }
+  console.log('PASS: recovery rights, one-time codes, actor-bound receipts, preserved private identities/answers, revoked credentials and owners, statistics isolation and cleanup.');
   await database.exec(`
     select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
     select public.amigo_apply('aaaaaaaa-1111-4111-8111-111111111111',gen_random_uuid(),'createPoll',

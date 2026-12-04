@@ -158,6 +158,18 @@ Voer vóór het publiceren van de online stemflow **alleen de nieuwe migratie `s
 
 ## Onderhoud en controle
 
+### Persoonlijke toegang herstellen
+
+Voer vóór publicatie `supabase/migrations/202612040001_access_recovery.sql` uit op Supabase. Deze migratie voegt afgeschermde herstelcodes, actor-gebonden ontvangstbewijzen en drie gedeelde herstelacties toe. De toepassing voert de migratie niet automatisch uit.
+
+In segment 01 staat afgemeld **Wachtwoord vergeten?**, aangemeld **Toegang en herstel**. Een deelnemer of organisator kan optioneel een code aanmaken, kopiëren of als tekstbestand downloaden. De code bevat 256 willekeurige bits en is gebonden aan de persoon, tool en het evenement. De server bewaart alleen de hash van het codebewijs; de ruwe code verschijnt uitsluitend in het geopende scherm en wordt niet in browseropslag of exports bewaard. Een nieuwe code vervangt de vorige. Zonder wachtwoord, aangemelde sessie of opgeslagen code is herstel niet mogelijk; de organisator kan niemand anders overnemen.
+
+Vanuit een aangemelde sessie kan de gebruiker het eigen wachtwoord wijzigen. Afgemeld zijn de aanmeldnaam, herstelcode en een nieuw wachtwoord nodig. Herstel behoudt identiteit, schuilnaam, stemmen en reserveringen. Het roteert het wachtwoordbewijs en de herstelcode; oude bewijzen worden geweigerd. Bij de organisator verliezen ook andere server-sessies hun beheerrechten. Een ander wachtwoord is verplicht om die intrekking te kunnen garanderen. Bestaande pagina's kunnen hun oude aanmeldweergave nog tonen, maar oude toegang is op de server ongeldig.
+
+Herstellen is alleen online mogelijk. Bij een verloren antwoord controleert de gebruiker het ontvangstbewijs; er wordt niet automatisch een nieuwe wijziging verzonden. Alleen de opdrachtmetadata worden tijdelijk in sessionStorage bewaard. Na herladen kan de bevestigde sessie worden teruggehaald, maar de nieuwe ruwe code niet: maak dan aangemeld een nieuwe code aan. Codes en ontvangstbewijzen worden met het evenement/opruiming verwijderd; verwijderen van een deelnemer verwijdert diens herstelgegevens. Een organisatorprofiel behoudt zijn code wanneer alleen de eigen deelname wordt uitgeschakeld.
+
+Controle: `node tests/recovery-browser.mjs`, `node --test tests/recovery.test.mjs` en `node tests/planner-sql-local.mjs`. De volledige `node tests/tools-release.mjs` neemt ze mee. De echte serverregressie staat in `supabase/tests/access-recovery.sql`, inclusief privacy, verlopen codes, intrekking, behoud van antwoorden, organisatoren zonder stemprofiel en opruiming.
+
 ### Gedeelde basis voor evenementtools
 
 Volg bij een nieuwe tool [de introductiechecklist](docs/new-tool-checklist.md) en voer `node tests/tools-release.mjs` uit. Deze volledige lokale controle combineert de browsersuites, export/privacy, relevante unittests en migratie-/SQL-tests. Iedere live tool registreert ook zijn eigen SQL-suite in de testadapter; de SQL-runner voert deze automatisch uit. Echte gelijktijdige opdrachten in twee browsers worden daarnaast op een Supabase-testomgeving gecontroleerd, zoals de checklist beschrijft.

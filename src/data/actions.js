@@ -34,9 +34,11 @@ async function transport(command, checking, tool) {
     await flushLogout(command.id, tool);
     if (controller.signal.aborted || !navigator.onLine) throw failure('action.onlineRequired');
     started = true;
-    const result = await rpc(toolFor(tool).rpc + (checking ? '_action_status' : '_action'), {
+    const recovery=command.kind.startsWith('recovery.');
+    const result = await rpc(recovery?'amigo_recovery'+(checking?'_status':''):toolFor(tool).rpc + (checking ? '_action_status' : '_action'), {
       p: command.id, operation: command.operation,
-      ...(!checking && { kind: command.kind, body: command.body }),
+      ...(recovery&&{tool}),
+      ...(!checking && { kind: recovery?command.kind.slice(9):command.kind, body: command.body }),
     }, controller.signal);
     if (result.accepted) {
       await updateLocal(command.id, row => { row.base = result.poll; row.missing = !result.poll; }, tool);
