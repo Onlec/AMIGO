@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {TOOLS} from '../../src/tools.js';
 import {createPlannerBackend} from './planner-backend.mjs';
 import {createBringBackend} from './bring-backend.mjs';
@@ -17,13 +18,13 @@ async function addItems({input,click},labels){
 }
 // Add one adapter per live tool. The shared flow contains no tool-specific branches.
 export const toolAdapters=[
-  {id:'planner',...ballot,backend:()=>createPlannerBackend(),contentKey:'dates',
+  {id:'planner',...ballot,backend:()=>createPlannerBackend(),contentKey:'dates',sqlSuite:'supabase/tests/planner.sql',
     createContent:({click})=>click('.calendar-cell[data-day] button'),
     regressions:['planner-browser','planner-voting-modes-browser']},
-  {id:'group-vote',...ballot,backend:()=>createPlannerBackend('group-vote'),contentKey:'options',
+  {id:'group-vote',...ballot,backend:()=>createPlannerBackend('group-vote'),contentKey:'options',sqlSuite:'supabase/tests/group-vote.sql',
     createContent:context=>addItems(context,['Beach','Forest']),
     regressions:['group-vote-browser','required-group-answers-browser']},
-  {id:'bring',backend:createBringBackend,contentKey:'items',
+  {id:'bring',backend:createBringBackend,contentKey:'items',sqlSuite:'supabase/tests/bring.sql',
     createContent:context=>addItems(context,['Cups','Bread']),
     responseSelector:'.bring-claim-actions button[type=submit]',
     responseCount:poll=>Object.values(poll.claims).reduce((sum,claims)=>sum+Object.values(claims).reduce((a,b)=>a+b,0),0),
@@ -37,6 +38,8 @@ export function registeredToolAdapters(){
     for(const key of ['backend','createContent','responseCount','close'])assert.equal(typeof adapter[key],'function',adapter.id+': missing '+key);
     for(const key of ['contentKey','responseSelector'])assert.equal(typeof adapter[key],'string',adapter.id+': missing '+key);
     assert.ok(adapter.regressions.length,adapter.id+': register domain regression checks');
+    assert.match(adapter.sqlSuite||'',/^supabase\/tests\/[a-z0-9-]+\.sql$/,adapter.id+': register SQL rights/conflict/expiry checks');
+    assert.ok(existsSync(new URL('../../'+adapter.sqlSuite,import.meta.url)),adapter.id+': SQL suite must exist');
   }
   return toolAdapters.map(adapter=>({...TOOLS.find(tool=>tool.id===adapter.id),...adapter}));
 }

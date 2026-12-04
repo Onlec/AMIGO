@@ -32,9 +32,9 @@
 .planner-page .draft-confirm::backdrop { background: rgb(0 0 0 / .5); }
 .planner-page .draft-confirm h2 { margin: 0 0 12px; padding: 0; border: 0; font-size: 18px; text-transform: none; letter-spacing: normal; }
 .planner-page .draft-confirm p { margin: 0 0 20px; font-size: 14px; }
-.planner-page :is(.anonymity-confirm,.organizer-remove-confirm) { max-height: calc(100dvh - 32px); overflow-y: auto; }
-.planner-page :is(.anonymity-confirm,.organizer-remove-confirm) .edit-actions { gap: 12px; }
-.planner-page :is(.anonymity-confirm,.organizer-remove-confirm) .edit-actions button { flex: 1; width: auto; min-width: 0; }
+.planner-page .confirmation-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.planner-page .confirmation-dialog .edit-actions { gap: 12px; }
+.planner-page .confirmation-dialog .edit-actions button { flex: 1; width: auto; min-width: 0; }
 .planner-page .voting-progress { margin-inline-start: auto; font-size: 12px; display: flex; align-items: center; gap: 12px; }
 .planner-page .voting-progress__remaining { min-inline-size: 14ch; text-align: end; white-space: nowrap; }
 .planner-page .save-feedback { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }

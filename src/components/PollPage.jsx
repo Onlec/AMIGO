@@ -23,6 +23,7 @@ import ChoiceOrganizerPanel from './ChoiceOrganizerPanel.jsx';
 import EditChoicePanel from './EditChoicePanel.jsx';
 import { toolLink } from '../tools.js';
 import { choiceShareText } from '../utils/choices.js';
+import { buildShareText } from '../utils/votes.js';
 
 export default function PollPage({ pollId, share, tool='planner' }) {
   const isChoice=tool==='group-vote';
@@ -212,7 +213,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
       <div className="lab eyebrow">{t(isChoice?'group.eyebrow':'poll.eyebrow')}</div>
       <div className="poll-heading">
         <h1>{poll.title}</h1>
-        <SharePollButton poll={poll} dates={dates} votes={votes} invitationLink={isChoice?toolLink(pollId,tool):undefined} standingText={isChoice?choiceShareText(poll,toolLink(pollId,tool)):undefined} />
+        <SharePollButton invitationLink={toolLink(pollId,tool)} standingText={isChoice?choiceShareText(poll,toolLink(pollId,tool)):buildShareText(poll,dates,votes,toolLink(pollId,tool))} />
       </div>
       {poll.description && <p className="description">{poll.description}</p>}
 

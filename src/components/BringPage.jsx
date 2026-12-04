@@ -62,7 +62,7 @@ export default function BringPage({pollId,share}){
     <div className="edit-actions"><CopyButton text={link} label={t('common.copyLink')}/><a className="btn btn-secondary" href={link}>{t('bring.open')}</a></div>
   </div></fieldset></div></main>;
   return <main className="page planner-page bring-page">
-    <div className="lab eyebrow">{t('bring.eyebrow')}</div><div className="poll-heading"><h1>{poll.title}</h1><SharePollButton poll={poll} invitationLink={link} standingText={bringShareText(poll,link)}/></div>
+    <div className="lab eyebrow">{t('bring.eyebrow')}</div><div className="poll-heading"><h1>{poll.title}</h1><SharePollButton invitationLink={link} standingText={bringShareText(poll,link)}/></div>
     {poll.description&&<p className="description">{poll.description}</p>}
     {poll.status==='closed'&&<p className="description" role="status">{t('bring.closed')}</p>}
     <VoterForm pollId={pollId} tool="bring" dates={poll.items} participants={poll.votes} organizerName={poll.organizerName} anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={select} votingOpen={poll.status==='open'} readOnly={editing} externallyBusy={action.locked}

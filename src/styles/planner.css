@@ -46,17 +46,23 @@ button[type='button']:not(
   transform: translateY(2px);
 }
 
-.btn.red {
+.btn.btn-primary { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.btn.btn-primary:hover { background: var(--bg); color: var(--ink); }
+
+.btn.btn-danger {
   background: var(--amigo-signal-red);
   border-color: var(--amigo-signal-red);
   color: #fff;
 }
 
-.btn.red:hover {
+.btn.btn-danger:hover {
   background: var(--amigo-black);
   border-color: var(--amigo-black);
   color: var(--amigo-ivory);
 }
+
+.btn.btn-icon { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 6px; }
+.btn-icon svg { width: 20px; height: 20px; }
 
 button:disabled {
   opacity: 0.5;
@@ -414,8 +420,7 @@ h2 {
   font-weight: 600;
 }
 
-.date-row .btn-danger,
-.vote-grid .btn-danger {
+.date-row .btn-secondary {
   background: transparent;
   border: 1.5px solid var(--ink);
   color: var(--ink);
@@ -425,8 +430,7 @@ h2 {
   cursor: pointer;
 }
 
-.date-row .btn-danger:is(:hover, :focus-visible),
-.vote-grid .btn-danger:is(:hover, :focus-visible) {
+.date-row .btn-secondary:is(:hover, :focus-visible) {
   border-color: var(--amigo-signal-red);
   color: var(--amigo-signal-red);
 }

@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.js';
 import React, { useEffect, useState } from 'react';
 import { copyToClipboard } from '../utils/clipboard.js';
+import Button from './Button.jsx';
 
 export default function CopyButton({ text, label = t('common.copy'), icon, iconOnly = false, secondary = false }) {
   const [attempt, setAttempt] = useState(null);
@@ -18,7 +19,7 @@ export default function CopyButton({ text, label = t('common.copy'), icon, iconO
   }, [attempt]);
   const feedbackText = feedback ? t(feedback) : '';
   return (
-    <button type="button" className={'copy-button' + (iconOnly ? ' copy-button--icon' : '') + (secondary ? ' btn-secondary' : '')}
+    <Button variant={secondary?'secondary':'primary'} iconOnly={iconOnly} className={'copy-button' + (iconOnly ? ' copy-button--icon' : '')}
       aria-label={iconOnly ? feedbackText || label : undefined} title={iconOnly ? feedbackText || label : undefined}
       onClick={() => setAttempt(copyToClipboard(text))}>
       {iconOnly && <span aria-hidden="true">
@@ -27,6 +28,6 @@ export default function CopyButton({ text, label = t('common.copy'), icon, iconO
         ) : icon}
       </span>}
       <span aria-live="polite">{feedbackText || label}</span>
-    </button>
+    </Button>
   );
 }

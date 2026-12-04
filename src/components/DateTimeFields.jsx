@@ -21,7 +21,7 @@ export default function DateTimeFields({ dates, onChange, enabled, onEnabled, de
       <span>{formatDay(day)}</span>
       {enabled && <input id={'time-' + day} type="time" value={dates[day].time || ''} disabled={disabled} aria-label={t('create.timeForDate', { date: formatDay(day) })}
         onChange={e => onChange({ ...dates, [day]: { ...dates[day], time: e.target.value } })} />}
-      <button type="button" className="btn-danger" disabled={disabled} aria-label={t('create.removeDate')}
+      <button type="button" className="btn-secondary" disabled={disabled} aria-label={t('create.removeDate')}
         onClick={() => { const next = { ...dates }; delete next[day]; onChange(next); }}>×</button>
     </div>)}
     </div>

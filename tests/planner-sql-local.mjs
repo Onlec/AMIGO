@@ -7,6 +7,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {registeredToolAdapters} from './fixtures/tool-adapters.mjs';
 
 const temporary = await mkdtemp(join(tmpdir(), 'amigo-sql-check-'));
 let database;
@@ -78,24 +79,20 @@ try {
     }
   }
   console.log('PASS: all ' + names.length + ' migrations apply to fresh PostgreSQL (Realtime/Cron stubbed).');
-  try { await database.exec(await readFile('supabase/tests/planner.sql', 'utf8')); }
-  catch (error) { throw new Error('Planner SQL regression failed', { cause: error }); }
-  console.log('PASS: current planner SQL regression, including permissions, retries, votes, final dates, participation, expiry and rejected obsolete APIs.');
+  for(const adapter of registeredToolAdapters()){
+    try { await database.exec(await readFile(adapter.sqlSuite,'utf8')); }
+    catch(error) { throw new Error(adapter.id+' SQL regression failed',{cause:error}); }
+    console.log('PASS: '+adapter.id+' registered SQL regression (rights, domain rules, revisions, retries and expiry).');
+  }
   try { await database.exec(await readFile('supabase/tests/statistics.sql', 'utf8')); }
   catch (error) { throw new Error('Statistics SQL regression failed', { cause: error }); }
   console.log('PASS: anonymous statistics permissions, successful actions, retries, rollbacks, unanimity, reopening and expiry.');
   try { await database.exec(await readFile('supabase/tests/guided-planner.sql', 'utf8')); }
   catch (error) { throw new Error('Guided planner SQL regression failed', { cause: error }); }
   console.log('PASS: online action receipts, single dates, optional/bulk times, atomic invalidation, stale votes, cohort statistics and expiry.');
-  try { await database.exec(await readFile('supabase/tests/group-vote.sql', 'utf8')); }
-  catch (error) { throw new Error('Group vote SQL regression failed', { cause: error }); }
-  console.log('PASS: group vote rights, password checks, receipts, revisions, atomic answer clearing, final choice, logout, 90-day expiry and isolated statistics.');
   try { await database.exec(await readFile('supabase/tests/removal-statistics.sql','utf8')); }
   catch(error) { throw new Error('Removal statistics SQL regression failed',{cause:error}); }
   console.log('PASS: both tools count only committed organiser removals, excluding retries, missing people, own participation, unanswered rows and expiry.');
-  try { await database.exec(await readFile('supabase/tests/bring.sql','utf8')); }
-  catch(error) { throw new Error('Bring list SQL regression failed',{cause:error}); }
-  console.log('PASS: bring list permissions, capacity, own quantities, stale edits, retries, releases, removal confirmation, logout, reopening, isolated statistics and expiry.');
   try { await database.exec(await readFile('supabase/tests/text-limits.sql','utf8')); }
   catch(error) { throw new Error('Text limit SQL regression failed',{cause:error}); }
   console.log('PASS: text boundaries across all three tools, Unicode, new participant names, preserved existing long text and atomic rejection.');
