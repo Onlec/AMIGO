@@ -21,6 +21,7 @@ Gebruik deze lijst bij iedere nieuwe tool. Noteer in de wijzigingsbeschrijving w
 ## Uitvoeren
 
 1. Registreer de tool in `src/tools.js` en een adapter in `tests/fixtures/tool-adapters.mjs`, inclusief aanvullende browserregressies en een bestaande `sqlSuite`. Ontbrekende adapters of SQL-bestanden laten de controle falen.
+   Als de interactie wezenlijk afwijkt van stemmen of reserveren, registreer dan een expliciete `contractSuite` voor dezelfde basisverwachtingen plus domeinregels. Lootjes trekken gebruikt hiervoor `draw-browser`, tegen echte tijdelijke PostgreSQL. Die suite wordt door de contractrunner uitgevoerd en niet nogmaals als losse regressie gedraaid.
 2. De geregistreerde SQL-suite moet rechten, domeinregels, conflicten, herhalingen en opruiming daadwerkelijk toetsen; alleen registratie bewijst geen dekking. Breid ook de gedeelde export- en statistiektests uit waar de nieuwe tool dit vereist.
 3. Voer `node tests/tools-release.mjs` uit. Dit draait de browserflows, export/privacy, relevante unittests, alle migraties en geregistreerde SQL-suites op tijdelijke lokale gegevens. De SQL-controle downloadt de vastgelegde PGlite-versie uit npm. Er worden geen productiegegevens gewijzigd.
 4. Voer `npm run build` uit.

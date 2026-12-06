@@ -10,14 +10,15 @@ for(const adapter of registeredToolAdapters()){
     const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
     const ready=selector=>until(()=>evaluate(`Boolean(document.querySelector(${JSON.stringify(selector)}))`)).catch(async error=>{throw Error(selector+': '+await evaluate("document.querySelector('.recovery-dialog')?.innerText")+' '+(backend.state.recoveryError||'')+' '+error.message);});
     const enabled=selector=>until(()=>evaluate(`Boolean(document.querySelector(${JSON.stringify(selector)}))&&!document.querySelector(${JSON.stringify(selector)}).matches(':disabled')`));
-    const input=(selector,value)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    const input=(selector,value)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     const textClick=(selector,text)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(el=>el.textContent===${JSON.stringify(text)}).click()`);
     await command('Page.navigate',{url:origin+adapter.route});await ready('#create-title');
-    await input('#create-title','Recovery event');await input('#create-name','Owner');await input('#create-password','secret');await click('.anonymous-choice input');
+    await input('#create-title','Recovery event');await input('#create-name','Owner');await input('#create-password','secret');if(adapter.anonymous!==false)await click('.anonymous-choice input');
     await adapter.createContent({click,input});await click('.create-actions button[type=submit]');await ready('.share-link-segment');await click('.edit-actions a');
-    await enabled(adapter.responseSelector);await click(adapter.responseSelector);
+    if(adapter.prepareResponse)await adapter.prepareResponse({input,ready});await enabled(adapter.responseSelector);await click(adapter.responseSelector);
     const id=[...backend.state.polls.keys()][0],poll=backend.state.polls.get(id);await until(()=>adapter.responseCount(poll)>0);
-    const answers=adapter.responseCount(poll),alias=await evaluate("document.querySelector('.anonymous-voting-name strong').textContent");
+    const aliasSelector=adapter.anonymous===false?'.voter-credentials strong':'.anonymous-voting-name strong';
+    const answers=adapter.responseCount(poll),alias=await evaluate(`document.querySelector(${JSON.stringify(aliasSelector)}).textContent`);
     await enabled('.recovery-open');await click('.recovery-open');await ready('.recovery-dialog[open]');await click('.recovery-generate');await ready('.recovery-generated-code');
     const code=await evaluate("document.querySelector('.recovery-generated-code').value");assert.match(code,/^[A-F0-9]{4}(-[A-F0-9]{4}){15}$/);
     await click('.recovery-dialog .copy-button');assert.equal(await evaluate('copied[0]'),code);
@@ -39,7 +40,7 @@ for(const adapter of registeredToolAdapters()){
     await textClick('.recovery-dialog .action-feedback button','Check again');await ready('.recovery-generated-code');
     const nextCode=await evaluate("document.querySelector('.recovery-generated-code').value");assert.notEqual(nextCode,code);
     assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),'Owner');
-    assert.equal(await evaluate("document.querySelector('.anonymous-voting-name strong').textContent"),alias);assert.equal(adapter.responseCount(poll),answers);
+    assert.equal(await evaluate(`document.querySelector(${JSON.stringify(aliasSelector)}).textContent`),alias);assert.equal(adapter.responseCount(poll),answers);
     await click('.recovery-done');await textClick('.voter-credentials button','Sign out');await ready('#voter-name');
     await input('#voter-name','Owner');await input('#voter-password','secret');await click('.voter-credentials button[type=submit]');await ready('.login-help [role=alert]');
     await input('#voter-password','new-secret');await click('.voter-credentials button[type=submit]');await ready('.voter-credentials strong');

@@ -3,6 +3,7 @@ import {existsSync} from 'node:fs';
 import {TOOLS} from '../../src/tools.js';
 import {createPlannerBackend} from './planner-backend.mjs';
 import {createBringBackend} from './bring-backend.mjs';
+import {createDrawBackend} from './draw-backend.mjs';
 
 const ballot={
   responseSelector:'.voter-ballot .segmented-control--status button',
@@ -30,6 +31,11 @@ export const toolAdapters=[
     responseCount:poll=>Object.values(poll.claims).reduce((sum,claims)=>sum+Object.values(claims).reduce((a,b)=>a+b,0),0),
     close:({click})=>click('button[value=close]'),
     regressions:['bring-browser','bring-save-feedback-browser']},
+  {id:'draw',backend:createDrawBackend,contentKey:'votes',sqlSuite:'supabase/tests/draw.sql',anonymous:false,contractSuite:'draw-browser',
+    prepareResponse:async({input,ready})=>{await ready('#draw-wishlist');await input('#draw-wishlist','A private gift wish');},
+    createContent:async()=>{},responseSelector:'.draw-profile-form button[type=submit]',responseCount:poll=>poll.hasWishes,
+    close:async({click})=>{await click('button[value=close]');await click('.confirmation-dialog[open] .btn-danger,.confirmation-dialog[open] .btn-primary');},
+    regressions:['draw-browser']},
 ];
 export function registeredToolAdapters(){
   assert.deepEqual(toolAdapters.map(adapter=>adapter.id).sort(),TOOLS.map(tool=>tool.id).sort(),

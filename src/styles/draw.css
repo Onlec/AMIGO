@@ -1,0 +1,26 @@
+.planner-page .draw-settings { display: grid; gap: 16px 24px; min-width: 0; margin-bottom: 16px; }
+.planner-page .draw-settings .planner-field { max-width: none; min-width: 0; }
+.planner-page .draw-profile-form { display: grid; gap: 16px; }
+.planner-page .draw-personal { max-width: 640px; }
+.planner-page .draw-profile-form .planner-field { max-width: none; }
+.planner-page .draw-roster, .planner-page .draw-exclusions { list-style: none; padding: 0; margin: 0; }
+.planner-page .draw-roster > li, .planner-page .draw-exclusions > li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 12px; border-bottom: 1px solid var(--border); }
+.planner-page .draw-roster strong, .planner-page .draw-exclusions > li > span { min-width: 0; overflow-wrap: anywhere; }
+.planner-page .draw-roster .description { flex-shrink: 0; margin: 0; font-size: 12px; }
+.planner-page .draw-reveal, .planner-page .draw-management { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+.planner-page .draw-recipient { border: 1px solid var(--ink); padding: 16px; margin-top: 16px; overflow-wrap: anywhere; }
+.planner-page .draw-recipient h2 { margin: 8px 0; font-size: 24px; }
+.planner-page .draw-recipient p { white-space: pre-wrap; margin: 0; }
+.planner-page .draw-exclusion-fields, .planner-page .draw-add-person { display: grid; gap: 12px; align-items: end; margin-bottom: 16px; }
+.planner-page .draw-exclusion-fields :is(label,select), .planner-page .draw-add-person :is(label,input) { width: 100%; max-width: none; min-width: 0; }
+.planner-page .draw-exclusions { margin-bottom: 16px; }
+.planner-page .draw-participant-manager small { display: block; font-size: 12px; }
+.planner-page .draw-participant-manager .edit-actions { flex-wrap: wrap; margin: 0; }
+.planner-page .draw-participant-manager .organizer-participant { flex-wrap: wrap; }
+.planner-page .draw-roster-fields .item-list-row { grid-template-columns: 24px minmax(0,1fr) 36px; }
+@media(min-width:720px){
+ .planner-page .draw-settings { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .planner-page .draw-settings > :first-child { grid-column: 1/-1; }
+ .planner-page .draw-add-person { grid-template-columns: minmax(0,1fr) 128px; }
+ .planner-page .draw-exclusion-fields { grid-template-columns: repeat(2,minmax(0,1fr)) 128px; }
+}

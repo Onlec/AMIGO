@@ -18,7 +18,7 @@ import useAccessExplanation from './useAccessExplanation.jsx';
 import {TEXT_LIMITS,textLimitError} from '../utils/textLimits.js';
 
 const normalize=name=>name.trim().toLowerCase();
-export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false, organizerName='', anonymous=false, anonymityRevision=0, votingRevision=0 }) {
+export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false, organizerName='', anonymous=false, anonymityRevision=0, votingRevision=0,nameOptions=null,ballotKey=null }) {
   const access=useAccessExplanation();
   const [name,setName]=useState(session?.name||'');
   const [password,setPassword]=useState('');
@@ -70,7 +70,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     if(!access.allowSubmit(event.currentTarget))return;
     setPreparing(true);
     try{
-      const salt=anonymous?await participantSalt(pollId,tool,name.trim()):id||crypto.randomUUID();
+      const salt=anonymous||tool==='draw'?await participantSalt(pollId,tool,name.trim()):id||crypto.randomUUID();
       const credentials=await voterSession(pollId,salt,password);
       const organizerProof=await hashPassword(pollId,password);
       await action.run(pollId,'signIn',{...credentials,name:name.trim(),organizerProof},result=>{
@@ -99,8 +99,8 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
         <fieldset className="voter-credentials" disabled={locked}>
           <div className={'access-row'+(!signedIn?' access-row--login':'')}><div className="access-fields">
             {signedIn?<p>{signInName?<>{t('login.signedIn')} <strong>{signInName}</strong></>:t('login.signedInWithoutName')}{session.organizer?t('login.organizerSuffix'):''}.</p>:<>
-              <label htmlFor="voter-name"><FieldCaption className="access-field-caption" label={t('common.name')} labelId="voter-name-label" error={nameError?translateMessage(nameError):null} errorId="voter-name-error">{!anonymous&&<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/>}</FieldCaption><input id="voter-name" autoComplete="username" value={name} maxLength={anonymous?undefined:nameInputLimit}
-                aria-labelledby="voter-name-label" aria-invalid={Boolean(nameError)||undefined} aria-describedby={nameError?'voter-name-error':undefined} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} /></label>
+              <label htmlFor="voter-name"><FieldCaption className="access-field-caption" label={t('common.name')} labelId="voter-name-label" error={nameError?translateMessage(nameError):null} errorId="voter-name-error">{!anonymous&&!nameOptions&&<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/>}</FieldCaption>{nameOptions?<select id="voter-name" value={name} aria-labelledby="voter-name-label" aria-invalid={Boolean(nameError)||undefined} aria-describedby={nameError?'voter-name-error':undefined} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}}><option value="">{t('draw.chooseName')}</option>{nameOptions.map(value=><option key={value} value={value}>{value}</option>)}</select>:<input id="voter-name" autoComplete="username" value={name} maxLength={anonymous?undefined:nameInputLimit}
+                aria-labelledby="voter-name-label" aria-invalid={Boolean(nameError)||undefined} aria-describedby={nameError?'voter-name-error':undefined} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} />}</label>
               <label htmlFor="voter-password"><FieldCaption className="access-field-caption" label={t('common.password')} labelId="voter-password-label" error={passwordError?translateMessage(passwordError):null} errorId="voter-password-error"/><input id="voter-password" type="password" autoComplete="current-password" value={password}
                 aria-labelledby="voter-password-label" aria-invalid={Boolean(passwordError)||undefined} aria-describedby={'voter-password-help'+(passwordError?' voter-password-error':'')} onChange={e=>{setPassword(e.target.value);setError('');action.clearError();}} /></label>
             </>}
@@ -119,6 +119,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
         </div>
       </div>}
       {signedIn&&anonymous&&person?.name&&<p className="field-help anonymous-voting-name">{t('anonymous.votingAs')} <strong>{person.name}</strong>.</p>}
+      {signedIn&&tool==='draw'&&person?.name&&person.name!==signInName&&<p className="field-help">{t('draw.displayAs')} <strong>{person.name}</strong>.</p>}
       <RecoveryAccess pollId={pollId} tool={tool} session={signedIn?session:null} name={signedIn?signInName||'':name} disabled={saving||locked}
         onRecovered={next=>{onSelect(next);setName(next.name||'');setPassword('');setError('');setSaveAttempt(null);}}/>
       {signedIn&&<PersonalDataDownload pollId={pollId} tool={tool} session={session} disabled={saving||locked}/>}
@@ -126,7 +127,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     <div ref={availability} className="voter-availability" data-open={availabilityOpen}>
       <CollapsibleSegment title={t(sectionKey||(tool==='planner'?'vote.section':'group.voteSection'))} open={availabilityOpen}>
         <div className="voter-ballot" role="region" aria-label={t(ballotLabelKey||(tool==='planner'?'vote.availability':'group.preferences'))} tabIndex={-1} aria-busy={saving||connection==='checking'||undefined}>
-          <Ballot key={(session?.voter||'guest')+':'+saveScope} dates={dates} myVotes={myVotes} onVote={castVote}
+          <Ballot key={ballotKey??(session?.voter||'guest')+':'+saveScope} dates={dates} myVotes={myVotes} onVote={castVote}
             saveStatus={{saving,phase:attempt?.phase||'idle',connection,hasAnswers:Object.keys(myVotes).some(id=>dates[id]),error:attempt?error:null,...ballotSaveStatus}}
             {...otherBallotProps} disabled={readOnly||connection!=='ready'||saving||ballotProps.disabled} />
         </div>

@@ -36,3 +36,11 @@ test('export schema rejects incompatible records and keeps quantities as numbers
   const input=record('bring');input.responses[0].quantityReserved={proof:'SECRET'};
   assert.equal(buildPersonalDataExport([input]).events[0].responses[0].quantityReserved,null);
 });
+
+test('gift-exchange exports whitelist own wishes and never carry a pairing',()=>{
+  const input=record('draw');input.responses=[{optionId:'self',wishlist:'A book',recipient:'OTHER PERSON',giver:'SECRET'}];
+  input.event.createdContent.settings={mode:'roster',budget:25,giftDate:'2026-12-25',pairs:'SECRET'};
+  const result=buildPersonalDataExport([input]);
+  assert.deepEqual(result.events[0].responses,[{optionId:'self',wishlist:'A book'}]);
+  assert.equal(JSON.stringify(result).includes('recipient'),false);assert.equal(JSON.stringify(result).includes('SECRET'),false);
+});

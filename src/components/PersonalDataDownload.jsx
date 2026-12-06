@@ -36,7 +36,7 @@ export default function PersonalDataDownload({pollId,tool,session,disabled=false
   return createPortal(<div className="personal-data-download">
     <button ref={trigger} type="button" className="footer-data-button" disabled={disabled||busy} onClick={open} aria-haspopup="dialog">{t('dataExport.footerLink')}</button>
     <dialog ref={dialog} className="personal-data-dialog" aria-labelledby={heading} aria-describedby={description} onCancel={cancel} onClose={restoreFocus}>
-      <h2 id={heading}>{t(tool==='planner'?'dataExport.plannerTitle':tool==='group-vote'?'dataExport.voteTitle':'dataExport.bringTitle')}</h2>
+      <h2 id={heading}>{t(tool==='draw'?'draw.exportTitle':tool==='planner'?'dataExport.plannerTitle':tool==='group-vote'?'dataExport.voteTitle':'dataExport.bringTitle')}</h2>
       <p id={description}>{t('dataExport.description')}</p>
       {downloaded&&<p className="field-help" role="status">{t('dataExport.downloaded')}</p>}
       {error&&<p className="error" role="alert">{translateMessage(error)}</p>}

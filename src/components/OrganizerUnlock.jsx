@@ -2,7 +2,7 @@ import { t } from '../i18n/index.js';
 import React, { forwardRef } from 'react';
 import CollapsibleSegment from './CollapsibleSegment.jsx';
 
-const OrganizerUnlock = forwardRef(function OrganizerUnlock({ onEdit, onChooseFinal, onReopen, secondaryAction, disabled=false, finalDateChosen = false, authorized = false, active = true, editing = false, children, tool='planner' }, ref) {
+const OrganizerUnlock = forwardRef(function OrganizerUnlock({ onEdit, onChooseFinal, onReopen, secondaryAction, disabled=false, finalDateChosen = false, authorized = false, active = true, editing = false, children, overview,tool='planner' }, ref) {
   return (
     <div className="form unlock-form">
       <CollapsibleSegment ref={ref} title={t('organizer.section')} open={active && authorized}>
@@ -16,6 +16,7 @@ const OrganizerUnlock = forwardRef(function OrganizerUnlock({ onEdit, onChooseFi
             <p className="description">{t(tool==='planner'?'organizer.reopenExplanation':'group.reopenExplanation')}</p>
             <button type="button" value="reopen" className="btn-secondary" disabled={!authorized||disabled} onClick={onReopen}>{t('organizer.reopen')}</button>
           </div>}
+          {overview}
         </>}
       </CollapsibleSegment>
     </div>

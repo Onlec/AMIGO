@@ -30,6 +30,7 @@ const serverKeys = new Map([
 ]);
 
 export function errorMessage(error) {
+  if(error?.message?.startsWith('draw.'))return message(error.message);
   if(['recovery.invalid','recovery.differentPassword'].includes(error?.message))return message(error.message);
   if(error?.message==='planner.allRequired')return message(error.message);
   if(['dataExport.onlineRequired','dataExport.signInRequired','dataExport.missing','dataExport.failed'].includes(error?.message))return message(error.message);

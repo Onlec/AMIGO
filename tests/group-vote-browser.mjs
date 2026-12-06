@@ -120,8 +120,8 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
     await until(()=>evaluate(`document.querySelector('[data-tool-index="${i}"]').getAttribute('aria-pressed')==='true'`));
     assert.equal(await evaluate("document.querySelectorAll('[data-tool-index][aria-pressed=true]').length"),1);
     assert.equal(await evaluate("document.querySelector('#selected-tool-name').textContent"),await evaluate(`document.querySelector('[data-tool-index="${i}"] .home-tool-option__name').textContent`));
-    assert.equal(await evaluate("document.querySelector('#open').disabled"),i!==4);
-    assert.equal(await evaluate("document.querySelector('.home-chosen').hasAttribute('href')"),i===4,'Selected preview only links to available tools');
+    assert.equal(await evaluate("document.querySelector('#open').disabled"),![2,4].includes(i));
+    assert.equal(await evaluate("document.querySelector('.home-chosen').hasAttribute('href')"),[2,4].includes(i),'Selected preview only links to available tools');
     assert.equal(await evaluate("document.querySelector('#rn').textContent"),`${String(i+1).padStart(2,'0')} / 15`);
     assert.equal(await evaluate("document.querySelector('.home-directory__body').scrollTop"),manualListScroll,'selection preserves the manual scroll position');
     assert.equal(await evaluate("document.querySelector('#open').hidden"),false,'planned tool reserves the same space with an inactive start button');

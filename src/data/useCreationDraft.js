@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 export function hasDraftContent(value){
   return Boolean(value&&(value.title?.trim()||value.description?.trim()||value.organizerName?.trim()
     ||Object.keys(value.selectedDates||{}).length||value.options?.length||value.items?.length
+    ||value.names?.length||value.budget||value.giftDate||value.mode==='roster'
     ||value.anonymous||value.requireAll||(value.votingMode&&value.votingMode!=='standard')||value.timesEnabled||value.defaultTime||value.participating===false));
 }
 export default function useCreationDraft({empty,read,save,clear}){
