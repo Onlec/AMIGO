@@ -2,7 +2,7 @@
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {registeredToolAdapters} from './fixtures/tool-adapters.mjs';
-const suites=['tool-contract-browser',...new Set(registeredToolAdapters().flatMap(adapter=>adapter.regressions)),
+const suites=['access-explanation-browser','tool-contract-browser',...new Set(registeredToolAdapters().flatMap(adapter=>adapter.regressions)),
   'anonymous-browser','inline-validation-browser','tool-style-consistency-browser','draft-recovery-browser','segment-resize-browser'];
 for(const name of suites){
   const result=spawnSync(process.execPath,['tests/'+name+'.mjs'],{cwd:fileURLToPath(new URL('../',import.meta.url)),env:process.env,stdio:'inherit',windowsHide:true});

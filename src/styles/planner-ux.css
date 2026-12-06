@@ -35,6 +35,8 @@
 .planner-page .confirmation-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 .planner-page .confirmation-dialog .edit-actions { gap: 12px; }
 .planner-page .confirmation-dialog .edit-actions button { flex: 1; width: auto; min-width: 0; }
+.planner-page .access-explanation .participation-choice { margin-block: 0 16px; }
+.planner-page .recovery-dialog .access-explanation-open { margin-bottom: 16px; }
 .planner-page .recovery-access { margin-top: 12px; font-size: 12px; }
 .planner-page .recovery-access .text-button { font-size: inherit; }
 .planner-page .recovery-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }

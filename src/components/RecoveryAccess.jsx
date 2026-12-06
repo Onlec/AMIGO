@@ -7,8 +7,10 @@ import Button from './Button.jsx';
 import PlannerField from './PlannerField.jsx';
 import CopyButton from './CopyButton.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
+import useAccessExplanation from './useAccessExplanation.jsx';
 
 export default function RecoveryAccess({pollId,tool,session,name='',onRecovered,disabled=false}){
+  const access=useAccessExplanation();
   const [open,setOpen]=useState(false),[loginName,setLoginName]=useState(name),[code,setCode]=useState(''),[password,setPassword]=useState(''),[repeat,setRepeat]=useState('');
   const [savedCode,setSavedCode]=useState(''),[notice,setNotice]=useState(''),[preparing,setPreparing]=useState(false);
   const dialog=useRef(null),trigger=useRef(null),heading=useId(),description=useId();
@@ -44,12 +46,14 @@ export default function RecoveryAccess({pollId,tool,session,name='',onRecovered,
     link.href=url;link.download='amigo-recovery-'+tool+'-'+pollId+'.txt';link.hidden=true;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   return <div className="recovery-access">
+    {access.dialog}
     <button ref={trigger} type="button" className="text-button recovery-open" disabled={disabled||Boolean(session&&!name)} aria-haspopup="dialog"
       onClick={()=>{setLoginName(name);setOpen(true);}}>{t(session?'recovery.manage':'recovery.forgot')}</button>
     <dialog ref={dialog} className="draft-confirm recovery-dialog" aria-labelledby={heading} aria-describedby={description} aria-busy={busy||undefined}
       onCancel={event=>{event.preventDefault();close();}}>
       <h2 id={heading}>{t(savedCode?'recovery.saveTitle':session?'recovery.manage':'recovery.title')}</h2>
       <p id={description}>{t(savedCode?'recovery.saveHelp':session?'recovery.sessionHelp':'recovery.help')}</p>
+      <button type="button" className="text-button access-explanation-open" disabled={busy} onClick={event=>access.show(event.currentTarget)}>{t('accessExplanation.reopen')}</button>
       {savedCode?<>
         <label className="planner-field"><span>{t('recovery.code')}</span><input className="recovery-generated-code" autoComplete="off" spellCheck={false} readOnly value={savedCode} onFocus={event=>event.target.select()}/></label>
         <div className="edit-actions"><CopyButton text={savedCode}/><Button variant="secondary" className="recovery-download" onClick={download}>{t('recovery.download')}</Button></div>

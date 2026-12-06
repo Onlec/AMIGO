@@ -14,7 +14,8 @@ for(const tool of ['planner','group-vote','bring']){
     const input=(selector,value)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     const login=async(name,password)=>{await input('#voter-name',name);await input('#voter-password',password);await click('.voter-credentials button[type=submit]');};
     const vote=async()=>{
-      await until(()=>evaluate(tool==='bring'?"document.querySelector('.bring-claim-actions button[type=submit]')?.disabled===false":"document.querySelector('.voter-ballot .segmented-control--status button')?.disabled===false"));
+      const selector=tool==='bring'?'.bring-claim-actions button[type=submit]':'.voter-ballot .segmented-control--status button';
+      await until(()=>evaluate(`document.querySelector('.voter-availability')?.dataset.open==='true'&&Boolean(document.querySelector(${JSON.stringify(selector)}))&&!document.querySelector(${JSON.stringify(selector)}).matches(':disabled')`));
       await click(tool==='bring'?'.bring-claim-actions button[type=submit]':'.voter-ballot .segmented-control--status button');
       await until(()=>tool==='bring'?Object.values(backend.state.polls.get(id).claims).some(values=>Object.keys(values).length):Object.values(backend.state.polls.get(id).votes).some(person=>person.votesJson!=='{}'));
       await until(()=>evaluate(tool==='bring'?"document.querySelector('.bring-mine')!==null":"document.querySelector('.voter-ballot [aria-checked=true]')!==null"));
@@ -110,6 +111,7 @@ for(const tool of ['planner','group-vote','bring']){
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p:id,operation:crypto.randomUUID(),kind:'edit',body})});
     assert.equal(response.status,200);backend.state.roles.set(id,false);
     await command('Page.reload');await until(()=>evaluate("document.querySelector('.voter-credentials strong')?.textContent==='Real Guest'"));
+    await until(()=>evaluate("document.querySelector('.anonymous-voting-name')===null&&document.querySelector('.voter-availability')?.dataset.open==='true'"));
     await vote();
     assert.deepEqual(errors,[]);
     console.log('PASS: '+tool+' anonymous creation/drafts, stable aliases, private login, voting, reset confirmation, retained options and responsive layouts.');

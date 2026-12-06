@@ -33,9 +33,9 @@ await withBrowser(async({command,evaluate,origin,errors})=>{
       await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
       await evaluate(`(()=>{const select=document.querySelector('.language-select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
       await click('.clear-draft');
-      assert.equal(await evaluate("document.querySelector('dialog').open"),true);
+      assert.equal(await evaluate("document.querySelector('.draft-reset-cancel').closest('dialog').open"),true);
       assert.equal(await evaluate("document.activeElement.classList.contains('draft-reset-cancel')"),true,'confirmation starts on the safe Cancel action');
-      assert.equal(await evaluate("(()=>{const box=document.querySelector('dialog').getBoundingClientRect();return box.left>=0&&box.right<=innerWidth&&document.documentElement.scrollWidth<=innerWidth;})()"),true,'confirmation fits the screen');
+      assert.equal(await evaluate("(()=>{const box=document.querySelector('.draft-reset-cancel').closest('dialog').getBoundingClientRect();return box.left>=0&&box.right<=innerWidth&&document.documentElement.scrollWidth<=innerWidth;})()"),true,'confirmation fits the screen');
       await click('.draft-reset-cancel');
       assert.equal(await evaluate(`localStorage.getItem('${key}')`),original,'cancel keeps the complete draft');
     }

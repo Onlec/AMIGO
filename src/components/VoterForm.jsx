@@ -14,10 +14,12 @@ import CharacterCount from './CharacterCount.jsx';
 import FieldCaption from './FieldCaption.jsx';
 import PersonalDataDownload from './PersonalDataDownload.jsx';
 import RecoveryAccess from './RecoveryAccess.jsx';
+import useAccessExplanation from './useAccessExplanation.jsx';
 import {TEXT_LIMITS,textLimitError} from '../utils/textLimits.js';
 
 const normalize=name=>name.trim().toLowerCase();
 export default function VoterForm({ pollId, dates, participants, session, onSelect, active=true, votingOpen=true, readOnly=false, tool='planner', Ballot=VoteCalendar, ballotProps={}, sectionKey, ballotLabelKey, externallyBusy=false, organizerName='', anonymous=false, anonymityRevision=0, votingRevision=0 }) {
+  const access=useAccessExplanation();
   const [name,setName]=useState(session?.name||'');
   const [password,setPassword]=useState('');
   const [preparing,setPreparing]=useState(false);
@@ -65,6 +67,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     // It enforces new-name limits while allowing existing longer login names.
     if(!anonymous&&!existingName&&textLimitError(name,'name')){setError(message('limits.name'));document.getElementById('voter-name')?.focus();return;}
     if(!password){setError(message('validation.passwordRequired'));document.getElementById('voter-password')?.focus();return;}
+    if(!access.allowSubmit(event.currentTarget))return;
     setPreparing(true);
     try{
       const salt=anonymous?await participantSalt(pollId,tool,name.trim()):id||crypto.randomUUID();
@@ -90,6 +93,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     finally{votePending.current=false;setSaving(false);}
   }
   return <div className="form">
+    {access.dialog}
     <CollapsibleSegment ref={segment} title={t('login.section')} open={active}>
       <form onSubmit={signIn} noValidate aria-busy={locked||undefined}>
         <fieldset className="voter-credentials" disabled={locked}>

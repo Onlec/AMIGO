@@ -16,9 +16,11 @@ import CreationActions from './CreationActions.jsx';
 import ChoiceModeField from './ChoiceModeField.jsx';
 import ResizableSegment from './ResizableSegment.jsx';
 import CreationForm from './CreationForm.jsx';
+import useAccessExplanation from './useAccessExplanation.jsx';
 
 const empty = () => ({ title:'', description:'', organizerName:'',anonymous:false, participating:true, votingMode:'standard',requireAll:false,selectedDates:{}, timesEnabled:false, defaultTime:'' });
 export default function CreatePollPage({ onCreated }) {
+  const access=useAccessExplanation();
   const draft=useCreationDraft({empty,read:readDraft,save:saveDraft,clear:clearDraft});
   const {form,setForm}=draft;
   const [password, setPassword] = useState('');
@@ -59,6 +61,7 @@ export default function CreatePollPage({ onCreated }) {
       document.getElementById({title:'create-title',description:'create-description',organizerName:'create-name',password:'create-password',selectedDates:'create-dates'}[Object.keys(invalid)[0]])?.focus();
       return;
     }
+    if(!access.allowSubmit(event.currentTarget))return;
     setPreparing(true);
     try {
       const id=crypto.randomUUID();
@@ -86,6 +89,7 @@ export default function CreatePollPage({ onCreated }) {
     if(!resizeSegment.current.transitionContent(commit,()=>document.getElementById('create-title'),done))setResetting(false);
   }
   return <div className="page planner-page">
+    {access.dialog}
     <div className="lab eyebrow">{t('create.eyebrow')}</div><h1>{t('create.heading')}</h1>
     {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<CreationForm onSubmit={submit} className="form create-planner-form" noValidate aria-busy={locked || undefined}>
       <CreationIdentityFields form={form} password={password} errors={errors} disabled={locked} onChange={change} onPasswordChange={setPassword} onError={(field,error)=>setErrors(current=>({...current,[field]:error}))}/>

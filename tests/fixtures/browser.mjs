@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 export const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export async function until(check){for(let i=0;i<120;i++){if(await check())return;await pause(100);}throw Error('Timed out waiting for browser state');}
-export async function withBrowser(work){
+export async function withBrowser(work,{showAccessExplanation=false}={}){
   const profile=await mkdtemp(join(tmpdir(),'amigo-guided-'));
   const server=await createServer({server:{host:'127.0.0.1',port:0},clearScreen:false});await server.listen();
   const browser=spawn(process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',[
@@ -25,6 +25,9 @@ export async function withBrowser(work){
     const errors=[];
     socket.addEventListener('message',({data})=>{const response=JSON.parse(data);if(response.method==='Runtime.exceptionThrown')errors.push(response.params.exceptionDetails.exception?.description||response.params.exceptionDetails.text);});
     await command('Page.enable');await command('Runtime.enable');await command('Emulation.setFocusEmulationEnabled',{enabled:true});
+    // Most regression suites represent an experienced browser profile. A separate
+    // first-use suite exercises the real explanation without this preference.
+    if(!showAccessExplanation)await command('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('amigo-access-explanation-v1','hidden');"});
     const screenshot=async name=>{if(!process.argv.includes('--screenshots'))return;await mkdir('docs/guided-planner',{recursive:true});await evaluate("scrollTo({top:0,behavior:'instant'})");const size=await command('Page.getLayoutMetrics');const capture=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size.cssContentSize.width,height:size.cssContentSize.height,scale:1}});await writeFile('docs/guided-planner/'+name+'.png',Buffer.from(capture.data,'base64'));};
     await work({command,evaluate,origin:server.resolvedUrls.local[0],errors,screenshot});
   }finally{try{if(closeBrowser)await Promise.race([closeBrowser(),pause(1500)]);}catch{}socket?.close();if(browser.exitCode===null)browser.kill();await server.close();await pause(500);await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});}

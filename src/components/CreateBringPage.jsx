@@ -16,9 +16,11 @@ import CreationIdentityFields from './CreationIdentityFields.jsx';
 import CreationActions from './CreationActions.jsx';
 import ResizableSegment from './ResizableSegment.jsx';
 import CreationForm from './CreationForm.jsx';
+import useAccessExplanation from './useAccessExplanation.jsx';
 
 const empty=()=>({title:'',description:'',organizerName:'',anonymous:false,items:[]});
 export default function CreateBringPage({onCreated}){
+  const access=useAccessExplanation();
   const draft=useCreationDraft({empty,read:readBringDraft,save:saveBringDraft,clear:clearBringDraft});
   const {form,setForm}=draft;
   const [password,setPassword]=useState(''),[errors,setErrors]=useState({}),[preparing,setPreparing]=useState(false);
@@ -46,6 +48,7 @@ export default function CreateBringPage({onCreated}){
       const target=first==='items'?document.querySelector('#bring-items input'):document.getElementById({title:'create-title',description:'create-description',organizerName:'create-name',password:'create-password'}[first]);
       target?.focus();return;
     }
+    if(!access.allowSubmit(event.currentTarget))return;
     setPreparing(true);
     try{
       const id=crypto.randomUUID(),proof=await hashPassword(id,password),credentials=await voterSession(id,crypto.randomUUID(),password);
@@ -54,6 +57,7 @@ export default function CreateBringPage({onCreated}){
     }finally{setPreparing(false);}
   }
   return <main className="page planner-page choice-page bring-page">
+    {access.dialog}
     <div className="lab eyebrow">{t('bring.eyebrow')}</div><h1>{t('bring.createTitle')}</h1>
     {draft.pending?<DraftRecovery draft={draft.pending} onResume={draft.resume} onReset={resetDraft} action={action}/>:<CreationForm className="form create-planner-form" onSubmit={submit} noValidate aria-busy={locked||undefined}>
       <CreationIdentityFields tool="bring" form={form} password={password} errors={errors} disabled={locked} onChange={change} onPasswordChange={setPassword} onError={(field,error)=>setErrors(current=>({...current,[field]:error}))}/>
