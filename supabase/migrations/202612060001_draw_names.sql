@@ -132,7 +132,7 @@ begin
   end if;
   insert into amigo.draw_members values(p,auth.uid(),true);
   identity:=jsonb_build_object('voter',event.organizer_voter,'proof',body->>'voterProof','organizer',true);
-  update amigo.draw_totals set created=created+1;changed:=true;
+  update amigo.draw_totals set created=created+1 where singleton;changed:=true;
  else
   select * into event from amigo.draw_events where id=p for update;if not found then raise exception 'draw.missing';end if;
   select organizer into owner from amigo.draw_members where poll_id=p and actor=auth.uid();
@@ -231,11 +231,11 @@ begin
      end loop;
      for row in select key,value from jsonb_each_text(matching) loop insert into amigo.draw_pairs values(p,row.value::uuid,row.key::uuid);end loop;
      update amigo.draw_events set phase='drawn',draw_revision=draw_revision+1 where id=p;
-     update amigo.draw_totals set completed=completed+1,paired=paired+(select count(*) from jsonb_each(matching));changed:=true;
+     update amigo.draw_totals set completed=completed+1,paired=paired+(select count(*) from jsonb_each(matching)) where singleton;changed:=true;
     when 'reset' then
      if event.phase<>'drawn' or (body->>'confirm')::boolean is distinct from true then raise exception 'draw.resetRequired';end if;
      delete from amigo.draw_pairs where poll_id=p;update amigo.draw_events set phase='open',draw_revision=draw_revision+1 where id=p;
-     update amigo.draw_totals set resets=resets+1;changed:=true;
+     update amigo.draw_totals set resets=resets+1 where singleton;changed:=true;
     else raise exception 'draw.invalid';end case;
   end if;
  end if;

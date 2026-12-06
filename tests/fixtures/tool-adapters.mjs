@@ -35,7 +35,7 @@ export const toolAdapters=[
     prepareResponse:async({input,ready})=>{await ready('#draw-wishlist');await input('#draw-wishlist','A private gift wish');},
     createContent:async()=>{},responseSelector:'.draw-profile-form button[type=submit]',responseCount:poll=>poll.hasWishes,
     close:async({click})=>{await click('button[value=close]');await click('.confirmation-dialog[open] .btn-danger,.confirmation-dialog[open] .btn-primary');},
-    regressions:['draw-browser']},
+    regressions:['draw-browser','draw-creation-feedback-browser']},
 ];
 export function registeredToolAdapters(){
   assert.deepEqual(toolAdapters.map(adapter=>adapter.id).sort(),TOOLS.map(tool=>tool.id).sort(),

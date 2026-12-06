@@ -43,7 +43,16 @@ try {
     $$;
   `);
   const names = (await readdir('supabase/migrations')).filter(name => name.endsWith('.sql')).sort();
+  let drawDefinition;
   for (const name of names) {
+    if(name==='202612060002_draw_safe_updates.sql'){
+      // Recreate the deployed function with all three unsafe counter updates,
+      // then test the forward repair rather than only its fresh-install no-op.
+      drawDefinition=(await database.query("select pg_get_functiondef('public.amigo_draw_action(uuid,uuid,text,jsonb)'::regprocedure) as definition")).rows[0].definition;
+      const oldDefinition=drawDefinition.replaceAll(' where singleton;',';');
+      assert.equal((drawDefinition.match(/ where singleton;/g)||[]).length,3);
+      await database.exec(oldDefinition);
+    }
     if (name === '202611260002_statistics.sql') {
       // Existing data must be counted once when statistics are introduced.
       await database.exec(`
@@ -69,6 +78,14 @@ try {
       .replace('create extension if not exists pg_cron with schema pg_catalog;', '-- Scheduling stub replaces the pg_cron extension.');
     try { await database.exec(sql); }
     catch (error) { throw new Error('Migration failed: ' + name, { cause: error }); }
+    if(name==='202612060002_draw_safe_updates.sql'){
+      const repaired=async()=>(await database.query("select pg_get_functiondef('public.amigo_draw_action(uuid,uuid,text,jsonb)'::regprocedure) as definition")).rows[0].definition;
+      assert.equal(await repaired(),drawDefinition,'the upgrade repairs creation, drawing and reset counters without changing the rest of the function');
+      await database.exec(sql);
+      assert.equal(await repaired(),drawDefinition,'the forward repair is safe to rerun');
+      assert.equal((await database.query("select has_function_privilege('authenticated','public.amigo_draw_action(uuid,uuid,text,jsonb)','execute') and not has_function_privilege('anon','public.amigo_draw_action(uuid,uuid,text,jsonb)','execute') as correct")).rows[0].correct,true);
+      console.log('PASS: existing gift-exchange functions upgrade to safe counter updates, preserve permissions and tolerate repeated repair.');
+    }
     if (name === '202611260002_statistics.sql') {
       const baseline = (await database.query('select public.amigo_statistics() as data')).rows[0].data;
       assert.deepEqual({ ...baseline, startedAt: null }, { startedAt: null, planners: 1, registrations: 2,

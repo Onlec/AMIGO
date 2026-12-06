@@ -5,7 +5,9 @@ import { setVotingStatus } from './onlineVoting.js';
 import { toolFor } from '../tools.js';
 
 const failure = key => Object.assign(new Error(key), { localizationKey: key });
-const business = error => ['P0001','23503','23505','23514','23502','22007','22P02'].includes(error.code);
+// These are explicit database rejections: the transaction was rolled back.
+// A cardinality error must not leave the form waiting for a lost-response receipt.
+const business = error => ['P0001','21000','23503','23505','23514','23502','22007','22P02'].includes(error.code);
 
 // Access revocation is the sole deferred operation: it cannot replay content changes.
 export async function flushLogout(id, tool = 'planner') {
