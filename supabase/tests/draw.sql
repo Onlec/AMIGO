@@ -6,6 +6,7 @@ begin
  assert not has_table_privilege('authenticated','amigo.draw_pairs','select');
  assert not has_table_privilege('authenticated','amigo.draw_wishes','select');
  assert not has_function_privilege('anon','public.amigo_draw_personal(uuid,uuid,text)','execute');
+ assert not has_function_privilege('authenticated','amigo.draw_assign(uuid)','execute');
  foreach mode in array array['open','roster'] loop
   p:=gen_random_uuid();owner:=gen_random_uuid();ids:=array[gen_random_uuid(),gen_random_uuid(),gen_random_uuid()];
   perform set_config('request.jwt.claim.sub',actor_a::text,true);before_stats:=public.amigo_statistics();
@@ -15,7 +16,13 @@ begin
   assert public.amigo_draw_action(p,op,'createPoll',body)=result;
   assert (result#>>'{session,organizer}')::boolean;
   if mode='roster' then
-   begin perform public.amigo_draw_action(p,gen_random_uuid(),'close',jsonb_build_object('expectedRevision',2));raise exception using errcode='XX000',message='Unclaimed slots closed';exception when raise_exception then assert sqlerrm='draw.notReady';end;
+   assert result#>>'{poll,phase}'='drawn','Fixed rosters are ready before claims';
+   assert (select count(*)=4 from amigo.draw_pairs where poll_id=p);
+   assert (select count(*)=3 from amigo.draw_people where poll_id=p and verifier is null);
+   -- The remaining shared regression also checks the explicit reset/setup flow.
+   perform public.amigo_draw_action(p,gen_random_uuid(),'reset',jsonb_build_object('expectedRevision',2,'confirm',true));
+   select revision into rev from amigo.draw_events where id=p;
+   begin perform public.amigo_draw_action(p,gen_random_uuid(),'close',jsonb_build_object('expectedRevision',rev));raise exception using errcode='XX000',message='Unclaimed slots closed';exception when raise_exception then assert sqlerrm='draw.notReady';end;
   end if;
   perform set_config('request.jwt.claim.sub',actor_b::text,true);
   for i in 1..3 loop
@@ -89,5 +96,58 @@ begin
   assert not exists(select from amigo.recovery_credentials where poll_id=p);
   assert not exists(select from amigo.draw_receipts where poll_id=p);
  end loop;
+end $$;
+
+-- Fixed rosters are ready before the first guest joins. Exclusions, permissions
+-- and the matching remain stable while reserved identities claim their names.
+do $$
+declare p uuid;ids uuid[];op uuid;body jsonb;result jsonb;original_pairs jsonb;participating boolean;i integer;rev integer;
+ owner_actor uuid:=gen_random_uuid();guest_actor uuid:=gen_random_uuid();before_created bigint;before_completed bigint;
+begin
+ foreach participating in array array[true,false] loop
+  perform set_config('request.jwt.claim.sub',owner_actor::text,true);
+  p:=gen_random_uuid();ids:=array[gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid()];op:=gen_random_uuid();
+  body:=jsonb_build_object('title','Ready-to-claim roster','organizerName','Owner','proof',repeat('a',64),'mode','roster',
+   'names',jsonb_build_array(jsonb_build_object('id',ids[1],'label','Person1'),jsonb_build_object('id',ids[2],'label','Person2'),jsonb_build_object('id',ids[3],'label','Person3')),
+   'exclusions',jsonb_build_array(jsonb_build_array(ids[1],ids[4])));
+  if participating then body:=body||jsonb_build_object('voter',ids[4],'voterProof',repeat('b',64));
+  else body:=body||jsonb_build_object('names',(body->'names')||jsonb_build_array(jsonb_build_object('id',ids[4],'label','Person4')));end if;
+  result:=public.amigo_draw_action(p,op,'createPoll',body);
+  assert result#>>'{poll,phase}'='drawn';
+  assert public.amigo_draw_action(p,op,'createPoll',body)=result,'Creation receipt does not reroll';
+  assert not exists(select from amigo.draw_pairs where poll_id=p and (giver=recipient or (giver=ids[1] and recipient=ids[4]) or (giver=ids[4] and recipient=ids[1])));
+  assert (select count(*)=4 and count(distinct recipient)=4 from amigo.draw_pairs where poll_id=p);
+  select jsonb_agg(jsonb_build_array(giver,recipient) order by giver) into original_pairs from amigo.draw_pairs where poll_id=p;
+  assert not(result->'poll'?'recipient' or result->'poll'?'pairs');
+  perform set_config('request.jwt.claim.sub',guest_actor::text,true);
+  for i in 1..3 loop
+   result:=public.amigo_draw_action(p,gen_random_uuid(),'signIn',jsonb_build_object('name','Person'||i,'voter',ids[i],'proof',repeat('c',64)));
+   assert result#>>'{session,voter}'=ids[i]::text;
+   result:=public.amigo_draw_personal(p,ids[i],repeat('c',64));
+   assert result#>>'{recipient,name}' is not null,'Each guest can view their draw immediately';
+   assert original_pairs=(select jsonb_agg(jsonb_build_array(giver,recipient) order by giver) from amigo.draw_pairs where poll_id=p);
+  end loop;
+  assert exists(select from amigo.draw_people where poll_id=p and id=ids[4] and (participating or verifier is null));
+  begin perform public.amigo_draw_action(p,gen_random_uuid(),'signIn',jsonb_build_object('name','Stranger','voter',gen_random_uuid(),'proof',repeat('d',64)));raise exception using errcode='XX000',message='Stranger joined fixed drawn roster';exception when raise_exception then assert sqlerrm='draw.registrationClosed';end;
+  perform set_config('request.jwt.claim.sub',owner_actor::text,true);
+  select revision into rev from amigo.draw_events where id=p;
+  begin perform public.amigo_draw_action(p,gen_random_uuid(),'exclusion',jsonb_build_object('expectedRevision',rev,'a',ids[1],'b',ids[2],'enabled',true));raise exception using errcode='XX000',message='Changed exclusions after drawing';exception when raise_exception then assert sqlerrm='draw.closeFirst';end;
+  perform public.amigo_draw_action(p,gen_random_uuid(),'reset',jsonb_build_object('expectedRevision',rev,'confirm',true));
+  select revision into rev from amigo.draw_events where id=p;
+  perform public.amigo_draw_action(p,gen_random_uuid(),'exclusion',jsonb_build_object('expectedRevision',rev,'a',ids[2],'b',ids[3],'enabled',true));
+  select revision into rev from amigo.draw_events where id=p;
+  perform public.amigo_draw_action(p,gen_random_uuid(),'draw',jsonb_build_object('expectedRevision',rev,'confirm',true));
+  assert (select phase='drawn' from amigo.draw_events where id=p),'Prepared rosters need no registration-close step';
+ end loop;
+ -- An impossible creation must roll back names, receipts and both counters.
+ p:=gen_random_uuid();op:=gen_random_uuid();
+ select created,completed into before_created,before_completed from amigo.draw_totals where singleton;
+ body:=jsonb_build_object('title','Impossible roster','organizerName','Owner','proof',repeat('a',64),'voter',ids[4],'voterProof',repeat('b',64),'mode','roster',
+  'names',jsonb_build_array(jsonb_build_object('id',ids[1],'label','Person1'),jsonb_build_object('id',ids[2],'label','Person2')),
+  'exclusions',jsonb_build_array(jsonb_build_array(ids[4],ids[1])));
+ begin perform public.amigo_draw_action(p,op,'createPoll',body);raise exception using errcode='XX000',message='Impossible roster created';exception when raise_exception then assert sqlerrm='draw.impossible';end;
+ assert not exists(select from amigo.draw_events where id=p);
+ assert not exists(select from amigo.draw_receipts where operation=op);
+ assert (select created=before_created and completed=before_completed from amigo.draw_totals where singleton);
 end $$;
 rollback;

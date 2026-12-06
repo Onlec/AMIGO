@@ -30,14 +30,14 @@ export default function DrawPersonal({pollId,poll,session,onSave,action,disabled
  }
  return <div className="draw-personal">
   {error&&<div><p className="error" role="alert">{translateMessage(error)}</p><Button variant="secondary" disabled={disabled} onClick={()=>setRetry(value=>value+1)}>{t('action.retry')}</Button></div>}
+  {poll.phase==='drawn'&&<div className="draw-reveal"><div className="edit-actions"><Button variant="secondary" className="draw-reveal-button" disabled={disabled||!personal} onClick={()=>setRevealed(value=>!value)} aria-expanded={revealed}>{t(revealed?'draw.hideRecipient':'draw.revealRecipient')}</Button></div>
+   {revealed&&!disabled&&personal?.drawRevision===poll.drawRevision&&personal.recipient&&<article className="draw-recipient" aria-live="polite"><span className="lab">{t('draw.youGiveTo')}</span><h2>{personal.recipient.name}</h2><p>{personal.recipient.wishlist||t('draw.noWishlist')}</p></article>}
+  </div>}
   {personal&&<form onSubmit={save} className="draw-profile-form" noValidate>
-   <PlannerField id="draw-display-name" label={t('draw.displayName')} value={name} limit={60} disabled={disabled||poll.phase!=='open'} onChange={event=>{if(!edited.current)editingRevision.current=personal.personalRevision;edited.current=true;setName(event.target.value);}}/>
+   <PlannerField id="draw-display-name" label={t('draw.displayName')} value={name} limit={60} disabled={disabled||(poll.phase!=='open'&&poll.mode!=='roster')} onChange={event=>{if(!edited.current)editingRevision.current=personal.personalRevision;edited.current=true;setName(event.target.value);}}/>
    <PlannerField id="draw-wishlist" label={t('draw.wishlist')} help="draw.wishlistHelp" multiline rows={4} limit={1000} value={wish} disabled={disabled} onChange={event=>{if(!edited.current)editingRevision.current=personal.personalRevision;edited.current=true;setWish(event.target.value);}}/>
    <div className="edit-actions"><Button type="submit" disabled={disabled||!dirty||!name.trim()}>{t('common.save')}</Button></div>
   </form>}
-  {poll.phase==='drawn'&&<div className="draw-reveal"><Button variant="secondary" className="draw-reveal-button" disabled={disabled||!personal} onClick={()=>setRevealed(value=>!value)} aria-expanded={revealed}>{t(revealed?'draw.hideRecipient':'draw.revealRecipient')}</Button>
-   {revealed&&!disabled&&personal?.drawRevision===poll.drawRevision&&personal.recipient&&<article className="draw-recipient" aria-live="polite"><span className="lab">{t('draw.youGiveTo')}</span><h2>{personal.recipient.name}</h2><p>{personal.recipient.wishlist||t('draw.noWishlist')}</p></article>}
-  </div>}
   <SaveFeedback state={state} text={t('draw.save.'+state)} measureTexts={['offline','unconfirmed','saving','failed','unsaved','saved','ready'].map(value=>t('draw.save.'+value))}/>
   {ownAction&&<ActionFeedback action={action}/>}
   {edited.current&&personal&&(editingRevision.current!==personal.personalRevision||(ownAction&&action.error))&&dirty&&<Button variant="secondary" disabled={disabled} onClick={()=>{edited.current=false;editingRevision.current=null;setRetry(value=>value+1);}}>{t('draw.reloadPersonal')}</Button>}

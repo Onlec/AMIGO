@@ -17,8 +17,9 @@ import EditDrawPanel from './EditDrawPanel.jsx';
 import ConfirmationDialog from './ConfirmationDialog.jsx';
 import ActionFeedback from './ActionFeedback.jsx';
 import Button from './Button.jsx';
+import DrawExclusions from './DrawExclusions.jsx';
 export default function DrawPage({pollId,share}){
- const [row,setRow]=useState(null),[session,setSession]=useState(()=>readVoterSession(pollId,'draw')),[status,setStatus]=useState(''),[error,setError]=useState(null),[mode,setMode]=useState('view'),[confirmation,setConfirmation]=useState(null),[a,setA]=useState(''),[b,setB]=useState('');
+ const [row,setRow]=useState(null),[session,setSession]=useState(()=>readVoterSession(pollId,'draw')),[status,setStatus]=useState(''),[error,setError]=useState(null),[mode,setMode]=useState('view'),[confirmation,setConfirmation]=useState(null);
  const segment=useRef(null),authorization=useRef(false),poll=useMemo(()=>project(row),[row]);
  const authorized=Boolean(session?.organizer&&poll?.organizer);authorization.current=authorized;
  function changeMode(next){segment.current?.transitionContent(()=>setMode(next==='edit'&&authorization.current?'edit':'view'),next==='edit'?'#edit-title':'button[value=edit]');}
@@ -29,7 +30,6 @@ export default function DrawPage({pollId,share}){
   return()=>{active=false;stop();stopStatus();stopFollow();};
  },[pollId]);
  useEffect(()=>{if(!authorized){setMode('view');setConfirmation(null);}},[authorized]);
- useEffect(()=>{if(a&&!poll?.votes[a])setA('');if(b&&!poll?.votes[b])setB('');},[poll?.votes,a,b]);
  function select(next){rememberVoterSession(pollId,next,'draw');setSession(next);if(!next){setMode('view');setConfirmation(null);revokeOrganizer(pollId,'draw').catch(err=>setError(errorMessage(err)));}}
  function run(kind,body={}){return action.run(pollId,kind,{expectedRevision:poll.revision,...body});}
  if(!poll)return <main className="page planner-page" role="status">{translateMessage(error)||translateMessage(status)||t('poll.loading')}</main>;
@@ -44,10 +44,10 @@ export default function DrawPage({pollId,share}){
    Ballot={DrawPersonal} ballotKey={(session?.voter||'guest')+':'+session?.proof} ballotProps={{pollId,poll,session,onSave:run,action,disabled:action.locked||status?.key!=='sync.synced'||!navigator.onLine}}/>
   <div className="form poll-results"><CollapsibleSegment title={t('results.section')} open={people.length>0}><ul className="draw-roster">{people.map(([id,person])=><li key={id}><strong>{person.name}{id===session?.voter?t('results.you'):''}</strong><span className="description">{t(person.claimed?'draw.claimed':'draw.unclaimed')}</span></li>)}</ul>{status?.key!=='sync.synced'&&<p className="description poll-results__status" role="status">{translateMessage(status)}</p>}{error&&<p className="error" role="alert">{translateMessage(error)}</p>}</CollapsibleSegment></div>
   <OrganizerUnlock ref={segment} tool="draw" authorized={authorized} editing={editing} disabled={action.locked} onEdit={()=>changeMode('edit')} overview={authorized&&<div className="draw-management">
-   {poll.phase==='open'?<><p className="description">{t(ready?'draw.closeHelp':'draw.waitHelp')}</p><div className="edit-actions"><Button value="close" disabled={action.locked||!ready} onClick={()=>setConfirmation({kind:'close',revision:poll.revision})}>{t('draw.close')}</Button></div></>:poll.phase==='closed'?<>
-    <h3>{t('draw.exclusions')}</h3><div className="draw-exclusion-fields"><label className="planner-field"><span className="field-caption">{t('draw.personA')}</span><select id="draw-exclusion-a" value={a} disabled={action.locked} onChange={event=>setA(event.target.value)}><option value="">{t('draw.chooseName')}</option>{people.map(([id,person])=><option key={id} value={id}>{person.name}</option>)}</select></label><label className="planner-field"><span className="field-caption">{t('draw.personB')}</span><select id="draw-exclusion-b" value={b} disabled={action.locked} onChange={event=>setB(event.target.value)}><option value="">{t('draw.chooseName')}</option>{people.filter(([id])=>id!==a).map(([id,person])=><option key={id} value={id}>{person.name}</option>)}</select></label><Button variant="secondary" disabled={action.locked||!a||!b||a===b} onClick={()=>run('exclusion',{a,b,enabled:true})}>{t('draw.exclude')}</Button></div>
-    <ul className="draw-exclusions">{poll.exclusions.map(([left,right])=><li key={left+right}><span>{poll.votes[left]?.name} ↔ {poll.votes[right]?.name}</span><Button variant="secondary" disabled={action.locked} onClick={()=>run('exclusion',{a:left,b:right,enabled:false})}>{t('common.remove')}</Button></li>)}</ul>
-    <div className="edit-actions"><Button value="draw" disabled={action.locked} onClick={()=>setConfirmation({kind:'draw',revision:poll.revision})}>{t('draw.start')}</Button><Button value="reopen" variant="secondary" disabled={action.locked} onClick={()=>run('reopen')}>{t('draw.reopen')}</Button></div>
+   {poll.phase==='open'&&poll.mode==='open'?<><p className="description">{t(ready?'draw.closeHelp':'draw.waitHelp')}</p><div className="edit-actions"><Button value="close" disabled={action.locked||!ready} onClick={()=>setConfirmation({kind:'close',revision:poll.revision})}>{t('draw.close')}</Button></div></>:poll.phase==='closed'||poll.phase==='open'?<>
+    {poll.mode==='roster'&&poll.phase==='open'&&<p className="description">{t('draw.rosterPrepareHelp')}</p>}
+    <DrawExclusions people={people.map(([id,person])=>({id,name:person.name}))} exclusions={poll.exclusions} onAdd={(a,b)=>run('exclusion',{a,b,enabled:true})} onRemove={(a,b)=>run('exclusion',{a,b,enabled:false})} disabled={action.locked}/>
+    <div className="edit-actions"><Button value="draw" disabled={action.locked||people.length<3} onClick={()=>setConfirmation({kind:'draw',revision:poll.revision})}>{t('draw.start')}</Button>{poll.phase==='closed'&&<Button value="reopen" variant="secondary" disabled={action.locked} onClick={()=>run('reopen')}>{t('draw.reopen')}</Button>}</div>
    </>:<div className="edit-actions"><Button value="reset" variant="secondary" disabled={action.locked} onClick={()=>setConfirmation({kind:'reset',revision:poll.revision})}>{t('draw.reset')}</Button></div>}
    {action.kind!=='savePersonal'&&!confirmation&&<ActionFeedback action={action}/>}
   </div>}>

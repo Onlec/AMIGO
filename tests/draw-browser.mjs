@@ -19,12 +19,25 @@ for(const mode of ['open','roster']){
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
     await evaluate(`(()=>{const el=document.querySelector('.language-select');el.value='${locale}';el.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,stage+'/'+locale+'/'+theme+'/'+width);
+    if(stage==='personal'){
+     const aligned=await evaluate(`(()=>{const box=s=>document.querySelector(s).getBoundingClientRect();const name=box('#draw-display-name'),wish=box('#draw-wishlist'),save=box('.draw-profile-form button[type=submit]'),signOut=box('.voter-credentials button');return Math.abs(name.left-wish.left)<=1&&Math.abs(name.right-signOut.right)<=1&&Math.abs(wish.right-signOut.right)<=1&&Math.abs(save.right-signOut.right)<=1;})()`);
+     assert.equal(aligned,true,'personal fields and save action share the segment content edges: '+locale+'/'+theme+'/'+width);
+    }
    }
    await evaluate("(()=>{const el=document.querySelector('.language-select');el.value='en-GB';el.dispatchEvent(new Event('change',{bubbles:true}));})()");
   };
   await command('Page.navigate',{url:origin+'?page=draw'});await ready('#create-title');
   await input('#create-title','Christmas gifts');await input('#create-description','Keep the draw secret');await input('#create-name','Owner');await input('#create-password','secret');await input('#draw-budget','25');await input('#draw-gift-date','2026-12-25');await input('#draw-mode',mode);
-  if(mode==='roster')for(const name of ['Guest1','Guest2','Guest3']){await input('#draw-name-entry',name);await click('.draw-roster-fields .item-add');}
+  if(mode==='roster'){
+   for(const name of ['Guest1','Guest2']){await input('#draw-name-entry',name);await click('.draw-roster-fields .item-add');}
+   await input('#draw-setup-exclusion-a','organizer');
+   const guestId=await evaluate("[...document.querySelector('#draw-setup-exclusion-b').options].find(option=>option.textContent==='Guest1').value");
+   await input('#draw-setup-exclusion-b',guestId);await click('.draw-exclusion-fields button');
+   await click('.create-actions button[type=submit]');await ready('.create-planner-form > .action-feedback');
+   assert.equal(backend.state.polls.size,0,'impossible three-person exclusion rolls back creation');
+   assert.equal(await evaluate("document.querySelector('.create-actions button[type=submit]').disabled"),false,'impossible exclusions leave the form editable');
+   await input('#draw-name-entry','Guest3');await click('.draw-roster-fields .item-add');
+  }
   await layouts('create');await click('.create-actions button[type=submit]');await ready('.share-link-segment');assert.equal(await evaluate('copied.length'),0);
   const id=[...backend.state.polls.keys()][0],poll=backend.state.polls.get(id);
   await click('.share-link-segment .copy-button');assert.equal(await evaluate('copied[0]'),origin+'?draw='+id);await click('.edit-actions a');await ready('#draw-wishlist');
@@ -32,17 +45,33 @@ for(const mode of ['open','roster']){
   await command('Network.enable');await command('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await until(()=>evaluate("document.querySelector('#draw-wishlist').matches(':disabled')"));const offlineRequests=backend.state.requests.length;await click('.draw-profile-form button[type=submit]');assert.equal(backend.state.requests.length,offlineRequests,'offline clicks never enqueue profile writes');
   await command('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});await enabled('#draw-wishlist');
-  await layouts('personal');await logout();
-  for(const name of ['Guest1','Guest2','Guest3']){
-   await login(name,'guest-secret');await ready('#draw-wishlist');if(name==='Guest1')await input('#draw-display-name','Guest1 Display');await input('#draw-wishlist','PRIVATE WISH '+name);await enabled('.draw-profile-form button[type=submit]');await click('.draw-profile-form button[type=submit]');await until(()=>poll.hasWishes===Number(name.slice(-1))+1);await logout();
+  await layouts('personal');
+  if(mode==='roster'){
+   assert.equal(poll.phase,'drawn');assert.equal(Object.values(poll.votes).filter(person=>person.claimed).length,1);
+   await enabled('.draw-reveal-button');await click('.draw-reveal-button');await ready('.draw-recipient');
+   assert.equal(await evaluate("document.querySelector('.draw-recipient h2').textContent==='Guest1'"),false,'creation exclusions apply before anyone else joins');
   }
-  await login('Owner','secret');await enabled('button[value=close]');
+  await logout();
+  for(const name of ['Guest1','Guest2','Guest3']){
+   await login(name,'guest-secret');await ready('#draw-wishlist');
+   if(mode==='roster'){
+    await enabled('.draw-reveal-button');await click('.draw-reveal-button');await ready('.draw-recipient');
+    if(name==='Guest1')assert.equal(await evaluate("document.querySelector('.draw-recipient h2').textContent==='Owner'"),false,'mutual exclusions apply to both people');
+   }
+   if(name==='Guest1')await input('#draw-display-name','Guest1 Display');await input('#draw-wishlist','PRIVATE WISH '+name);await enabled('.draw-profile-form button[type=submit]');await click('.draw-profile-form button[type=submit]');await until(()=>poll.hasWishes===Number(name.slice(-1))+1);await logout();
+  }
+  await login('Owner','secret');await enabled(mode==='roster'?'button[value=reset]':'button[value=close]');
   await click('.share-poll > button');await pressText('.share-panel button','Copy standing');await until(()=>evaluate('copied.length===1'));
   assert.equal(await evaluate("copied[0].includes('PRIVATE WISH')"),false,'shared text has no private wishes');
-  await click('button[value=close]');await ready('.confirmation-dialog[open]');await click('.confirmation-dialog[open] .btn-secondary');assert.equal(poll.phase,'open');
-  await click('button[value=close]');await confirm();await until(()=>poll.phase==='closed');await ready('#draw-exclusion-a');
+  if(mode==='open'){
+   await click('button[value=close]');await ready('.confirmation-dialog[open]');await click('.confirmation-dialog[open] .btn-secondary');assert.equal(poll.phase,'open');
+   await click('button[value=close]');await confirm();await until(()=>poll.phase==='closed');
+  }else{
+   await click('button[value=reset]');await confirm();await until(()=>poll.phase==='open');
+  }
+  await ready('#draw-exclusion-a');
   const owner=poll.organizerVoter,guest=Object.keys(poll.votes).find(key=>poll.votes[key].name==='Guest1 Display');
-  await input('#draw-exclusion-a',owner);await input('#draw-exclusion-b',guest);await pressText('.draw-exclusion-fields button','Exclude pair');await until(()=>poll.exclusions.length===1);
+  if(mode==='open'){await input('#draw-exclusion-a',owner);await input('#draw-exclusion-b',guest);await pressText('.draw-exclusion-fields button','Exclude pair');await until(()=>poll.exclusions.length===1);}
   await layouts('exclusions');backend.state.loseOnce='draw';await click('button[value=draw]');await confirm();await ready('.confirmation-dialog[open] .action-feedback button');
   const pairsBefore=(await backend.database.query('select giver,recipient from amigo.draw_pairs where poll_id=$1 order by giver',[id])).rows;
   await pressText('.confirmation-dialog[open] .action-feedback button','Check again');await until(()=>poll.phase==='drawn');await ready('.draw-reveal-button');
