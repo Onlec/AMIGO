@@ -5,6 +5,8 @@ Gebruik deze lijst bij iedere nieuwe tool. Noteer in de wijzigingsbeschrijving w
 ## Gedeelde interface
 
 - Gebruik de gedeelde aanmaakvelden, beheeropbouw, opslagfeedback en segmentanimaties.
+- Laat `CollapsibleSegment` de paginavolgorde regelen: sluiten van onder naar boven, daarna openen van boven naar onder. Meld afhankelijke zichtbaarheid tegelijk aan en gebruik geen losse vertragingen per tool. Gewone inhoudswijzigingen blijven hoogteanimaties.
+- Plaats hoofdacties van segment 04 via `OrganizerUnlock` in de gedeelde knoppenrij (`actions` voor toolspecifieke acties). `overview` bevat uitleg of instellingen, geen aparte hoofdactierij. Desktop houdt de knoppen naast elkaar; mobiel laat ze binnen de beschikbare breedte doorlopen.
 - Gebruik `ConfirmationDialog` voor een ingrijpende bevestiging. Annuleren/Escape schrijft niets; de popup houdt focus vast, toont fouten/herstel en blokkeert dubbele acties. Na sluiten keert focus terug.
 - Gebruik `Button`: `primary`, `secondary` of `danger`; `iconOnly` geeft een compacte icoonknop die een toegankelijke naam nodig heeft. Normale actieknoppen volgen de vaste actiemaat; plaatsgebonden icoonmaten blijven mogelijk.
 - Gebruik `SharePollButton` met een expliciete `invitationLink` en `standingText`. Openbare deelteksten bevatten bij anonimiteit uitsluitend schuilnamen.

@@ -103,7 +103,7 @@ try{await withBrowser(async({command,evaluate,origin,errors,screenshot})=>{
   await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   await evaluate("document.querySelector('.unlock-form button[value=edit]').focus()");
   await trackOrganizer();await click('.unlock-form button[value=edit]');
-  assert.equal(await evaluate("document.querySelector('.unlock-form .collapsible-segment').dataset.phase"),'closing');
+  await until(()=>evaluate("document.querySelector('.unlock-form .collapsible-segment').dataset.phase==='closing'"));
   assert.equal(await evaluate("document.querySelector('#edit-title')!==null"),false,'Keep the old content until the segment is fully closed');
   await expectOrganizerTransition();
   assert.equal(await evaluate('document.activeElement.id'),'edit-title');

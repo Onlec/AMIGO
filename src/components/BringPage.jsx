@@ -21,6 +21,7 @@ import OrganizerParticipants from './OrganizerParticipants.jsx';
 export default function BringPage({pollId,share}){
   const [row,setRow]=useState(null),[status,setStatus]=useState(''),[error,setError]=useState(''),[session,setSession]=useState(()=>readVoterSession(pollId,'bring'));
   const [editing,setEditing]=useState(false);
+  const [pendingEdit,setPendingEdit]=useState(null);
   const [claimScope,setClaimScope]=useState(null);
   const segment=useRef(null),authorization=useRef(false);
   const poll=useMemo(()=>project(row),[row]);
@@ -29,7 +30,9 @@ export default function BringPage({pollId,share}){
   useEffect(()=>{if(!authorized)setEditing(false);},[authorized]);
   function changeMode(next){
     if(next===editing)return;
-    segment.current?.transitionContent(()=>{setEditing(next&&authorization.current);},next?'#edit-title':'button[value="edit"]');
+    setPendingEdit(next);
+    const commit=()=>{setEditing(next&&authorization.current);setPendingEdit(null);};
+    if(segment.current){if(!segment.current.transitionContent(commit,next?'#edit-title':'button[value="edit"]'))setPendingEdit(null);}else commit();
   }
   const claimContext=JSON.stringify([session?.voter,poll?.anonymityRevision||0,Object.entries(poll?.items||{}).sort(([a],[b])=>a.localeCompare(b)).map(([id,item])=>[id,item.revision,item.quantity])]);
   const action=usePlannerAction('manage:'+pollId,(_result,command)=>{if(command.kind==='claim')setClaimScope(claimContext);else changeMode(false);},'bring');
@@ -65,7 +68,7 @@ export default function BringPage({pollId,share}){
     <div className="lab eyebrow">{t('bring.eyebrow')}</div><div className="poll-heading"><h1>{poll.title}</h1><SharePollButton invitationLink={link} standingText={bringShareText(poll,link)}/></div>
     {poll.description&&<p className="description">{poll.description}</p>}
     {poll.status==='closed'&&<p className="description" role="status">{t('bring.closed')}</p>}
-    <VoterForm pollId={pollId} tool="bring" dates={poll.items} participants={poll.votes} organizerName={poll.organizerName} anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={select} votingOpen={poll.status==='open'} readOnly={editing} externallyBusy={action.locked}
+    <VoterForm pollId={pollId} tool="bring" dates={poll.items} participants={poll.votes} organizerName={poll.organizerName} anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={select} votingOpen={poll.status==='open'} readOnly={editing||pendingEdit===true} externallyBusy={action.locked}
       sectionKey="bring.claimSection" ballotLabelKey="bring.claimHeading" Ballot={BringClaims} ballotProps={{claims:poll.claims,voter:displayedVoter(session),onClaim:claim,saveStatus:claimFeedback,recoveryAction:scopedClaim?action:null,disabled:action.locked||status?.key!=='sync.synced'||!navigator.onLine}}/>
     {!editing&&(action.kind!=='claim'||action.status==='unknown'&&(!claimsVisible||!scopedClaim))&&<ActionFeedback action={action}/>}
     <div className="form poll-results"><CollapsibleSegment title={t('results.section')} open={items.length>0}>

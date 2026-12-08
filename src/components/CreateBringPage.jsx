@@ -48,7 +48,7 @@ export default function CreateBringPage({onCreated}){
       const target=first==='items'?document.querySelector('#bring-items input'):document.getElementById({title:'create-title',description:'create-description',organizerName:'create-name',password:'create-password'}[first]);
       target?.focus();return;
     }
-    if(!access.allowSubmit(event.currentTarget))return;
+    if(!access.allowSubmit(event.currentTarget,{name:form.organizerName.trim(),password,creating:true}))return;
     setPreparing(true);
     try{
       const id=crypto.randomUUID(),proof=await hashPassword(id,password),credentials=await voterSession(id,crypto.randomUUID(),password);

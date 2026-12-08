@@ -61,7 +61,7 @@ export default function CreatePollPage({ onCreated }) {
       document.getElementById({title:'create-title',description:'create-description',organizerName:'create-name',password:'create-password',selectedDates:'create-dates'}[Object.keys(invalid)[0]])?.focus();
       return;
     }
-    if(!access.allowSubmit(event.currentTarget))return;
+    if(!access.allowSubmit(event.currentTarget,{name:form.organizerName.trim(),password,creating:true}))return;
     setPreparing(true);
     try {
       const id=crypto.randomUUID();

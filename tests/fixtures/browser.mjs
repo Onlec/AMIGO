@@ -25,9 +25,9 @@ export async function withBrowser(work,{showAccessExplanation=false}={}){
     const errors=[];
     socket.addEventListener('message',({data})=>{const response=JSON.parse(data);if(response.method==='Runtime.exceptionThrown')errors.push(response.params.exceptionDetails.exception?.description||response.params.exceptionDetails.text);});
     await command('Page.enable');await command('Runtime.enable');await command('Emulation.setFocusEmulationEnabled',{enabled:true});
-    // Most regression suites represent an experienced browser profile. A separate
-    // first-use suite exercises the real explanation without this preference.
-    if(!showAccessExplanation)await command('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('amigo-access-explanation-v1','hidden');"});
+    // Domain suites explicitly accept the access review as a user would. The
+    // dedicated access suite tests the review itself without this automation.
+    if(!showAccessExplanation)await command('Page.addScriptToEvaluateOnNewDocument',{source:"new MutationObserver(()=>document.querySelector('.access-explanation[open] .access-explanation-continue')?.click()).observe(document,{subtree:true,attributes:true,childList:true});"});
     const screenshot=async name=>{if(!process.argv.includes('--screenshots'))return;await mkdir('docs/guided-planner',{recursive:true});await evaluate("scrollTo({top:0,behavior:'instant'})");const size=await command('Page.getLayoutMetrics');const capture=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size.cssContentSize.width,height:size.cssContentSize.height,scale:1}});await writeFile('docs/guided-planner/'+name+'.png',Buffer.from(capture.data,'base64'));};
     await work({command,evaluate,origin:server.resolvedUrls.local[0],errors,screenshot});
   }finally{try{if(closeBrowser)await Promise.race([closeBrowser(),pause(1500)]);}catch{}socket?.close();if(browser.exitCode===null)browser.kill();await server.close();await pause(500);await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});}

@@ -26,7 +26,18 @@ export function anonymityFixture(state){
       if(poll.claims)poll.claims=Object.fromEntries(Object.entries(poll.claims).map(([id,claims])=>[rows.get(id).publicVoter,claims]));
       return poll;
     },
-    rpc(path,{p,tool,name,voter,proof}){
+    rpc(path,{p,tool,name,voter,proof,body}){
+      if(path.endsWith('/amigo_access_preview')){
+        const poll=state.polls.get(p),credentials=state.credentials.get(p),normalize=value=>value?.trim().toLowerCase();
+        const organizer=tool==='bring'?poll?.organizerName:credentials?.organizer;
+        const person=Object.entries(poll?.votes||{}).find(([,row])=>normalize(row.name)===normalize(body.name));
+        if(normalize(body.name)===normalize(organizer)){
+          if(body.organizerProof!==(tool==='bring'?credentials.organizer:credentials.proof))throw Error('Wachtwoord klopt niet.');
+          return {data:{newAccess:false,name:organizer}};
+        }
+        if(person){if(body.voter!==person[0]||body.proof!==credentials.voters[person[0]])throw Error('Wachtwoord klopt niet.');return {data:{newAccess:false,name:person[1].name}};}
+        return {data:{newAccess:true,name:body.name.trim()}};
+      }
       if(path.endsWith('/amigo_participant_salt'))return {data:Object.entries(state.polls.get(p)?.votes||{}).find(([,v])=>v.name.trim().toLowerCase()===name.trim().toLowerCase())?.[0]||randomUUID()};
       if(path.endsWith('/amigo_participant_identity'))return {data:state.polls.get(p)?.votes[voter]&&state.credentials.get(p)?.voters[voter]===proof?identity(p,{voter}):null};
     },

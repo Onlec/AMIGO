@@ -230,7 +230,9 @@
 .planner-page .planner-page-actions { padding-inline: var(--planner-content-inset); }
 .planner-page .create-planner-form > .action-feedback { padding-inline: var(--planner-content-inset); }
 .planner-page button[type]:not(:where(.calendar button, .date-row button, .vote-grid button, .segmented-control__option, .copy-button--icon)) { font-size: 15px; }
-.planner-page .organizer-actions { flex-wrap: wrap; }
+.planner-page .organizer-controls { display: grid; gap: var(--planner-field-gap); min-width: 0; }
+.planner-page .organizer-controls > .description { margin: 0; }
+.planner-page .organizer-controls .organizer-actions { width: 100%; margin: 0; flex-wrap: wrap; justify-self: stretch; }
 .planner-page .organizer-reopen { margin-top: 24px; gap: 12px 16px; }
 .planner-page .organizer-reopen > p { margin: 0; }
 .planner-page .organizer-panel--final { gap: 16px; }

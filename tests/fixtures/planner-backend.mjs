@@ -34,7 +34,7 @@ export async function createPlannerBackend(tool='planner') {
       if(state.holdExport)await new Promise(resolve=>state.exportReleases.push(resolve));
       try{send(personalDataRecord(state,input,anonymity.identity));}catch(error){fail(error.message);}return;
     }
-    const generic=anonymity.rpc(path,input);if(generic){send(generic.data);return;}
+    try{const generic=anonymity.rpc(path,input);if(generic){send(generic.data);return;}}catch(error){fail(error.message);return;}
     const snapshot=()=>{const poll=state.polls.get(p);return anonymity.snapshot(p,poll?{...structuredClone(poll),organizer:state.roles.get(p)||false}:null);};
     if(path.endsWith('/amigo_read')){send(snapshot());return;}
     if(path.endsWith('/amigo_lock_organizer')){state.roles.set(p,false);send(null);return;}

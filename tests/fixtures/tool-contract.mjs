@@ -19,6 +19,7 @@ export async function runToolContract(adapter){
         await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
         await evaluate(`(()=>{document.documentElement.dataset.theme='${theme}';const el=document.querySelector('.language-select');el.value='${locale}';el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
         assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,`${adapter.id}/${stage}/${locale}/${theme}/${width}: no horizontal page overflow`);
+        assert.equal(await evaluate(`(()=>{const buttons=[...document.querySelectorAll('.organizer-actions > button')].map(button=>button.getBoundingClientRect());return buttons.every(box=>box.left>=0&&box.right<=innerWidth)&&(innerWidth<720||buttons.every(box=>Math.abs(box.top-buttons[0].top)<=1));})()`),true,'management actions share one desktop row and wrap within the mobile page');
         assert.equal(await evaluate("[...document.querySelectorAll('.organizer-edit-form input,.organizer-edit-form textarea,.organizer-edit-form select')].every(el=>{const frame=el.closest('fieldset').getBoundingClientRect(),box=el.getBoundingClientRect();return box.left>=frame.left&&box.right<=frame.right;})"),true,'editor fields stay within their segment');
       }
       await command('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});
@@ -99,8 +100,8 @@ export async function runToolContract(adapter){
     assert.equal(await evaluate("document.activeElement.id"),'edit-title','removing the final guest restores focus to the editor');
     assert.equal(adapter.responseCount(poll),0,'removing a guest also removes their answers');
     await enabled('.organizer-edit-actions button');await textClick('.organizer-edit-actions button','Cancel');await enabled('button[value=edit]');
-    await adapter.close(context);await until(()=>poll.status==='closed');await enabled('button[value=reopen]');
+    await adapter.close(context);await until(()=>poll.status==='closed');await enabled('button[value=reopen]');await layouts('closed');
     await click('button[value=reopen]');await until(()=>poll.status==='open');
-    assert.deepEqual(errors,[]);console.log('PASS: '+adapter.id+' shared tool contract (creation, sharing, edits/review, anonymity and participant popups/cancel/Escape/focus, offline, close/reopen and 60 layouts).');
+    assert.deepEqual(errors,[]);console.log('PASS: '+adapter.id+' shared tool contract (creation, sharing, edits/review, anonymity and participant popups/cancel/Escape/focus, offline, close/reopen and 72 layouts).');
   });}finally{await backend.close();}
 }

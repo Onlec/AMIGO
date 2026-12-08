@@ -6,7 +6,7 @@
 .planner-page .draw-roster > li, .planner-page .draw-exclusions > li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 12px; border-bottom: 1px solid var(--border); }
 .planner-page .draw-roster strong, .planner-page .draw-exclusions > li > span { min-width: 0; overflow-wrap: anywhere; }
 .planner-page .draw-roster .description { flex-shrink: 0; margin: 0; font-size: 12px; }
-.planner-page .draw-management { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+.planner-page .draw-management > .description:last-child, .planner-page .draw-management > .draw-exclusion-editor .draw-exclusions { margin-bottom: 0; }
 .planner-page .draw-reveal { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
 .planner-page .draw-reveal > .edit-actions { margin-top: 0; }
 .planner-page .draw-recipient { border: 1px solid var(--ink); padding: 16px; margin-top: 16px; overflow-wrap: anywhere; }

@@ -13,14 +13,16 @@ for(const mode of ['open','roster']){
   const pressText=(selector,text)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(el=>el.textContent===${JSON.stringify(text)}).click()`);
   const confirm=()=>click('.confirmation-dialog[open] .btn-primary,.confirmation-dialog[open] .btn-danger');
   const logout=async()=>{await enabled('.voter-credentials button');await click('.voter-credentials button');await ready('#voter-name');};
-  const login=async(name,password)=>{await input('#voter-name',name);await input('#voter-password',password);await click('.voter-credentials button[type=submit]');await ready('.voter-credentials strong');};
+  const login=async(name,password,correctedName)=>{await input('#voter-name',name);if(correctedName){await ready('#voter-claim-name');await input('#voter-claim-name',correctedName);}await input('#voter-password',password);await click('.voter-credentials button[type=submit]');await ready('.voter-credentials strong');};
+  const guestName=mode==='roster'?'Guest1 Display':'Guest1';
   const layouts=async stage=>{
    for(const locale of ['en-GB','nl-BE'])for(const theme of ['light','dark'])for(const width of [320,720,1440]){
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
     await evaluate(`(()=>{const el=document.querySelector('.language-select');el.value='${locale}';el.dispatchEvent(new Event('change',{bubbles:true}));document.documentElement.dataset.theme='${theme}';})()`);
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,stage+'/'+locale+'/'+theme+'/'+width);
+    assert.equal(await evaluate(`(()=>{const buttons=[...document.querySelectorAll('.organizer-actions > button')].map(button=>button.getBoundingClientRect());return buttons.every(box=>box.left>=0&&box.right<=innerWidth)&&(innerWidth<720||buttons.every(box=>Math.abs(box.top-buttons[0].top)<=1));})()`),true,'management actions share one desktop row and stay within the mobile page: '+stage+'/'+width);
     if(stage==='personal'){
-     const aligned=await evaluate(`(()=>{const box=s=>document.querySelector(s).getBoundingClientRect();const name=box('#draw-display-name'),wish=box('#draw-wishlist'),save=box('.draw-profile-form button[type=submit]'),signOut=box('.voter-credentials button');return Math.abs(name.left-wish.left)<=1&&Math.abs(name.right-signOut.right)<=1&&Math.abs(wish.right-signOut.right)<=1&&Math.abs(save.right-signOut.right)<=1;})()`);
+     const aligned=await evaluate(`(()=>{const box=s=>document.querySelector(s).getBoundingClientRect();const wish=box('#draw-wishlist'),save=box('.draw-profile-form button[type=submit]'),signOut=box('.voter-credentials button');return !document.querySelector('#draw-display-name')&&Math.abs(wish.right-signOut.right)<=1&&Math.abs(save.right-signOut.right)<=1;})()`);
      assert.equal(aligned,true,'personal fields and save action share the segment content edges: '+locale+'/'+theme+'/'+width);
     }
    }
@@ -53,12 +55,12 @@ for(const mode of ['open','roster']){
   }
   await logout();
   for(const name of ['Guest1','Guest2','Guest3']){
-   await login(name,'guest-secret');await ready('#draw-wishlist');
+   await login(name,'guest-secret',mode==='roster'&&name==='Guest1'?guestName:null);await ready('#draw-wishlist');
    if(mode==='roster'){
     await enabled('.draw-reveal-button');await click('.draw-reveal-button');await ready('.draw-recipient');
     if(name==='Guest1')assert.equal(await evaluate("document.querySelector('.draw-recipient h2').textContent==='Owner'"),false,'mutual exclusions apply to both people');
    }
-   if(name==='Guest1')await input('#draw-display-name','Guest1 Display');await input('#draw-wishlist','PRIVATE WISH '+name);await enabled('.draw-profile-form button[type=submit]');await click('.draw-profile-form button[type=submit]');await until(()=>poll.hasWishes===Number(name.slice(-1))+1);await logout();
+   await input('#draw-wishlist','PRIVATE WISH '+name);await enabled('.draw-profile-form button[type=submit]');await click('.draw-profile-form button[type=submit]');await until(()=>poll.hasWishes===Number(name.slice(-1))+1);await logout();
   }
   await login('Owner','secret');await enabled(mode==='roster'?'button[value=reset]':'button[value=close]');
   await click('.share-poll > button');await pressText('.share-panel button','Copy standing');await until(()=>evaluate('copied.length===1'));
@@ -70,7 +72,7 @@ for(const mode of ['open','roster']){
    await click('button[value=reset]');await confirm();await until(()=>poll.phase==='open');
   }
   await ready('#draw-exclusion-a');
-  const owner=poll.organizerVoter,guest=Object.keys(poll.votes).find(key=>poll.votes[key].name==='Guest1 Display');
+  const owner=poll.organizerVoter,guest=Object.keys(poll.votes).find(key=>poll.votes[key].name===guestName);
   if(mode==='open'){await input('#draw-exclusion-a',owner);await input('#draw-exclusion-b',guest);await pressText('.draw-exclusion-fields button','Exclude pair');await until(()=>poll.exclusions.length===1);}
   await layouts('exclusions');backend.state.loseOnce='draw';await click('button[value=draw]');await confirm();await ready('.confirmation-dialog[open] .action-feedback button');
   const pairsBefore=(await backend.database.query('select giver,recipient from amigo.draw_pairs where poll_id=$1 order by giver',[id])).rows;
@@ -90,7 +92,7 @@ for(const mode of ['open','roster']){
   const releaseButton=await evaluate("(()=>{const row=[...document.querySelectorAll('.organizer-participant')].find(row=>row.textContent.startsWith('Guest2'));row.querySelector('button').click();return true;})()");assert.equal(releaseButton,true);await ready('.confirmation-dialog[open]');await confirm();await until(()=>Object.values(poll.votes).some(person=>person.name==='Guest2'&&!person.claimed));
   await pressText('.organizer-edit-actions button','Cancel');await enabled('.voter-credentials button');await logout();await login('Guest2','guest-secret');await ready('#draw-wishlist');assert.equal(await evaluate("document.querySelector('#draw-wishlist').value"),'','released identity starts a fresh wish list');
   const newGuest=(await backend.database.query("select id,verifier from amigo.draw_people where poll_id=$1 and name='Guest2'",[id])).rows[0];assert.notEqual(newGuest.id,formerGuest.id);assert.notEqual(newGuest.verifier,formerGuest.verifier,'same password cannot revive a former claim');
-  await logout();await login('Guest1 Display','guest-secret');await ready('#draw-display-name');assert.equal(await evaluate("document.querySelector('#draw-display-name').value"),'Guest1 Display','renamed participant can sign in using the current group name');
+  await logout();await login(guestName,'guest-secret');await ready('#draw-wishlist');assert.equal(await evaluate("document.querySelector('.voter-credentials strong').textContent"),guestName,'participant signs in with the fixed name selected at first claim');
   assert.deepEqual(errors,[]);console.log('PASS: draw '+mode+' real PostgreSQL creation/claims, wishes, sharing, close, exclusions, private reveal/cache/export, lost-response receipt, metadata edit, reset, release and 48 layouts.');
  });}finally{await backend.close();}
 }

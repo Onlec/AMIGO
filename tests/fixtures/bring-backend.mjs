@@ -33,7 +33,7 @@ export async function createBringBackend(){
       if(state.holdExport)await new Promise(resolve=>state.exportReleases.push(resolve));
       try{send(personalDataRecord(state,input,anonymity.identity));}catch(error){fail(error.message);}return;
     }
-    const generic=anonymity.rpc(path,input);if(generic){send(generic.data);return;}
+    try{const generic=anonymity.rpc(path,input);if(generic){send(generic.data);return;}}catch(error){fail(error.message);return;}
     const snapshot=()=>{const poll=state.polls.get(p);return anonymity.snapshot(p,poll?{...structuredClone(poll),organizer:state.roles.get(p)||false}:null);};
     const receipt=()=>{const found=state.receipts.get(p+operation);return found?{accepted:true,poll:snapshot(),session:anonymity.identity(p,found.session?{...found.session,organizer:state.roles.get(p)||false}:null)}:{accepted:false};};
     if(path.endsWith('/amigo_bring_read')){send(snapshot());return;}

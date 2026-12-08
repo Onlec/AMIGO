@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import {withBrowser,until,pause} from './fixtures/browser.mjs';
+process.env.VITE_SUPABASE_URL='';process.env.VITE_SUPABASE_PUBLISHABLE_KEY='';
+await withBrowser(async({command,evaluate,origin,errors})=>{
+ await command('Page.navigate',{url:origin+'?page=privacy'});await until(()=>evaluate("Boolean(document.querySelector('.privacy-page'))"));
+ for(const width of [390,1440]){
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
+  await evaluate("(async()=>{const {mount}=await import('/tests/fixtures/segment-sequence.jsx');const node=document.createElement('div');node.id='sequence-harness';document.body.append(node);window.sequenceTest=mount(node);})()");
+  const idle=()=>until(()=>evaluate("document.querySelector('[data-sequence-test]')?.dataset.segmentSequence==='idle'"));
+  await idle();
+  await evaluate(`(()=>{window.motionLog=[];window.motionObserver=new MutationObserver(records=>{for(const {target} of records)if(target.dataset.testId)motionLog.push({id:Number(target.dataset.testId),phase:target.dataset.phase,time:performance.now()});});motionObserver.observe(document.querySelector('[data-sequence-test]'),{subtree:true,attributes:true,attributeFilter:['data-phase']});sequenceTest.swapAll();})()`);
+  await idle();
+  const log=await evaluate('motionLog');
+  const closes=log.filter(row=>row.phase==='closing'),opens=log.filter(row=>row.phase==='opening'),closed=log.filter(row=>row.phase==='closed');
+  assert.deepEqual(closes.map(row=>row.id),[4,3,2,1],'close bottom to top at '+width);
+  assert.deepEqual(opens.map(row=>row.id),[1,2,3,4],'open top to bottom at '+width);
+  assert.ok(Math.min(...opens.map(row=>row.time))>Math.max(...closed.map(row=>row.time)),'all frames close before opening starts');
+  for(const rows of [closes,opens])for(let i=1;i<rows.length;i++)assert.ok(rows[i].time-rows[i-1].time>=55,'starts are staggered rather than simultaneous');
+  assert.ok(closes[1].time<closed.find(row=>row.id===4).time,'closing movements overlap');
+  assert.equal(await evaluate('sequenceTest.commits'),4);
+  assert.equal(await evaluate("document.querySelector('[data-test-id=\"5\"]').dataset.open"),'false','unavailable segment stays closed');
+  await evaluate('motionLog=[];sequenceTest.edit()');await idle();
+  assert.deepEqual(await evaluate("motionLog.filter(row=>row.phase==='closing').map(row=>row.id)"),[4,2],'close additional affected segments before reopening the editor');
+  assert.deepEqual(await evaluate("motionLog.filter(row=>row.phase==='opening').map(row=>row.id)"),[4]);
+  await evaluate('motionLog=[];sequenceTest.cancel()');await idle();
+  assert.deepEqual(await evaluate("motionLog.filter(row=>row.phase==='opening').map(row=>row.id)"),[2,4],'availability opens before management after cancelling');
+  await evaluate('motionLog=[];sequenceTest.setWanted([false,false,false,false,false])');await idle();
+  assert.deepEqual(await evaluate("motionLog.filter(row=>row.phase==='closing').map(row=>row.id)"),[4,3,2,1]);
+  await evaluate('motionLog=[];sequenceTest.setWanted([true,false,true,false,false])');await idle();
+  assert.deepEqual(await evaluate("motionLog.filter(row=>row.phase==='opening').map(row=>row.id)"),[1,3],'only eligible frames reopen');
+  await evaluate('sequenceTest.setWanted([false,false,false,false,false])');await pause(100);await evaluate('sequenceTest.setWanted([true,true,true,true,false])');await idle();
+  assert.equal(await evaluate("[...document.querySelectorAll('[data-sequence-test] fieldset')].slice(0,4).every(node=>node.dataset.open==='true'&&node.dataset.phase==='idle'&&!node.disabled)"),true,'rapid changes settle on the latest state');
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await evaluate('motionLog=[];sequenceTest.setWanted([false,false,false,false,false])');await idle();
+  assert.equal(await evaluate("motionLog.some(row=>['closing','opening'].includes(row.phase))"),false,'reduced motion skips the animated sequence');
+  await evaluate('sequenceTest.setWanted([true,true,true,true,false])');await idle();
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  await evaluate('sequenceTest.commits=0;sequenceTest.swapAll()');await pause(100);
+  await evaluate("motionObserver.disconnect();sequenceTest.unmount();document.querySelector('#sequence-harness').remove()");await pause(600);
+  assert.equal(await evaluate('sequenceTest.commits'),0,'leaving cancels queued content swaps');
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS: bottom-to-top close, top-to-bottom open, 80 ms stagger/overlap, full close barrier, eligible frames only, rapid reversals, reduced motion and unmount cleanup on mobile/desktop.');
+});

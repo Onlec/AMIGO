@@ -41,7 +41,7 @@ export default function CreateDrawPage({onCreated}){
   if(form.mode==='roster'&&(form.names.length+(form.participating?1:0)<3||form.names.length+(form.participating?1:0)>100))next.setup='draw.minNames';
   if(form.mode==='roster'&&(new Set(labels).size!==labels.length||labels.includes(form.organizerName.trim().toLowerCase())))next.setup='draw.nameTaken';
   setErrors(next);if(Object.keys(next).length){document.getElementById({title:'create-title',description:'create-description',organizerName:'create-name',password:'create-password',setup:'draw-mode'}[Object.keys(next)[0]])?.focus();return;}
-  if(!access.allowSubmit(event.currentTarget))return;setPreparing(true);
+  if(!access.allowSubmit(event.currentTarget,{name:form.organizerName.trim(),password,creating:true}))return;setPreparing(true);
   try{
    const id=crypto.randomUUID(),proof=await hashPassword(id,password),credentials=form.participating?await voterSession(id,crypto.randomUUID(),password):null;
    await action.run(id,'createPoll',{title:form.title.trim(),description:form.description.trim(),organizerName:form.organizerName.trim(),proof,mode:form.mode,budget:form.budget,giftDate:form.giftDate,names:form.mode==='roster'?form.names:[],exclusions:form.mode==='roster'?form.exclusions.map(pair=>pair.map(person=>person==='organizer'?credentials.voter:person)):[],...(credentials&&{voter:credentials.voter,voterProof:credentials.proof})},result=>created(result,{id}));

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { t, message, translateMessage } from '../i18n/index.js';
-import { errorMessage } from '../i18n/errors.js';
+import { errorMessage,loginRejection } from '../i18n/errors.js';
+import {previewAccess} from '../data/accessPreview.js';
 import { usePlannerAction } from '../data/actions.js';
 import { submitVote, votingStatus, watchVoting } from '../data/onlineVoting.js';
 import {participantSalt,displayedVoter} from '../data/anonymous.js';
@@ -22,6 +23,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   const access=useAccessExplanation();
   const [name,setName]=useState(session?.name||'');
   const [password,setPassword]=useState('');
+  const [claimName,setClaimName]=useState(''),[claimError,setClaimError]=useState('');
   const [preparing,setPreparing]=useState(false);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState('');
@@ -33,6 +35,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   }, tool);
   const connection=useSyncExternalStore(useCallback(listener=>watchVoting(pollId,listener),[pollId]),useCallback(()=>votingStatus(pollId),[pollId]));
   const [id]=Object.entries(participants).find(([,person])=>normalize(person.name)===normalize(name))||[];
+  const claiming=tool==='draw'&&Boolean(nameOptions)&&Boolean(id)&&participants[id].claimed===false;
   const knownNames=[organizerName,...Object.values(participants).map(person=>person.name)];
   const existingName=knownNames.find(value=>normalize(value)===normalize(name));
   const nameInputLimit=Math.max(TEXT_LIMITS.name,...knownNames.map(value=>value.length));
@@ -58,27 +61,30 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
   },[connection,saveScope,attempt,savedAnswers]);
   function reset(){
     onSelect(null);
-    segment.current.transitionContent(()=>{setName('');setPassword('');setError('');setSaveAttempt(null);},'.voter-credentials input');
+    segment.current.transitionContent(()=>{setName('');setClaimName('');setClaimError('');setPassword('');setError('');setSaveAttempt(null);},'.voter-credentials input');
   }
   async function signIn(event){
-    event.preventDefault();if(locked)return;setError('');
+    event.preventDefault();if(locked)return;setError('');setClaimError('');const form=event.currentTarget;
     if(!name.trim()){setError(message('validation.nameRequired'));document.getElementById('voter-name')?.focus();return;}
     // In anonymous mode only the server knows whether this is an existing name.
     // It enforces new-name limits while allowing existing longer login names.
     if(!anonymous&&!existingName&&textLimitError(name,'name')){setError(message('limits.name'));document.getElementById('voter-name')?.focus();return;}
     if(!password){setError(message('validation.passwordRequired'));document.getElementById('voter-password')?.focus();return;}
-    if(!access.allowSubmit(event.currentTarget))return;
+    if(claiming&&(!claimName.trim()||textLimitError(claimName,'name'))){setClaimError(!claimName.trim()?'validation.nameRequired':'limits.name');document.getElementById('voter-claim-name')?.focus();return;}
     setPreparing(true);
     try{
       const salt=anonymous||tool==='draw'?await participantSalt(pollId,tool,name.trim()):id||crypto.randomUUID();
       const credentials=await voterSession(pollId,salt,password);
       const organizerProof=await hashPassword(pollId,password);
-      await action.run(pollId,'signIn',{...credentials,name:name.trim(),organizerProof},result=>{
+      const body={...credentials,name:name.trim(),organizerProof,...(claiming&&{newName:claimName.trim()})};
+      const preview=await previewAccess(pollId,tool,body);
+      if(preview.newAccess&&!access.allowSubmit(form,{name:preview.name,password}))return;
+      await action.run(pollId,'signIn',body,result=>{
         const verified={...result.session,...(result.session?.voter&&{proof:result.session.proof||credentials.proof})};
         segment.current.transitionContent(()=>{onSelect(verified);setName(verified.name);setPassword('');},
           ()=>verified.voter&&votingOpen?availability.current?.querySelector('.voter-ballot'):document.querySelector('.voter-credentials button'));
       });
-    }catch(err){setError(errorMessage(err));}finally{setPreparing(false);}
+    }catch(err){setError(loginRejection(errorMessage(err)));}finally{setPreparing(false);}
   }
   async function castVote(day,value,ballot){
     if(!votingSignedIn||!votingOpen||readOnly||votePending.current)return;
@@ -97,10 +103,11 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
     <CollapsibleSegment ref={segment} title={t('login.section')} open={active}>
       <form onSubmit={signIn} noValidate aria-busy={locked||undefined}>
         <fieldset className="voter-credentials" disabled={locked}>
-          <div className={'access-row'+(!signedIn?' access-row--login':'')}><div className="access-fields">
+          <div className={'access-row'+(!signedIn?' access-row--login':'')+(claiming?' access-row--claim':'')}><div className="access-fields">
             {signedIn?<p>{signInName?<>{t('login.signedIn')} <strong>{signInName}</strong></>:t('login.signedInWithoutName')}{session.organizer?t('login.organizerSuffix'):''}.</p>:<>
-              <label htmlFor="voter-name"><FieldCaption className="access-field-caption" label={t('common.name')} labelId="voter-name-label" error={nameError?translateMessage(nameError):null} errorId="voter-name-error">{!anonymous&&!nameOptions&&<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/>}</FieldCaption>{nameOptions?<select id="voter-name" value={name} aria-labelledby="voter-name-label" aria-invalid={Boolean(nameError)||undefined} aria-describedby={nameError?'voter-name-error':undefined} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}}><option value="">{t('draw.chooseName')}</option>{nameOptions.map(value=><option key={value} value={value}>{value}</option>)}</select>:<input id="voter-name" autoComplete="username" value={name} maxLength={anonymous?undefined:nameInputLimit}
+              <label htmlFor="voter-name"><FieldCaption className="access-field-caption" label={t(nameOptions?'draw.whichName':'common.name')} labelId="voter-name-label" error={nameError?translateMessage(nameError):null} errorId="voter-name-error">{!anonymous&&!nameOptions&&<CharacterCount value={name} limit={existingName?Math.max(TEXT_LIMITS.name,existingName.length):TEXT_LIMITS.name}/>}</FieldCaption>{nameOptions?<select id="voter-name" value={name} aria-labelledby="voter-name-label" aria-invalid={Boolean(nameError)||undefined} aria-describedby={nameError?'voter-name-error':undefined} onChange={e=>{setName(e.target.value);setClaimName(e.target.value);setClaimError('');setPassword('');setError('');action.clearError();}}><option value="">{t('draw.chooseName')}</option>{nameOptions.map(value=><option key={value} value={value}>{value}</option>)}</select>:<input id="voter-name" autoComplete="username" value={name} maxLength={anonymous?undefined:nameInputLimit}
                 aria-labelledby="voter-name-label" aria-invalid={Boolean(nameError)||undefined} aria-describedby={nameError?'voter-name-error':undefined} onChange={e=>{setName(e.target.value);setPassword('');setError('');action.clearError();}} />}</label>
+              {claiming&&<label htmlFor="voter-claim-name"><FieldCaption className="access-field-caption" label={t('draw.claimName')} labelId="voter-claim-name-label" error={claimError?t(claimError):null} errorId="voter-claim-name-error"/><input id="voter-claim-name" autoComplete="username" value={claimName} maxLength={TEXT_LIMITS.name} aria-labelledby="voter-claim-name-label" aria-invalid={Boolean(claimError)||undefined} aria-describedby={'voter-claim-name-help'+(claimError?' voter-claim-name-error':'')} onChange={event=>{setClaimName(event.target.value);setClaimError('');setError('');}}/><span className="field-help" id="voter-claim-name-help">{t('draw.claimNameHelp')}</span></label>}
               <label htmlFor="voter-password"><FieldCaption className="access-field-caption" label={t('common.password')} labelId="voter-password-label" error={passwordError?translateMessage(passwordError):null} errorId="voter-password-error"/><input id="voter-password" type="password" autoComplete="current-password" value={password}
                 aria-labelledby="voter-password-label" aria-invalid={Boolean(passwordError)||undefined} aria-describedby={'voter-password-help'+(passwordError?' voter-password-error':'')} onChange={e=>{setPassword(e.target.value);setError('');action.clearError();}} /></label>
             </>}
@@ -114,7 +121,7 @@ export default function VoterForm({ pollId, dates, participants, session, onSele
         <p className="field-help login-help__measure" aria-hidden="true">{t(anonymous?'anonymous.login':'login.passwordHelp')}</p>
         <div className="login-help__content">
           {action.error?<ActionFeedback action={action} login />
-            :error&&!nameError&&!passwordError?<p role="alert" className="error">{translateMessage(error)}</p>
+            :error&&!nameError&&!passwordError?<ActionFeedback action={{error:{localizationKey:error.key}}} login/>
             :<p className="field-help">{t(anonymous?'anonymous.login':'login.passwordHelp')}</p>}
         </div>
       </div>}

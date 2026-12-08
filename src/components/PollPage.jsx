@@ -67,6 +67,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
   const voterId = votes[displayedVoter(session)] ? displayedVoter(session) : null;
   const organizerVoterId = poll?.organizerVoter || null;
   const [mode, setMode] = useState('view');
+  const [pendingMode,setPendingMode]=useState(null);
   const [organizerSignedOut, setOrganizerSignedOut] = useState(false);
   const organizerAuthorized = Boolean(session?.organizer && poll?.organizer) && !organizerSignedOut;
   currentAuthorization.current = organizerAuthorized;
@@ -74,11 +75,12 @@ export default function PollPage({ pollId, share, tool='planner' }) {
 
   function changeMode(next) {
     if(next===mode)return;
-    const commit=()=>setMode(next==='view'||currentAuthorization.current?next:'view');
+    setPendingMode(next);
+    const commit=()=>{setMode(next==='view'||currentAuthorization.current?next:'view');setPendingMode(null);};
     const focus=next==='edit'?'#edit-title':next==='final'
       ?'.organizer-panel .date-cards button:not(:disabled), .organizer-panel .calendar-day-button:not(:disabled)'
       :mode==='final'?'button[value="final"]':'button[value="edit"]';
-    if(organizerSegment.current)organizerSegment.current.transitionContent(commit,focus);
+    if(organizerSegment.current){if(!organizerSegment.current.transitionContent(commit,focus))setPendingMode(null);}
     else commit();
   }
 
@@ -103,7 +105,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
         if (active.length) await Promise.allSettled(active.map(animation => animation.finished));
         await nextFrame();
         if (cancelled) return;
-        if (!transitions().length) {
+        if (!transitions().length && (!pageRef.current?.dataset.segmentSequence || pageRef.current.dataset.segmentSequence === 'idle')) {
           setCelebration(current => current && { ...current, phase: 'revealed' });
           return;
         }
@@ -227,7 +229,7 @@ export default function PollPage({ pollId, share, tool='planner' }) {
       )}
 
       <VoterForm pollId={pollId} dates={dates} participants={votes} organizerName={poll.organizerName||''}
-        anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing} tool={tool} ballotProps={{votingMode:poll.votingMode||'standard',requireAll:Boolean(poll.requireAll)}} votingRevision={poll.votingRevision||0} {...(isChoice&&{Ballot:ChoiceCards})} />
+        anonymous={poll.anonymous} anonymityRevision={poll.anonymityRevision||0} session={session} onSelect={selectVoter} votingOpen={showBallot} readOnly={editing||(pendingMode!==null&&pendingMode!=='view')} tool={tool} ballotProps={{votingMode:poll.votingMode||'standard',requireAll:Boolean(poll.requireAll)}} votingRevision={poll.votingRevision||0} {...(isChoice&&{Ballot:ChoiceCards})} />
 
       <div className="form poll-results">
         <CollapsibleSegment title={t('results.section')} open={hasDates && Boolean(hasVoters || storageError || notices.length)}>

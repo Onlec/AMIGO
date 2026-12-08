@@ -131,6 +131,8 @@ try {
   try { await database.exec(await readFile('supabase/tests/access-recovery.sql','utf8')); }
   catch(error) { throw new Error('Recovery SQL: '+error.message+' '+(error.where||'')); }
   console.log('PASS: recovery rights, one-time codes, actor-bound receipts, preserved private identities/answers, revoked credentials and owners, statistics isolation and cleanup.');
+  await database.exec(await readFile('supabase/tests/access-confirmation.sql','utf8'));
+  console.log('PASS: read-only access previews for all tools and anonymity, existing credential checks, first-claim login correction and permanently fixed names.');
   await database.exec(`
     select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
     select public.amigo_apply('aaaaaaaa-1111-4111-8111-111111111111',gen_random_uuid(),'createPoll',

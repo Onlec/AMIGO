@@ -25,7 +25,7 @@ export async function createDrawBackend(){
   }
   const user='aaaaaaaa-1111-4111-8111-111111111111';await database.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
   const state={polls:new Map(),requests:[],loseOnce:null,lost:new Set(),holdKind:null,releases:[],lastError:null,rejectOnce:null};
-  const functions={amigo_draw_read:['p'],amigo_draw_action:['p','operation','kind','body'],amigo_draw_action_status:['p','operation'],amigo_draw_personal:['p','voter','proof'],amigo_draw_lock_organizer:['p','operation'],amigo_participant_salt:['p','tool','name'],amigo_participant_identity:['p','tool','voter','proof'],amigo_export_participation:['p','tool','body'],amigo_recovery:['p','tool','operation','kind','body'],amigo_recovery_status:['p','tool','operation']};
+  const functions={amigo_access_preview:['p','tool','body'],amigo_draw_read:['p'],amigo_draw_action:['p','operation','kind','body'],amigo_draw_action_status:['p','operation'],amigo_draw_personal:['p','voter','proof'],amigo_draw_lock_organizer:['p','operation'],amigo_participant_salt:['p','tool','name'],amigo_participant_identity:['p','tool','voter','proof'],amigo_export_participation:['p','tool','body'],amigo_recovery:['p','tool','operation','kind','body'],amigo_recovery_status:['p','tool','operation']};
   server=createServer(async(req,res)=>{
    res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Content-Type','application/json');
    if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}

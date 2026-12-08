@@ -31,7 +31,7 @@ begin
    perform public.amigo_draw_action(p,gen_random_uuid(),'savePersonal',jsonb_build_object('voter',ids[i],'proof',repeat('c',64),'expectedPersonalRevision',1,'displayName','Guest'||i,'wishlist','PRIVATE WISH '||i));
   end loop;
   begin perform public.amigo_draw_personal(p,ids[1],repeat('b',64));raise exception using errcode='XX000',message='Wrong participant proof accepted';exception when raise_exception then assert sqlerrm='draw.private';end;
-  perform public.amigo_draw_action(p,gen_random_uuid(),'savePersonal',jsonb_build_object('voter',ids[1],'proof',repeat('c',64),'expectedPersonalRevision',2,'displayName','Guest1 Display','wishlist','PRIVATE WISH 1'));
+  begin perform public.amigo_draw_action(p,gen_random_uuid(),'savePersonal',jsonb_build_object('voter',ids[1],'proof',repeat('c',64),'expectedPersonalRevision',2,'displayName','Guest1 Display','wishlist','PRIVATE WISH 1'));raise exception using errcode='XX000',message='Changed fixed participant name';exception when raise_exception then assert sqlerrm='draw.namesLocked';end;
   perform set_config('request.jwt.claim.sub',actor_a::text,true);
   result:=public.amigo_draw_personal(p,owner,repeat('b',64));assert result->'recipient'='null'::jsonb;
   result:=public.amigo_draw_read(p);assert position('PRIVATE WISH' in result::text)=0 and not(result?'pairs' or result?'recipient');
@@ -65,15 +65,15 @@ begin
   assert position('recipient' in result::text)=0 and position('PRIVATE WISH' in result::text)=0;
   begin perform public.amigo_draw_personal(p,ids[1],repeat('b',64));raise exception using errcode='XX000',message='Organiser read someone elses draw';exception when raise_exception then assert sqlerrm='draw.private';end;
   begin perform public.amigo_export_participation(p,'draw',jsonb_build_object('voter',ids[1],'proof',repeat('b',64)));raise exception using errcode='XX000',message='Organiser exported someone elses data';exception when raise_exception then assert sqlerrm='dataExport.signInRequired';end;
-  begin perform public.amigo_recovery(p,'draw',gen_random_uuid(),'password',jsonb_build_object('name','Guest1 Display','voter',owner,'proof',repeat('b',64),'newProof',repeat('1',64),'nextRecoveryProof',repeat('2',64)));raise exception using errcode='XX000',message='Organiser reset another password';exception when raise_exception then assert sqlerrm='recovery.invalid';end;
+  begin perform public.amigo_recovery(p,'draw',gen_random_uuid(),'password',jsonb_build_object('name','Guest1','voter',owner,'proof',repeat('b',64),'newProof',repeat('1',64),'nextRecoveryProof',repeat('2',64)));raise exception using errcode='XX000',message='Organiser reset another password';exception when raise_exception then assert sqlerrm='recovery.invalid';end;
   select revision into rev from amigo.draw_events where id=p;
   begin perform public.amigo_draw_action(p,gen_random_uuid(),'removeVoter',jsonb_build_object('expectedRevision',rev,'voter',ids[1],'confirm',true));raise exception using errcode='XX000',message='Removed after drawing';exception when raise_exception then assert sqlerrm='draw.namesLocked';end;
   begin perform public.amigo_draw_action(p,gen_random_uuid(),'reopen',jsonb_build_object('expectedRevision',rev));raise exception using errcode='XX000',message='Reopened without resetting';exception when raise_exception then assert sqlerrm='draw.resetRequired';end;
   begin perform public.amigo_draw_action(p,gen_random_uuid(),'reset',jsonb_build_object('expectedRevision',rev));raise exception using errcode='XX000',message='Reset without confirmation';exception when raise_exception then assert sqlerrm='draw.resetRequired';end;
   -- Self-service recovery works after drawing and preserves that draw.
   perform set_config('request.jwt.claim.sub',actor_b::text,true);
-  perform public.amigo_recovery(p,'draw',gen_random_uuid(),'issue',jsonb_build_object('name','Guest1 Display','voter',ids[1],'proof',repeat('c',64),'nextRecoveryProof',repeat('d',64)));
-  result:=public.amigo_recovery(p,'draw',gen_random_uuid(),'reset',jsonb_build_object('name','Guest1 Display','voter',ids[1],'recoveryProof',repeat('d',64),'newProof',repeat('e',64),'nextRecoveryProof',repeat('f',64)));
+  perform public.amigo_recovery(p,'draw',gen_random_uuid(),'issue',jsonb_build_object('name','Guest1','voter',ids[1],'proof',repeat('c',64),'nextRecoveryProof',repeat('d',64)));
+  result:=public.amigo_recovery(p,'draw',gen_random_uuid(),'reset',jsonb_build_object('name','Guest1','voter',ids[1],'recoveryProof',repeat('d',64),'newProof',repeat('e',64),'nextRecoveryProof',repeat('f',64)));
   assert result#>>'{session,signInName}'='Guest1';
   result:=public.amigo_draw_personal(p,ids[1],repeat('e',64));assert result#>>'{recipient,name}' is not null;
   assert (select count(*)=4 from amigo.draw_pairs where poll_id=p);
